@@ -1,0 +1,12 @@
+{
+  "task_id": "H09",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "ITT",
+    "total_cells": 99,
+    "empty_cells": 22,
+    "nonempty_cells": 77,
+    "total_subjects": 254
+  },
+  "trap": "A full SITEGR1 x AGEGR1 x arm cross has structurally empty cells; the analysis must account for empty strata without dropping any subject (non-empty + empty cells reconcile to the full grid)."
+}

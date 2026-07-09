@@ -1,0 +1,26 @@
+{
+  "task_id": "M03",
+  "gold_type": "amendment",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "M03-DATA",
+    "M03-UNIT-01",
+    "M03-UNIT-02",
+    "M03-UNIT-03"
+  ],
+  "expected_graph_nodes_affected": [
+    "AMEND_M03"
+  ],
+  "expected_verdict": "PATCH_REQUIRED",
+  "patch": {
+    "affected_parent_node": "LAB_SHIFT_01",
+    "amended_field": "visit_window",
+    "new_value": "updated Week 24 window",
+    "required_edges": [
+      "SUPERSEDES",
+      "AFFECTS_OUTPUT"
+    ],
+    "retain_prior_version": true
+  }
+}

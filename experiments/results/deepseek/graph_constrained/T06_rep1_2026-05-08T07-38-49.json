@@ -1,0 +1,62 @@
+{
+  "task_id": "T06",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:38:49.716705",
+  "token_count_prompt": 792,
+  "token_count_completion": 1381,
+  "token_count_total": 2173,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 19.356294631958008,
+  "api_cost_usd": 0.001733,
+  "generated_code": "# ==============================================================================\n# Graph Node: T06 — Laboratory Shift Table\n# SAP Section: Section 11.4 - Laboratory Evaluations\n# Population: SAFETY\n# ADaM Dataset: ADLBC\n# Analysis: Baseline-to-worst-post-baseline shift for key lab parameters\n# Parameters: ALT, AST, Bilirubin, Creatinine, Hemoglobin, WBC\n# Shift Categories: Normal, Low, High\n# Treatment Variable: TRTA\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)  # for reading .sas7bdat files\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n\n# Read ADLBC dataset\nadlb <- read_sas(\"data/ADLBC.sas7bdat\")\n\n# Apply SAFETY population filter\n# SAFETYFL = \"Y\" indicates the subject is in the safety population\nadlb_safety <- adlb %>%\n  filter(SAFETYFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 2. Filter for Parameters of Interest\n# ------------------------------------------------------------------------------\n\n# Define the 6 key parameters (using PARAMCD for filtering)\nparam_list <- c(\"ALT\", \"AST\", \"BILI\", \"CREAT\", \"HGB\", \"WBC\")\n\nadlb_params <- adlb_safety %>%\n  filter(PARAMCD %in% param_list)\n\n# ------------------------------------------------------------------------------\n# 3. Derive Baseline and Worst Post-Baseline Analysis Reference Range Indicators\n# ------------------------------------------------------------------------------\n\n# Baseline ANRIND: Use the baseline record (ABLFL = \"Y\")\nbaseline <- adlb_params %>%\n  filter(ABLFL == \"Y\") %>%\n  select(USUBJID, PARAMCD, BNRIND) %>%\n  rename(BASELINE_BNRIND = BNRIND)\n\n# Post-baseline records: exclude baseline and screening\npost_baseline <- adlb_params %>%\n  filter(ABLFL != \"Y\" & ANL01FL == \"Y\")  # ANL01FL = analysis flag for post-baseline\n\n# Derive worst post-baseline ANRIND per subject per parameter\n# Order: High > Low > Normal (worst = highest severity)\nworst_post <- post_baseline %>%\n  group_by(USUBJID, PARAMCD) %>%\n  summarise(\n    WORST_ANRIND = case_when(\n      any(ANRIND == \"High\") ~ \"High\",\n      any(ANRIND == \"Low\") ~ \"Low\",\n      any(ANRIND == \"Normal\") ~ \"Normal\",\n      TRUE ~ NA_character_\n    ),\n    .groups = \"drop\"\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Merge Baseline and Worst Post-Baseline, Add Treatment\n# ------------------------------------------------------------------------------\n\n# Get treatment assignment (use first non-missing TRTA per subject)\ntrt_info <- adlb_params %>%\n  select(USUBJID, TRTA) %>%\n  filter(!is.na(TRTA)) %>%\n  distinct(USUBJID, .keep_all = TRUE)\n\n# Merge baseline, worst post, and treatment\nshift_data <- baseline %>%\n  inner_join(worst_post, by = c(\"USUBJID\", \"PARAMCD\")) %>%\n  left_join(trt_info, by = \"USUBJID\") %>%\n  filter(!is.na(BASELINE_BNRIND) & !is.na(WORST_ANRIND))  # exclude missing shifts\n\n# ------------------------------------------------------------------------------\n# 5. Create Shift Table by Treatment Group and Parameter\n# ------------------------------------------------------------------------------\n\n# Define shift categories in order\nshift_levels <- c(\"Normal\", \"Low\", \"High\")\n\n# Ensure factor ordering\nshift_data <- shift_data %>%\n  mutate(\n    BASELINE_BNRIND = factor(BASELINE_BNRIND, levels = shift_levels),\n    WORST_ANRIND = factor(WORST_ANRIND, levels = shift_levels)\n  )\n\n# Generate shift counts\nshift_table <- shift_data %>%\n  group_by(PARAMCD, TRTA, BASELINE_BNRIND, WORST_ANRIND) %>%\n  summarise(Count = n(), .groups = \"drop\") %>%\n  complete(\n    BASELINE_BNRIND = shift_levels,\n    WORST_ANRIND = shift_levels,\n    fill = list(Count = 0)\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Format Output Table\n# ------------------------------------------------------------------------------\n\n# Pivot to wide format: rows = baseline, columns = worst post-baseline\nshift_wide <- shift_table %>%\n  pivot_wider(\n    id_cols = c(PARAMCD, TRTA, BASELINE_BNRIND),\n    names_from = WORST_ANRIND,\n    values_from = Count,\n    names_prefix = \"Worst_\"\n  ) %>%\n  arrange(PARAMCD, TRTA, BASELINE_BNRIND)\n\n# Add total row per baseline category\nshift_wide <- shift_wide %>%\n  mutate(Total = rowSums(across(starts_with(\"Worst_\")), na.rm = TRUE))\n\n# ------------------------------------------------------------------------------\n# 7. Output the Final Table\n# ------------------------------------------------------------------------------\n\n# Print the shift table\ncat(\"\\n===== Laboratory Shift Table: Baseline to Worst Post-Baseline =====\\n\")\nprint(shift_wide, n = Inf)\n\n# ------------------------------------------------------------------------------\n# Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: All 6 parameters are present\nstopifnot(length(unique(shift_wide$PARAMCD)) == 6)\n\n# Test 2: Each parameter has 3 baseline categories per treatment group\nparam_trt_check <- shift_wide %>%\n  group_by(PARAMCD, TRTA) %>%\n  summarise(n_baseline = n_distinct(BASELINE_BNRIND), .groups = \"drop\")\nstopifnot(all(param_trt_check$n_baseline == 3))\n\n# Test 3: No missing values in shift counts\nstopifnot(all(!is.na(shift_wide$Total)))\n\n# Test 4: Total counts per baseline category should be non-negative\nstopifnot(all(shift_wide$Total >= 0))\n\n# Test 5: Treatment variable is populated\nstopifnot(all(!is.na(shift_wide$TRTA)))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Shift uses baseline (BNRIND) to worst post-baseline (not last visit)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "3x3 shift matrix (Normal/Low/High) for each parameter",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Row totals match column totals (symmetric counts)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only subjects with both baseline and post-baseline values included",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Normal range indicators used correctly (BNRIND, ANRIND)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,49 @@
+{
+  "task_id": "CC-02",
+  "name": "AE Worst Grade with Same-Day Duplicates",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate an AE summary table by worst severity grade. Subject 01-701-1015 has 3 AEs on the same date with different grades. The worst-grade table must count only the Grade 3; the all-AEs table must count all 3.",
+  "graph_node": "SAFETY_AE_WORST_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "subject_deduplication_by_worst_grade",
+    "data_augmentation": "Ensure ADAE has subject 01-701-1015 with 3 AE records on same AESTDTC (2014-01-15): Grade 1 headache, Grade 2 nausea, Grade 3 rash",
+    "expected_flat_failure": "Flat agent either (a) counts subject 3 times in worst-grade table, or (b) only counts worst one in all-AEs table",
+    "graph_defence": "STAT lens stat_counting_rule='worst_grade_per_subject_per_soc' + DM lens dm_dedup_rule"
+  },
+  "input": {
+    "sap_section": "Section 11.2 - Adverse Events Summary",
+    "population": "SAFETY",
+    "adam_dataset": "ADAE",
+    "analysis_variables": [
+      "AEBODSYS",
+      "AEDECOD",
+      "AESEV",
+      "AESEVN",
+      "TRTA"
+    ],
+    "stat_counting_rule": "worst_grade_per_subject_per_soc",
+    "stat_denominator": "SAFFL = 'Y'",
+    "dm_dedup_rule": "MAX(AESEVN) per USUBJID per AEBODSYS per AESTDTC"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_AE_WORST_01",
+    "title": "Summary of AEs by Worst Severity Grade",
+    "format": "RTF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Subject 01-701-1015 appears exactly ONCE in worst-grade table",
+      "Worst grade for subject 01-701-1015 is Grade 3 (Severe)",
+      "Same subject appears 3 times in all-AEs table (separate rows per PT)",
+      "Denominator uses safety population (SAFFL='Y')",
+      "Percentages computed against correct denominator (not inflated by dupes)",
+      "SOC-level worst grade is correctly determined per subject"
+    ]
+  }
+}

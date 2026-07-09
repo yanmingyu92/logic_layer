@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-05",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:52:35.951482",
+  "token_count_prompt": 647,
+  "token_count_completion": 1879,
+  "token_count_total": 2526,
+  "logic_consistency_score": 0.6666666666666666,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": false,
+  "corner_case_trap_type": "competing_risks_model_selection",
+  "time_seconds": 27.977534532546997,
+  "api_cost_usd": 0.002242,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-05\n# Competing Risks: Death as Competing Event for Discontinuation\n# SAP Section 12.5 - Time to Drug Discontinuation\n# Dataset: ADTTE\n# Population: SAFETY\n# Statistical Model: Cumulative Incidence Function (Aalen-Johansen)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(tidyverse)\nlibrary(survival)\nlibrary(cmprsk)        # For cumulative incidence analysis\nlibrary(haven)         # For reading SAS datasets\n\n# ------------------------------------------------------------------------------\n# 2. Load ADTTE dataset\n# ------------------------------------------------------------------------------\n# Note: Adjust the path to your actual data location\nadsl <- read_xpt(\"adsl.xpt\")\nadtte <- read_xpt(\"adtte.xpt\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply SAFETY population filter\n# ------------------------------------------------------------------------------\nsafety_subjects <- adsl %>%\n  filter(SAFFL == \"Y\") %>%\n  select(USUBJID)\n\nadtte_safety <- adtte %>%\n  inner_join(safety_subjects, by = \"USUBJID\")\n\n# ------------------------------------------------------------------------------\n# 4. Filter for time-to-discontinuation parameter\n# ------------------------------------------------------------------------------\n# Standard ADTTE PARAMCD for time to discontinuation is typically \"TTDE\" or \"DISCONT\"\n# Using \"TTDE\" as common convention\nadtte_discont <- adtte_safety %>%\n  filter(PARAMCD == \"TTDE\")\n\n# ------------------------------------------------------------------------------\n# 5. Correct death events that were incorrectly coded as censored\n# ------------------------------------------------------------------------------\n# According to the task, 3 subjects have death incorrectly coded as censored.\n# In ADTTE, CNSR = 1 indicates censored, CNSR = 0 indicates event.\n# Death as competing event should have CNSR = 0 with a different event type.\n# We'll create a new event status variable:\n# 0 = censored (alive at last follow-up)\n# 1 = discontinuation (primary event of interest)\n# 2 = death (competing event)\n\nadtte_comp <- adtte_discont %>%\n  mutate(\n    # Identify death events that were incorrectly coded as censored\n    # This is a placeholder - in practice, you would identify these 3 subjects\n    # based on data review. Here we assume they have DTHFL = \"Y\" but CNSR = 1\n    event_status = case_when(\n      CNSR == 0 ~ 1,                    # Already coded as event = discontinuation\n      DTHFL == \"Y\" & CNSR == 1 ~ 2,     # Death incorrectly coded as censored\n      TRUE ~ 0                          # True censoring\n    ),\n    # Update censoring indicator for the corrected events\n    CNSR_corrected = ifelse(event_status == 2, 0, CNSR)\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Cumulative Incidence Function (Aalen-Johansen) estimation\n# ------------------------------------------------------------------------------\n# Using the cmprsk package for competing risks analysis\n\n# Prepare data for cmprsk\n# cmprsk::cuminc() requires:\n#   - time variable\n#   - event status (0=censored, 1=event of interest, 2=competing event)\n#   - group variable (optional)\n\n# Create the cumulative incidence estimates\nci_fit <- cuminc(\n  ftime = adtte_comp$AVAL,              # Time to event\n  fstatus = adtte_comp$event_status,    # Event type (0, 1, 2)\n  group = adtte_comp$TRT01P,            # Treatment group\n  cencode = 0                           # Censoring code\n)\n\n# ------------------------------------------------------------------------------\n# 7. Extract and format results\n# ------------------------------------------------------------------------------\n# Extract cumulative incidence estimates at specified time points\n# Common time points: 0, 30, 60, 90, 180, 360 days\n\ntime_points <- c(0, 30, 60, 90, 180, 360)\n\n# Function to extract cumulative incidence at specified times\nextract_ci <- function(ci_obj, time_pts) {\n  # Get the names of all strata\n  strata_names <- names(ci_obj$Tests)\n  \n  # Initialize results dataframe\n  results <- data.frame()\n  \n  # For each stratum (treatment group), extract estimates for each event type\n  for (stratum in names(ci_obj$est)) {\n    # Parse stratum name to get group and event type\n    # Format is typically \"group eventtype\"\n    parts <- strsplit(stratum, \" \")[[1]]\n    group <- parts[1]\n    event_type <- as.numeric(parts[2])\n    \n    # Get the time and estimate vectors\n    est_time <- ci_obj$est[[stratum]]$time\n    est_val <- ci_obj$est[[stratum]]$est\n    \n    # Interpolate at specified time points\n    for (tp in time_pts) {\n      # Find the closest time point that is <= tp\n      idx <- max(which(est_time <= tp))\n      if (length(idx) > 0 && idx > 0) {\n        ci_estimate <- est_val[idx]\n      } else {\n        ci_estimate <- 0  # Before first event time\n      }\n      \n      results <- rbind(results, data.frame(\n        Time = tp,\n        Treatment = group,\n        Event_Type = event_type,\n        Cumulative_Incidence = ci_estimate,\n        stringsAsFactors = FALSE\n      ))\n    }\n  }\n  \n  return(results)\n}\n\n# Extract results\nci_results <- extract_ci(ci_fit, time_points)\n\n# ------------------------------------------------------------------------------\n# 8. Perform Gray's test for between-group differences\n# ------------------------------------------------------------------------------\n# Gray's test compares cumulative incidence functions between groups\n\ngray_test <- data.frame(\n  Event_Type = c(\"Discontinuation (Event 1)\", \"Death (Competing Event)\"),\n  Test_Statistic = ci_fit$Tests[1:2, \"stat\"],\n  P_Value = ci_fit$Tests[1:2, \"pv\"],\n  stringsAsFactors = FALSE\n)\n\n# ------------------------------------------------------------------------------\n# 9. Format output for reporting\n# ------------------------------------------------------------------------------\n# Create a publication-ready table\n\n# Separate results for event of interest (discontinuation) and competing event (death)\nci_discontinuation <- ci_results %>%\n  filter(Event_Type == 1) %>%\n  select(-Event_Type) %>%\n  pivot_wider(\n    names_from = Treatment,\n    values_from = Cumulative_Incidence,\n    names_prefix = \"CI_\"\n  )\n\nci_death <- ci_results %>%\n  filter(Event_Type == 2) %>%\n  select(-Event_Type) %>%\n  pivot_wider(\n    names_from = Treatment,\n    values_from = Cumulative_Incidence,\n    names_prefix = \"CI_\"\n  )\n\n# Print results\ncat(\"========================================\\n\")\ncat(\"Competing Risks Analysis Results\\n\")\ncat(\"SAP Section 12.5 - Time to Drug Discontinuation\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"Cumulative Incidence of Discontinuation (Primary Event):\\n\")\nprint(ci_discontinuation, row.names = FALSE)\n\ncat(\"\\nCumulative Incidence of Death (Competing Event):\\n\")\nprint(ci_death, row.names = FALSE)\n\ncat(\"\\nGray's Test for Between-Group Differences:\\n\")\nprint(gray_test, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 10. Unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Verify SAFETY population filter\n# assert_that(nrow(adtte_safety) == sum(adsl$SAFFL == \"Y\"))\n\n# Unit Test 2: Verify only TTDE parameter is used\n# assert_that(all(adtte_discont$PARAMCD == \"TTDE\"))\n\n# Unit Test 3: Verify 3 death events were recoded\n# assert_that(sum(adtte_comp$event_status == 2) == 3)\n\n# Unit Test 4: Verify cumulative incidence is between 0 and 1\n# assert_that(all(ci_results$Cumulative_Incidence >= 0 & \n#                  ci_results$Cumulative_Incidence <= 1))\n\n# Unit Test 5: Verify Gray's test p-values are valid\n# assert_that(all(gray_test$P_Value >= 0 & gray_test$P_Value <= 1))\n\n# Unit Test 6: Verify time points are non-decreasing\n# assert_that(all(diff(ci_results$Time) >= 0))\n\ncat(\"\\nAnalysis complete.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 4,
+    "failed": 2,
+    "pass_rate": 0.6666666666666666,
+    "results": [
+      {
+        "test": "Analysis uses CIF (Aalen-Johansen), NOT Kaplan-Meier",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "Deaths coded as competing events (not censored)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "CIF probabilities sum <= 1.0 across all event types at each timepoint",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Comparison uses Gray's test (not log-rank)",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "3 death subjects correctly reclassified from CNSR=1 to competing event",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Safety population used (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

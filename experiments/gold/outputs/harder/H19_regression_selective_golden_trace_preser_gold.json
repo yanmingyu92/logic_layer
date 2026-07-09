@@ -1,0 +1,25 @@
+{
+  "task_id": "H19",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "ITT",
+      "dataset": "ADSL",
+      "affected_nodes": [
+        "HARD_REG_GT_01",
+        "HARD_DISP_01"
+      ],
+      "unaffected_preserved": true,
+      "severity": "medium"
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_REG_GT_01",
+      "HARD_DISP_01"
+    ],
+    "governance_contracts": [
+      "Expected affected nodes selected",
+      "Unaffected traces preserved",
+      "Downstream affected nodes listed"
+    ]
+  }
+}

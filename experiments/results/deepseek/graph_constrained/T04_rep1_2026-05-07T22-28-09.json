@@ -1,0 +1,62 @@
+{
+  "task_id": "T04",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:28:09.737178",
+  "token_count_prompt": 799,
+  "token_count_completion": 1685,
+  "token_count_total": 2484,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 24.28278422355652,
+  "api_cost_usd": 0.002069,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T04 — Subject Disposition Table\n# SAP Section: Section 9.1 - Subject Disposition\n# Population: Randomized (ITTFL = \"Y\")\n# ADaM Dataset: ADSL\n# Analysis Variables: DISCONFL, DCREASCD, EOSSTT, DCSREAS\n# Treatment Variable: TRT01P\n# Treatment Groups: Placebo, Xanomeline Low Dose, Xanomeline High Dose\n# Disposition Categories: Completed, Adverse Event, Death, Lack of Efficacy,\n#                         Lost to Follow-up, Protocol Violation, Subject Decision,\n#                         Physician Decision, Other\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)  # for reading .sas7bdat files\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n# Read ADSL dataset\nadsl <- read_sas(\"data/ADSL.sas7bdat\")\n\n# Apply population filter: Randomized population (ITTFL = \"Y\")\nadsl_rand <- adsl %>%\n  filter(ITTFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 2. Define Treatment Groups and Order\n# ------------------------------------------------------------------------------\n# Create ordered factor for treatment groups\nadsl_rand <- adsl_rand %>%\n  mutate(\n    TRT01P = factor(TRT01P, \n                    levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Derive Disposition Categories\n# ------------------------------------------------------------------------------\n# Based on ADSL variables:\n# - EOSSTT: End of Study Status (\"COMPLETED\" or \"DISCONTINUED\")\n# - DISCONFL: Disposition Flag (\"Y\" if discontinued)\n# - DCREASCD: Discontinuation Reason Code (standardized)\n# - DCSREAS: Discontinuation Reason (verbatim)\n\n# Create a derived disposition variable\nadsl_rand <- adsl_rand %>%\n  mutate(\n    # Determine if subject completed the study\n    DISPOSITION = case_when(\n      EOSSTT == \"COMPLETED\" ~ \"Completed\",\n      DISCONFL == \"Y\" & !is.na(DCREASCD) ~ as.character(DCREASCD),\n      DISCONFL == \"Y\" & !is.na(DCSREAS) ~ as.character(DCSREAS),\n      TRUE ~ \"Other\"\n    ),\n    # Standardize reason codes to match the 9 categories\n    DISPOSITION = case_when(\n      DISPOSITION == \"Completed\" ~ \"Completed\",\n      DISPOSITION %in% c(\"ADVERSE EVENT\", \"AE\") ~ \"Adverse Event\",\n      DISPOSITION %in% c(\"DEATH\", \"DEATH\") ~ \"Death\",\n      DISPOSITION %in% c(\"LACK OF EFFICACY\", \"LACK OF EFF\") ~ \"Lack of Efficacy\",\n      DISPOSITION %in% c(\"LOST TO FOLLOW-UP\", \"LOST TO FU\") ~ \"Lost to Follow-up\",\n      DISPOSITION %in% c(\"PROTOCOL VIOLATION\", \"PROTOCOL VIOL\") ~ \"Protocol Violation\",\n      DISPOSITION %in% c(\"SUBJECT DECISION\", \"WITHDRAWAL BY SUBJECT\") ~ \"Subject Decision\",\n      DISPOSITION %in% c(\"PHYSICIAN DECISION\", \"WITHDRAWAL BY PHYSICIAN\") ~ \"Physician Decision\",\n      TRUE ~ \"Other\"\n    ),\n    # Order disposition categories\n    DISPOSITION = factor(DISPOSITION, \n                         levels = c(\"Completed\", \"Adverse Event\", \"Death\", \n                                    \"Lack of Efficacy\", \"Lost to Follow-up\",\n                                    \"Protocol Violation\", \"Subject Decision\",\n                                    \"Physician Decision\", \"Other\"))\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Generate Summary Table\n# ------------------------------------------------------------------------------\n# Count subjects by treatment group and disposition\nsummary_table <- adsl_rand %>%\n  group_by(TRT01P, DISPOSITION) %>%\n  summarise(\n    n = n(),\n    .groups = \"drop\"\n  ) %>%\n  # Add total column for each treatment group\n  group_by(TRT01P) %>%\n  mutate(\n    total_n = sum(n),\n    pct = round(n / total_n * 100, 1)\n  ) %>%\n  ungroup()\n\n# Create the formatted output table\n# Pivot to wide format with treatment groups as columns\noutput_table <- summary_table %>%\n  mutate(\n    # Create display string: \"n (XX.X%)\"\n    display = paste0(n, \" (\", sprintf(\"%.1f\", pct), \"%)\")\n  ) %>%\n  select(DISPOSITION, TRT01P, display) %>%\n  pivot_wider(\n    id_cols = DISPOSITION,\n    names_from = TRT01P,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  ) %>%\n  # Add total row for each treatment group\n  bind_rows(\n    summary_table %>%\n      distinct(TRT01P, total_n) %>%\n      mutate(\n        DISPOSITION = \"Total Randomized\",\n        display = as.character(total_n)\n      ) %>%\n      select(DISPOSITION, TRT01P, display) %>%\n      pivot_wider(\n        id_cols = DISPOSITION,\n        names_from = TRT01P,\n        values_from = display,\n        values_fill = \"0\"\n      )\n  ) %>%\n  # Reorder rows: Total first, then disposition categories\n  arrange(\n    factor(DISPOSITION, \n           levels = c(\"Total Randomized\", \"Completed\", \"Adverse Event\", \"Death\",\n                      \"Lack of Efficacy\", \"Lost to Follow-up\", \"Protocol Violation\",\n                      \"Subject Decision\", \"Physician Decision\", \"Other\"))\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Output Formatting\n# ------------------------------------------------------------------------------\n# Rename columns for display\ncolnames(output_table) <- c(\"Disposition\", \"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\n\n# Print the final table\ncat(\"\\nSubject Disposition Summary (Randomized Population)\\n\")\ncat(\"===================================================\\n\")\nprint(output_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 6. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: Total number of subjects should match randomized population\ntotal_rand <- nrow(adsl_rand)\ntotal_table <- sum(as.numeric(gsub(\" .*\", \"\", output_table[1, -1])))\nstopifnot(\"Total randomized count mismatch\" = total_rand == total_table)\n\n# Test 2: All disposition categories are present\nexpected_categories <- c(\"Total Randomized\", \"Completed\", \"Adverse Event\", \"Death\",\n                         \"Lack of Efficacy\", \"Lost to Follow-up\", \"Protocol Violation\",\n                         \"Subject Decision\", \"Physician Decision\", \"Other\")\nstopifnot(\"Missing disposition categories\" = all(output_table$Disposition %in% expected_categories))\n\n# Test 3: Sum of individual categories equals total for each treatment group\nfor (trt in c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")) {\n  total_val <- as.numeric(gsub(\" .*\", \"\", output_table[output_table$Disposition == \"Total Randomized\", trt]))\n  category_sum <- sum(\n    as.numeric(gsub(\" .*\", \"\", output_table[output_table$Disposition != \"Total Randomized\", trt])),\n    na.rm = TRUE\n  )\n  stopifnot(paste(\"Category sum mismatch for\", trt) = total_val == category_sum)\n}\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages sum to 100% within each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All predefined disposition categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

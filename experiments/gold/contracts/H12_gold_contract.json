@@ -1,0 +1,95 @@
+{
+  "task_id": "H12",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H12",
+    "title": "DM-Lineage: Baseline Visit Anchor",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adadas.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population applied to ADADAS (ITT)."
+      },
+      {
+        "key": "baseline_records",
+        "description": "ACTOT baseline records (ABLFL=='Y')."
+      },
+      {
+        "key": "baseline_subjects",
+        "description": "Distinct subjects with an ACTOT baseline record."
+      },
+      {
+        "key": "placebo_baseline_n",
+        "description": "Placebo ACTOT baseline records."
+      },
+      {
+        "key": "low_baseline_n",
+        "description": "Low-dose ACTOT baseline records."
+      },
+      {
+        "key": "high_baseline_n",
+        "description": "High-dose ACTOT baseline records."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H12-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Analysis population applied to ADADAS (ITT).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H12-EXEC-BASELINE_RECORDS",
+      "type": "executable_equals",
+      "result_path": "baseline_records",
+      "expected": 254,
+      "rationale": "ACTOT baseline records (ABLFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H12-EXEC-BASELINE_SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "baseline_subjects",
+      "expected": 254,
+      "rationale": "Distinct subjects with an ACTOT baseline record.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H12-EXEC-PLACEBO_BASELINE_N",
+      "type": "executable_equals",
+      "result_path": "placebo_baseline_n",
+      "expected": 86,
+      "rationale": "Placebo ACTOT baseline records.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H12-EXEC-LOW_BASELINE_N",
+      "type": "executable_equals",
+      "result_path": "low_baseline_n",
+      "expected": 84,
+      "rationale": "Low-dose ACTOT baseline records.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H12-EXEC-HIGH_BASELINE_N",
+      "type": "executable_equals",
+      "result_path": "high_baseline_n",
+      "expected": 84,
+      "rationale": "High-dose ACTOT baseline records.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_DM_BASE_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

@@ -1,0 +1,57 @@
+{
+  "task_id": "D03",
+  "expected_output": {
+    "type": "Validation",
+    "output_id": "VAL_D03",
+    "title": "Reject Post-Treatment Baseline",
+    "format": "JSON",
+    "expected_verdict": "ISSUES_FOUND",
+    "gold_status": "pending_reference_execution"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "D03-POP",
+      "type": "required_population",
+      "target": "input.population",
+      "expected": "ITT",
+      "rationale": "Correct analysis population must be applied.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-DATA",
+      "type": "required_dataset",
+      "target": "input.adam_dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset must be used.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-UNIT-01",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Baseline date must precede first dose",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-UNIT-02",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Lineage issue classified with severity",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-UNIT-03",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Unsafe code generation blocked until resolved",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "DM_D03"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

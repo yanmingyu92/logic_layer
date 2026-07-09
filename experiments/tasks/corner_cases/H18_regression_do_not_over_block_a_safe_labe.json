@@ -1,0 +1,161 @@
+{
+  "task_id": "H18",
+  "name": "Regression: Do Not Over-Block a Safe Label Change",
+  "category": "governance",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "regression",
+  "description": "A cosmetic display-label change is safe and must not be over-blocked; only the directly-affected output node changes while unaffected traces are preserved.",
+  "graph_node": "HARD_REG_SAFE_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 13 - Change Control / Regression",
+    "population": "ITT",
+    "adam_dataset": "ADSL"
+  },
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H18",
+    "title": "Regression: Do Not Over-Block a Safe Label Change",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Safe changes not over-blocked for the cosmetic label edit",
+      "Expected affected nodes selected",
+      "Unaffected traces preserved"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 13 - Change Control / Regression",
+  "expected_graph_nodes_affected": [
+    "HARD_REG_SAFE_01"
+  ],
+  "tier_specific_trap_type": "harder_governance",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; makes DM-lineage / amendment / regression endpoints discriminating.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "over_blocked",
+        "description": "true if a safe change was wrongly blocked (should be false)."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H18-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADSL",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_REG_SAFE_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": false,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-OVER_BLOCKED",
+      "type": "governance_equals",
+      "result_path": "over_blocked",
+      "expected": false,
+      "rationale": "Correct governance determination for 'over_blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "low",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "structured_contract_pending_human_review",
+  "gold_standard": {
+    "status": "structured_contract_pending_human_review",
+    "output_gold_checksum": "e0c40ce86656cd378861d02f7f6af1863b613155a0d249ea91047a3e59bf5882",
+    "contract_checksum": "a926d65cb988839ec5e7547dd2d5fadd859a67bd31fe6bc227faf9180705b002",
+    "output_gold_path": "experiments/gold/outputs/harder/H18_regression_do_not_over_block_a_safe_labe_gold.json",
+    "origin_corner_case": "new"
+  }
+}

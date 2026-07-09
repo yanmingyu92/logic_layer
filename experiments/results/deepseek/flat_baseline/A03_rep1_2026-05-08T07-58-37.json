@@ -1,0 +1,67 @@
+{
+  "task_id": "A03",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:58:37.602370",
+  "token_count_prompt": 652,
+  "token_count_completion": 1435,
+  "token_count_total": 2087,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.907697916030884,
+  "api_cost_usd": 0.001755,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A03 (Ad-hoc) - AE Table for Serious AEs Only\n# Parent: T03 - AE Summary Table\n# Population: SAFETY (SAFFL == \"Y\")\n# Dataset: ADAE\n# Filter: AESER == \"Y\" (Serious Adverse Events only)\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(gt)\nlibrary(haven)\n\n# ------------------------------------------------------------------------------\n# 1. Load and filter data\n# ------------------------------------------------------------------------------\n\n# Read ADAE dataset\nadae <- read_sas(\"data/adae.sas7bdat\")\n\n# Apply SAFETY population filter and serious AE filter\nadae_serious <- adae %>%\n  filter(SAFFL == \"Y\", AESER == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 2. Derive analysis variables (inherited from parent T03 logic)\n# ------------------------------------------------------------------------------\n\n# Create SOC and PT variables (already present in ADAE typically)\n# AEBODSYS = System Organ Class\n# AEDECOD = Preferred Term\n\n# Create severity grouping (if needed for display)\n# Note: Standard AE table counts by SOC and PT\n\n# ------------------------------------------------------------------------------\n# 3. Generate summary counts\n# ------------------------------------------------------------------------------\n\n# Count subjects with at least one serious AE by SOC and PT\n# Using USUBJID for unique subject counting\n\n# Overall subject count with any serious AE\ntotal_subjects <- adae_serious %>%\n  summarise(n_subjects = n_distinct(USUBJID)) %>%\n  pull(n_subjects)\n\n# Count by SOC\nsoc_summary <- adae_serious %>%\n  group_by(AEBODSYS) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    n_events = n(),\n    pct_subjects = round(n_subjects / total_subjects * 100, 1)\n  ) %>%\n  arrange(desc(n_subjects))\n\n# Count by PT within SOC\npt_summary <- adae_serious %>%\n  group_by(AEBODSYS, AEDECOD) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    n_events = n(),\n    pct_subjects = round(n_subjects / total_subjects * 100, 1)\n  ) %>%\n  arrange(AEBODSYS, desc(n_subjects))\n\n# ------------------------------------------------------------------------------\n# 4. Create hierarchical table structure (SOC with indented PTs)\n# ------------------------------------------------------------------------------\n\n# Build display table\nae_table_data <- soc_summary %>%\n  rename(\n    Term = AEBODSYS,\n    `N Subjects` = n_subjects,\n    `N Events` = n_events,\n    `% Subjects` = pct_subjects\n  ) %>%\n  mutate(Indent = 0) %>%\n  bind_rows(\n    pt_summary %>%\n      mutate(\n        Term = paste0(\"  \", AEDECOD),\n        Indent = 1\n      ) %>%\n      select(Term, `N Subjects` = n_subjects, `N Events` = n_events, \n             `% Subjects` = pct_subjects, Indent)\n  ) %>%\n  arrange(AEBODSYS = ifelse(Indent == 0, Term, NA), \n          desc(`N Subjects`))\n\n# ------------------------------------------------------------------------------\n# 5. Create formatted output table using gt\n# ------------------------------------------------------------------------------\n\n# Add total row at top\ntotal_row <- data.frame(\n  Term = \"Total Subjects with Any Serious AE\",\n  `N Subjects` = total_subjects,\n  `N Events` = sum(adae_serious$n_events),  # This will be recalculated\n  `% Subjects` = 100.0,\n  Indent = 0,\n  check.names = FALSE\n)\n\n# Recalculate total events\ntotal_events <- nrow(adae_serious)\n\ntotal_row$`N Events` <- total_events\n\n# Combine total with SOC/PT data\nfinal_table <- bind_rows(total_row, ae_table_data)\n\n# Create gt table\nae_gt <- final_table %>%\n  gt() %>%\n  tab_header(\n    title = \"Table A03: Summary of Serious Adverse Events\",\n    subtitle = \"Safety Population\"\n  ) %>%\n  cols_label(\n    Term = \"System Organ Class / Preferred Term\",\n    `N Subjects` = \"n\",\n    `N Events` = \"Events\",\n    `% Subjects` = \"%\"\n  ) %>%\n  fmt_number(\n    columns = c(`N Subjects`, `N Events`),\n    decimals = 0\n  ) %>%\n  fmt_number(\n    columns = `% Subjects`,\n    decimals = 1\n  ) %>%\n  tab_style(\n    style = cell_text(weight = \"bold\"),\n    locations = cells_body(rows = Term == \"Total Subjects with Any Serious AE\")\n  ) %>%\n  tab_style(\n    style = cell_text(indent = 1),\n    locations = cells_body(rows = final_table$Indent == 1)\n  ) %>%\n  tab_source_note(\n    source_note = \"Note: Percentages based on total subjects in Safety Population\"\n  ) %>%\n  tab_footnote(\n    footnote = \"Serious AE defined as AESER = 'Y'\",\n    locations = cells_title(groups = \"title\")\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Display the table\n# ------------------------------------------------------------------------------\n\nprint(ae_gt)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (inline comments)\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\n# assert_that(all(adae_serious$SAFFL == \"Y\"))\n# \n# Test 2: Only serious AEs included\n# assert_that(all(adae_serious$AESER == \"Y\"))\n#\n# Test 3: Total subjects count is correct\n# expected_total <- adae %>% filter(SAFFL == \"Y\", AESER == \"Y\") %>% \n#   summarise(n = n_distinct(USUBJID)) %>% pull(n)\n# assert_that(total_subjects == expected_total)\n#\n# Test 4: No duplicate USUBJID in subject counts per SOC/PT\n# soc_check <- adae_serious %>% group_by(AEBODSYS, USUBJID) %>% \n#   summarise(count = n(), .groups = \"drop\") %>% \n#   group_by(AEBODSYS) %>% summarise(n = n())\n# assert_that(all(soc_check$n == soc_summary$n_subjects))\n#\n# Test 5: Event counts sum correctly\n# assert_that(sum(pt_summary$n_events) == total_events)\n# ------------------------------------------------------------------------------",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only serious AEs included (AESER = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "TEAE flag still applied (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same counting rule as parent T03 (unique subjects per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator is Safety population N (not SAE subjects only)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same sort order as parent T03",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All treatment groups present",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

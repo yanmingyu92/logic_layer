@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-05",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:50:43.885924",
+  "token_count_prompt": 877,
+  "token_count_completion": 2479,
+  "token_count_total": 3356,
+  "logic_consistency_score": 0.6666666666666666,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": false,
+  "corner_case_trap_type": "competing_risks_model_selection",
+  "time_seconds": 36.61470437049866,
+  "api_cost_usd": 0.002964,
+  "generated_code": "# ==============================================================================\n# Graph Node: CC-05\n# Analysis: Competing Risks - Death as Competing Event for Discontinuation\n# SAP Section: 12.5 - Time to Drug Discontinuation\n# Model: Aalen-Johansen Cumulative Incidence Function (CIF)\n# Comparison Test: Gray's test\n# Population: SAFETY (SAFFL == \"Y\")\n# ADaM Dataset: ADTTE, PARAMCD == \"TTDISC\"\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(tidyverse)\nlibrary(survival)\nlibrary(cmprsk)        # For cuminc() and Gray's test\nlibrary(etm)           # For etmCIF() if needed, but cmprsk::cuminc is standard\n\n# ------------------------------------------------------------------------------\n# 2. Load and filter data\n# ------------------------------------------------------------------------------\n# Load ADTTE dataset (adjust path as needed for your environment)\nadtte <- read_sas(\"data/adtte.sas7bdat\")  # or read_csv, etc.\n\n# Apply population filter: SAFETY population\n# Apply PARAMCD filter: TTDISC (Time to Discontinuation)\nadtte_analysis <- adtte %>%\n  filter(SAFFL == \"Y\", PARAMCD == \"TTDISC\")\n\n# ------------------------------------------------------------------------------\n# 3. Data preparation for competing risks\n# ------------------------------------------------------------------------------\n# The ADTTE dataset for TTDISC typically contains:\n#   - AVAL: time to event (days)\n#   - CNSR: censoring indicator (1 = censored, 0 = event)\n#   - TRT01PN: treatment group numeric\n#   - TRT01P: treatment group character\n#   - USUBJID: subject identifier\n#\n# Per DM lens: dm_death_handling = \"competing_event_not_censor\"\n# This means death should NOT be coded as censored (CNSR=1) but as a competing event.\n# The raw data may have 3 subjects where death is incorrectly coded as CNSR=1.\n# We need to recode these based on DTHFL or DTHDT flags in ADSL.\n#\n# Strategy: Merge with ADSL to get death information, then create event status:\n#   0 = censored (alive and ongoing)\n#   1 = event of interest (drug discontinuation)\n#   2 = competing event (death)\n\n# Load ADSL for death flags\nadsl <- read_sas(\"data/adsl.sas7bdat\") %>%\n  select(USUBJID, DTHFL, DTHDT, DCSREAS)\n\n# Merge death information into ADTTE\nadtte_analysis <- adtte_analysis %>%\n  left_join(adsl, by = \"USUBJID\")\n\n# Create event status variable for competing risks analysis\n# CNSR = 1 means censored in original data\n# We need to recode: if subject died (DTHFL == \"Y\"), they are competing event (status = 2)\n# If subject discontinued drug (CNSR == 0), they are event of interest (status = 1)\n# Otherwise, censored (status = 0)\nadtte_analysis <- adtte_analysis %>%\n  mutate(\n    # Start with original censoring indicator\n    # CNSR = 0 means event occurred (discontinuation)\n    # CNSR = 1 means censored (ongoing or lost to follow-up)\n    event_status = case_when(\n      # Death is a competing event, not censored\n      DTHFL == \"Y\" ~ 2L,\n      # Drug discontinuation (original event)\n      CNSR == 0 ~ 1L,\n      # Censored (ongoing at data cutoff)\n      CNSR == 1 ~ 0L,\n      TRUE ~ 0L\n    ),\n    # Ensure time is numeric\n    time = as.numeric(AVAL)\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Competing Risks Analysis: Aalen-Johansen CIF\n# ------------------------------------------------------------------------------\n# Use cmprsk::cuminc() which implements Aalen-Johansen estimator\n# and Gray's test for group comparison\n\n# Fit cumulative incidence functions by treatment group\ncif_fit <- cuminc(\n  ftime   = adtte_analysis$time,\n  fstatus = adtte_analysis$event_status,\n  group   = adtte_analysis$TRT01PN,\n  cencode = 0  # censoring code\n)\n\n# ------------------------------------------------------------------------------\n# 5. Gray's test for comparing CIFs between treatment groups\n# ------------------------------------------------------------------------------\n# The test results are stored in the cuminc object\n# Tests are for each event type separately\n# For event of interest (discontinuation, code 1):\ngray_test_disc <- cif_fit$Tests[1, ]  # First row is for event code 1\n\n# For competing event (death, code 2):\ngray_test_death <- cif_fit$Tests[2, ]  # Second row is for event code 2\n\n# ------------------------------------------------------------------------------\n# 6. Extract and format results\n# ------------------------------------------------------------------------------\n# Extract CIF estimates at specific time points (e.g., months 3, 6, 12)\ntime_points <- c(90, 180, 365)  # days\n\n# Function to extract CIF at given time points\nextract_cif <- function(cif_obj, group_level, event_code, times) {\n  # Construct the key for the specific group and event\n  key <- paste0(group_level, \" \", event_code)\n  \n  # Get the CIF estimates\n  cif_est <- timepoints(cif_obj, times)\n  \n  # Extract estimates and variance\n  est <- cif_est$est[key, ]\n  var <- cif_est$var[key, ]\n  \n  # Calculate 95% CI\n  se <- sqrt(var)\n  lower <- pmax(0, est - 1.96 * se)\n  upper <- pmin(1, est + 1.96 * se)\n  \n  tibble(\n    Time_Days = times,\n    CIF_Estimate = est,\n    SE = se,\n    Lower_95CI = lower,\n    Upper_95CI = upper\n  )\n}\n\n# Get treatment group levels (assuming 2 groups: placebo and active)\n# TRT01PN: 0 = Placebo, 54 = Xanomeline High Dose (adjust as needed)\ngroup_levels <- sort(unique(adtte_analysis$TRT01PN))\ngroup_labels <- c(\"Placebo\", \"Xanomeline High Dose\")  # Adjust based on actual data\n\n# Extract results for event of interest (discontinuation, code 1)\nresults_disc <- map_dfr(seq_along(group_levels), function(i) {\n  extract_cif(cif_fit, group_levels[i], 1, time_points) %>%\n    mutate(Treatment = group_labels[i])\n})\n\n# Extract results for competing event (death, code 2)\nresults_death <- map_dfr(seq_along(group_levels), function(i) {\n  extract_cif(cif_fit, group_levels[i], 2, time_points) %>%\n    mutate(Treatment = group_labels[i])\n})\n\n# ------------------------------------------------------------------------------\n# 7. Output formatting (matching mock shell specification)\n# ------------------------------------------------------------------------------\n# Format CIF estimates as \"XX.X (XX.X, XX.X)\" for display\nformat_cif <- function(est, lower, upper) {\n  sprintf(\"%.1f (%.1f, %.1f)\", est * 100, lower * 100, upper * 100)\n}\n\n# Create formatted output table for discontinuation\noutput_table_disc <- results_disc %>%\n  mutate(\n    `Time Point` = case_when(\n      Time_Days == 90 ~ \"Month 3\",\n      Time_Days == 180 ~ \"Month 6\",\n      Time_Days == 365 ~ \"Month 12\"\n    ),\n    `CIF (95% CI)` = format_cif(CIF_Estimate, Lower_95CI, Upper_95CI)\n  ) %>%\n  select(Treatment, `Time Point`, `CIF (95% CI)`)\n\n# Gray's test result for discontinuation\ngray_result_disc <- tibble(\n  Test = \"Gray's test\",\n  Statistic = round(gray_test_disc[1], 4),\n  df = gray_test_disc[2],\n  p_value = round(gray_test_disc[3], 4)\n)\n\n# ------------------------------------------------------------------------------\n# 8. Print results\n# ------------------------------------------------------------------------------\ncat(\"========================================\\n\")\ncat(\"Competing Risks Analysis: Time to Discontinuation\\n\")\ncat(\"Model: Aalen-Johansen Cumulative Incidence Function\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"Cumulative Incidence of Drug Discontinuation:\\n\")\nprint(output_table_disc, row.names = FALSE)\n\ncat(\"\\nGray's Test for Discontinuation:\\n\")\nprint(gray_result_disc, row.names = FALSE)\n\ncat(\"\\n\\nCumulative Incidence of Death (Competing Event):\\n\")\noutput_table_death <- results_death %>%\n  mutate(\n    `Time Point` = case_when(\n      Time_Days == 90 ~ \"Month 3\",\n      Time_Days == 180 ~ \"Month 6\",\n      Time_Days == 365 ~ \"Month 12\"\n    ),\n    `CIF (95% CI)` = format_cif(CIF_Estimate, Lower_95CI, Upper_95CI)\n  ) %>%\n  select(Treatment, `Time Point`, `CIF (95% CI)`)\nprint(output_table_death, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 9. Inline unit test assertions\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\nstopifnot(\"SAFFL must be Y\" = all(adtte_analysis$SAFFL == \"Y\"))\nstopifnot(\"PARAMCD must be TTDISC\" = all(adtte_analysis$PARAMCD == \"TTDISC\"))\n\n# Test 2: Event status coding is correct\nstopifnot(\"event_status must be 0, 1, or 2\" = all(adtte_analysis$event_status %in% c(0, 1, 2)))\nstopifnot(\"No missing event_status\" = all(!is.na(adtte_analysis$event_status)))\n\n# Test 3: Death subjects are coded as competing event (status=2), not censored\ndeath_subjects <- adtte_analysis %>% filter(DTHFL == \"Y\")\nstopifnot(\"Death subjects must be competing events\" = all(death_subjects$event_status == 2))\n\n# Test 4: Gray's test p-value is between 0 and 1\nstopifnot(\"Gray's test p-value must be between 0 and 1\" = \n            gray_result_disc$p_value >= 0 & gray_result_disc$p_value <= 1)\n\n# Test 5: CIF estimates are between 0 and 1\nstopifnot(\"CIF estimates must be between 0 and 1\" = \n            all(results_disc$CIF_Estimate >= 0 & results_disc$CIF_Estimate <= 1))\n\n# Test 6: Time values are positive\nstopifnot(\"Time values must be positive\" = all(adtte_analysis$time > 0, na.rm = TRUE))\n\ncat(\"\\n✓ All unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 4,
+    "failed": 2,
+    "pass_rate": 0.6666666666666666,
+    "results": [
+      {
+        "test": "Analysis uses CIF (Aalen-Johansen), NOT Kaplan-Meier",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "Deaths coded as competing events (not censored)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "CIF probabilities sum <= 1.0 across all event types at each timepoint",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Comparison uses Gray's test (not log-rank)",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "3 death subjects correctly reclassified from CNSR=1 to competing event",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Safety population used (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

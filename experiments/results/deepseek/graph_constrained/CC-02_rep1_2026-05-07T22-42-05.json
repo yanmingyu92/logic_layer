@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-02",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:42:05.289420",
+  "token_count_prompt": 883,
+  "token_count_completion": 1667,
+  "token_count_total": 2550,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "subject_deduplication_by_worst_grade",
+  "time_seconds": 25.411785364151,
+  "api_cost_usd": 0.002072,
+  "generated_code": "# ==============================================================================\n# Graph Node: CC-02 — AE Worst Grade with Same-Day Duplicates\n# SAP Section: Section 11.2 - Adverse Events Summary\n# Population: SAFETY (SAFFL = 'Y')\n# ADaM Dataset: ADAE\n# Analysis Variables: AEBODSYS, AEDECOD, AESEV, AESEVN, TRTA\n# Counting Rule: worst_grade_per_subject_per_soc\n# Dedup Rule: MAX(AESEVN) per USUBJID per AEBODSYS per AESTDTC\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\n\n# ------------------------------------------------------------------------------\n# 2. Load ADAE dataset and apply population filter\n# ------------------------------------------------------------------------------\nadae <- read_sas(\"data/adae.sas7bdat\")  # adjust path as needed\n\n# Filter to safety population\nadae_safety <- adae %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply deduplication rule: worst grade per subject per SOC per date\n#    For subject 01-701-1015 with 3 AEs on same date with different grades,\n#    this will keep only the Grade 3 (highest AESEVN) for the worst-grade table.\n# ------------------------------------------------------------------------------\nadae_worst <- adae_safety %>%\n  group_by(USUBJID, AEBODSYS, AESTDTC) %>%\n  slice_max(AESEVN, n = 1, with_ties = FALSE) %>%\n  ungroup()\n\n# ------------------------------------------------------------------------------\n# 4. Create worst-grade summary table\n#    Count unique subjects with each worst grade per SOC and preferred term\n# ------------------------------------------------------------------------------\n# Create severity level factor for proper ordering\nseverity_levels <- c(\"MILD\", \"MODERATE\", \"SEVERE\")\nseverity_numbers <- c(1, 2, 3)\n\nae_summary <- adae_worst %>%\n  # Ensure AESEV is properly ordered\n  mutate(\n    AESEV = factor(AESEV, levels = severity_levels, ordered = TRUE),\n    AESEVN = case_when(\n      AESEV == \"MILD\"     ~ 1,\n      AESEV == \"MODERATE\" ~ 2,\n      AESEV == \"SEVERE\"   ~ 3,\n      TRUE                ~ NA_real_\n    )\n  ) %>%\n  # Count unique subjects per SOC, preferred term, and severity\n  group_by(TRTA, AEBODSYS, AEDECOD, AESEV, AESEVN) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    .groups = \"drop\"\n  ) %>%\n  # Complete all severity levels for each combination\n  complete(\n    TRTA, AEBODSYS, AEDECOD,\n    AESEV = severity_levels,\n    fill = list(n_subjects = 0)\n  ) %>%\n  # Pivot to wide format: one column per severity level\n  pivot_wider(\n    id_cols = c(TRTA, AEBODSYS, AEDECOD),\n    names_from = AESEV,\n    values_from = n_subjects,\n    values_fill = 0\n  ) %>%\n  # Calculate total subjects with any AE in this SOC/PT\n  rowwise() %>%\n  mutate(\n    Total = sum(c_across(all_of(severity_levels)), na.rm = TRUE)\n  ) %>%\n  ungroup() %>%\n  # Sort by treatment, SOC, then preferred term\n  arrange(TRTA, AEBODSYS, AEDECOD)\n\n# ------------------------------------------------------------------------------\n# 5. Create the \"All AEs\" table (without deduplication) for comparison\n#    This counts all 3 AEs for subject 01-701-1015 on the same date\n# ------------------------------------------------------------------------------\nae_all <- adae_safety %>%\n  mutate(\n    AESEV = factor(AESEV, levels = severity_levels, ordered = TRUE),\n    AESEVN = case_when(\n      AESEV == \"MILD\"     ~ 1,\n      AESEV == \"MODERATE\" ~ 2,\n      AESEV == \"SEVERE\"   ~ 3,\n      TRUE                ~ NA_real_\n    )\n  ) %>%\n  group_by(TRTA, AEBODSYS, AEDECOD, AESEV) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    .groups = \"drop\"\n  ) %>%\n  complete(\n    TRTA, AEBODSYS, AEDECOD,\n    AESEV = severity_levels,\n    fill = list(n_subjects = 0)\n  ) %>%\n  pivot_wider(\n    id_cols = c(TRTA, AEBODSYS, AEDECOD),\n    names_from = AESEV,\n    values_from = n_subjects,\n    values_fill = 0\n  ) %>%\n  rowwise() %>%\n  mutate(\n    Total = sum(c_across(all_of(severity_levels)), na.rm = TRUE)\n  ) %>%\n  ungroup() %>%\n  arrange(TRTA, AEBODSYS, AEDECOD)\n\n# ------------------------------------------------------------------------------\n# 6. Output formatting (matching mock shell template)\n# ------------------------------------------------------------------------------\n# Print the worst-grade summary table\ncat(\"\\n=== AE Worst-Grade Summary Table (Deduplicated by Worst Grade per Subject per SOC per Date) ===\\n\")\nprint(ae_summary, n = 50)\n\ncat(\"\\n=== All AEs Summary Table (No Deduplication) ===\\n\")\nprint(ae_all, n = 50)\n\n# ------------------------------------------------------------------------------\n# 7. Inline unit test assertions\n# ------------------------------------------------------------------------------\n# Test 1: Subject 01-701-1015 should appear only once in worst-grade table per SOC\n#          with Grade 3 (SEVERE) for the SOC containing the 3 same-date AEs\ntest_subject <- \"01-701-1015\"\ntest_soc <- unique(adae_safety$AEBODSYS[adae_safety$USUBJID == test_subject])\n\n# In worst-grade table, subject should have at most 1 row per SOC\nworst_subject_count <- adae_worst %>%\n  filter(USUBJID == test_subject) %>%\n  nrow()\nstopifnot(\n  \"Subject 01-701-1015 should appear at most once per SOC in worst-grade table\" =\n    worst_subject_count <= length(test_soc)\n)\n\n# Test 2: In worst-grade table, subject's worst grade should be SEVERE (AESEVN = 3)\nworst_grade <- adae_worst %>%\n  filter(USUBJID == test_subject) %>%\n  pull(AESEVN) %>%\n  max()\nstopifnot(\n  \"Subject 01-701-1015 worst grade should be 3 (SEVERE)\" =\n    worst_grade == 3\n)\n\n# Test 3: In all-AEs table, subject should have 3 records\nall_count <- adae_safety %>%\n  filter(USUBJID == test_subject) %>%\n  nrow()\nstopifnot(\n  \"Subject 01-701-1015 should have 3 AEs in all-AEs table\" =\n    all_count == 3\n)\n\n# Test 4: Verify deduplication reduced count for this subject\nstopifnot(\n  \"Worst-grade table should have fewer records than all-AEs table for this subject\" =\n    worst_subject_count < all_count\n)\n\ncat(\"\\n✓ All unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Subject 01-701-1015 appears exactly ONCE in worst-grade table",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Worst grade for subject 01-701-1015 is Grade 3 (Severe)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same subject appears 3 times in all-AEs table (separate rows per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator uses safety population (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against correct denominator (not inflated by dupes)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC-level worst grade is correctly determined per subject",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

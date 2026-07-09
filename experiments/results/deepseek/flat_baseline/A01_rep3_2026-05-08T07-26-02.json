@@ -1,0 +1,67 @@
+{
+  "task_id": "A01",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:26:02.294185",
+  "token_count_prompt": 668,
+  "token_count_completion": 890,
+  "token_count_total": 1558,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 14.43710708618164,
+  "api_cost_usd": 0.001159,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A01 (Ad-hoc)\n# Parent Node: T01 (Demographics Summary)\n# Description: Demographics summary table for ITT patients aged >= 65\n# Dataset: ADSL\n# Population: ITT\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)      # for reading .sas7bdat\nlibrary(tableone)   # for demographics summary\n\n# ------------------------------------------------------------------------------\n# 2. Load ADSL dataset\n# ------------------------------------------------------------------------------\nadsl <- read_sas(\"data/adsl.sas7bdat\")  # adjust path as needed\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (ITT) and age subgroup filter (>= 65)\n# ------------------------------------------------------------------------------\nadsl_sub <- adsl %>%\n  filter(ITTFL == \"Y\") %>%            # ITT population\n  filter(AGE >= 65)                   # Age >= 65 subgroup\n\n# ------------------------------------------------------------------------------\n# 4. Define variables for demographics summary\n#    Inherited from parent T01: standard ADSL demographics variables\n# ------------------------------------------------------------------------------\ndemo_vars <- c(\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\", \"BMI\", \"WEIGHTBL\",\n               \"HEIGHTBL\", \"SMOKFL\", \"ALCOHFL\", \"COUNTRY\", \"SITEGR1\")\n\n# Categorical variables for stratification\ncat_vars <- c(\"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\", \"SMOKFL\", \"ALCOHFL\",\n              \"COUNTRY\", \"SITEGR1\")\n\n# ------------------------------------------------------------------------------\n# 5. Create demographics summary table using tableone\n# ------------------------------------------------------------------------------\ntab1 <- CreateTableOne(\n  vars = demo_vars,\n  strata = NULL,                      # overall summary (no treatment arm split)\n  data = adsl_sub,\n  factorVars = cat_vars,\n  test = FALSE,\n  smd = FALSE\n)\n\n# ------------------------------------------------------------------------------\n# 6. Print the table with appropriate formatting\n# ------------------------------------------------------------------------------\n# Convert to a printable data frame\ntab1_df <- print(tab1, \n                 showAllLevels = TRUE,\n                 quote = FALSE,\n                 noSpaces = TRUE,\n                 printToggle = FALSE)\n\n# Add a header row for the subgroup\nheader_row <- c(\"Demographics Summary - ITT Population, Age >= 65\", \n                rep(\"\", ncol(tab1_df) - 1))\ntab1_df <- rbind(header_row, tab1_df)\n\n# ------------------------------------------------------------------------------\n# 7. Output the table\n# ------------------------------------------------------------------------------\nprint(tab1_df, row.names = FALSE)\n\n# Optionally write to CSV\n# write.csv(tab1_df, \"outputs/t01_demographics_age65plus.csv\", row.names = FALSE)\n\n# ==============================================================================\n# Unit Test Assertions (inline comments)\n# ==============================================================================\n# 1. Population filter: ITTFL == \"Y\" only\n#    assert_that(all(adsl_sub$ITTFL == \"Y\"))\n#\n# 2. Age filter: all patients >= 65\n#    assert_that(all(adsl_sub$AGE >= 65))\n#\n# 3. No missing values in key demographics (AGE, SEX, RACE)\n#    assert_that(all(!is.na(adsl_sub$AGE)))\n#    assert_that(all(!is.na(adsl_sub$SEX)))\n#    assert_that(all(!is.na(adsl_sub$RACE)))\n#\n# 4. Table output has expected number of rows (variables + header)\n#    expected_rows <- length(demo_vars) + 1  # +1 for header\n#    assert_that(nrow(tab1_df) == expected_rows)\n#\n# 5. All categorical variables have at least one level present\n#    for (v in cat_vars) {\n#      assert_that(length(unique(adsl_sub[[v]])) >= 1)\n#    }\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

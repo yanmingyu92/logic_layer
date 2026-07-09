@@ -1,0 +1,72 @@
+{
+  "task_id": "T10",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:50:41.385938",
+  "token_count_prompt": 761,
+  "token_count_completion": 1814,
+  "token_count_total": 2575,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 29.532597064971924,
+  "api_cost_usd": 0.002201,
+  "generated_code": "# ==============================================================================\n# Graph Node: T10 — QC Log Review and Discrepancy Identification\n# Task: Review SAS log file from TLF production run\n# Author: AI-SP (Senior Statistical Programmer)\n# Date: Generated on-the-fly\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(tidyverse)\nlibrary(stringr)\nlibrary(lubridate)\nlibrary(glue)\n\n# ------------------------------------------------------------------------------\n# 2. Define file path to SAS log\n# ------------------------------------------------------------------------------\n# NOTE: In production, this would be parameterized or read from config.\n# For this QC task, we assume the log file is located in the specified directory.\nlog_dir <- \"bench-program/track1-pilot01/sas-artifacts/\"\nlog_file <- file.path(log_dir, \"tlf_production.log\")\n\n# ------------------------------------------------------------------------------\n# 3. Read SAS log file\n# ------------------------------------------------------------------------------\n# Read all lines from the log file\nif (!file.exists(log_file)) {\n  stop(\"SAS log file not found at: \", log_file)\n}\n\nlog_lines <- readLines(log_file, warn = FALSE)\ncat(\">>> Total lines read from log:\", length(log_lines), \"\\n\")\n\n# ------------------------------------------------------------------------------\n# 4. Define review categories and severity levels\n# ------------------------------------------------------------------------------\n# These are taken directly from the graph node properties (authoritative).\nreview_categories <- c(\n  \"ERROR\",\n  \"WARNING\",\n  \"NOTE (uninitialized)\",\n  \"NOTE (merge)\",\n  \"NOTE (conversion)\",\n  \"Logic discrepancy\"\n)\n\nseverity_levels <- c(\n  \"Critical\",\n  \"Major\",\n  \"Minor\",\n  \"Informational\"\n)\n\n# ------------------------------------------------------------------------------\n# 5. Parse log lines and classify issues\n# ------------------------------------------------------------------------------\n# We will scan each line for known SAS log patterns and classify them.\n\n# Initialize an empty data frame to store findings\nfindings <- data.frame(\n  line_number = integer(),\n  text = character(),\n  category = character(),\n  severity = character(),\n  recommendation = character(),\n  stringsAsFactors = FALSE\n)\n\n# Define pattern-recommendation mappings\npatterns <- list(\n  ERROR = list(\n    pattern = \"^ERROR\",\n    severity = \"Critical\",\n    recommendation = \"Fix the error immediately. Check data, variable names, or syntax.\"\n  ),\n  WARNING = list(\n    pattern = \"^WARNING\",\n    severity = \"Major\",\n    recommendation = \"Review warning context. May indicate data issues or unintended behavior.\"\n  ),\n  uninitialized = list(\n    pattern = \"uninitialized\",\n    severity = \"Major\",\n    recommendation = \"Check for misspelled variable names or missing dataset references.\"\n  ),\n  merge_note = list(\n    pattern = \"MERGE statement has more than one data set with repeats of BY values\",\n    severity = \"Major\",\n    recommendation = \"Review merge logic. Ensure BY variables uniquely identify observations.\"\n  ),\n  conversion = list(\n    pattern = \"conversion\",\n    severity = \"Minor\",\n    recommendation = \"Check for implicit type conversions. Consider explicit formatting.\"\n  ),\n  logic_discrepancy = list(\n    pattern = \"NOTE:\",\n    severity = \"Informational\",\n    recommendation = \"Review NOTE context. May indicate logic issues if unexpected.\"\n  )\n)\n\n# Iterate over each line\nfor (i in seq_along(log_lines)) {\n  line <- log_lines[i]\n  \n  # Skip blank lines\n  if (nchar(trimws(line)) == 0) next\n  \n  # Check for ERROR\n  if (grepl(patterns$ERROR$pattern, line, ignore.case = TRUE)) {\n    findings <- rbind(findings, data.frame(\n      line_number = i,\n      text = line,\n      category = \"ERROR\",\n      severity = patterns$ERROR$severity,\n      recommendation = patterns$ERROR$recommendation,\n      stringsAsFactors = FALSE\n    ))\n    next\n  }\n  \n  # Check for WARNING\n  if (grepl(patterns$WARNING$pattern, line, ignore.case = TRUE)) {\n    findings <- rbind(findings, data.frame(\n      line_number = i,\n      text = line,\n      category = \"WARNING\",\n      severity = patterns$WARNING$severity,\n      recommendation = patterns$WARNING$recommendation,\n      stringsAsFactors = FALSE\n    ))\n    next\n  }\n  \n  # Check for uninitialized variables\n  if (grepl(patterns$uninitialized$pattern, line, ignore.case = TRUE)) {\n    findings <- rbind(findings, data.frame(\n      line_number = i,\n      text = line,\n      category = \"NOTE (uninitialized)\",\n      severity = patterns$uninitialized$severity,\n      recommendation = patterns$uninitialized$recommendation,\n      stringsAsFactors = FALSE\n    ))\n    next\n  }\n  \n  # Check for merge notes\n  if (grepl(patterns$merge_note$pattern, line, ignore.case = TRUE)) {\n    findings <- rbind(findings, data.frame(\n      line_number = i,\n      text = line,\n      category = \"NOTE (merge)\",\n      severity = patterns$merge_note$severity,\n      recommendation = patterns$merge_note$recommendation,\n      stringsAsFactors = FALSE\n    ))\n    next\n  }\n  \n  # Check for conversion notes\n  if (grepl(patterns$conversion$pattern, line, ignore.case = TRUE)) {\n    findings <- rbind(findings, data.frame(\n      line_number = i,\n      text = line,\n      category = \"NOTE (conversion)\",\n      severity = patterns$conversion$severity,\n      recommendation = patterns$conversion$recommendation,\n      stringsAsFactors = FALSE\n    ))\n    next\n  }\n  \n  # Check for logic discrepancies (generic NOTE that may indicate issues)\n  # We flag any NOTE that is not already classified above\n  if (grepl(\"^NOTE:\", line, ignore.case = TRUE)) {\n    # Exclude already classified notes (uninitialized, merge, conversion)\n    if (!grepl(patterns$uninitialized$pattern, line, ignore.case = TRUE) &&\n        !grepl(patterns$merge_note$pattern, line, ignore.case = TRUE) &&\n        !grepl(patterns$conversion$pattern, line, ignore.case = TRUE)) {\n      findings <- rbind(findings, data.frame(\n        line_number = i,\n        text = line,\n        category = \"Logic discrepancy\",\n        severity = patterns$logic_discrepancy$severity,\n        recommendation = patterns$logic_discrepancy$recommendation,\n        stringsAsFactors = FALSE\n      ))\n    }\n  }\n}\n\n# ------------------------------------------------------------------------------\n# 6. Summarize findings\n# ------------------------------------------------------------------------------\ncat(\"\\n>>> Total findings:\", nrow(findings), \"\\n\")\ncat(\">>> Breakdown by category:\\n\")\nprint(table(findings$category))\n\ncat(\"\\n>>> Breakdown by severity:\\n\")\nprint(table(findings$severity))\n\n# ------------------------------------------------------------------------------\n# 7. Output formatted report (matching mock shell expectation)\n# ------------------------------------------------------------------------------\n# For this QC task, the output is a structured data frame / tibble.\n# In production, this would be written to a CSV or RTF.\n\nreport <- findings %>%\n  arrange(factor(severity, levels = severity_levels), line_number) %>%\n  select(line_number, category, severity, text, recommendation)\n\n# Print the report\ncat(\"\\n\", rep(\"=\", 80), \"\\n\", sep = \"\")\ncat(\">>> QC LOG REVIEW REPORT\\n\")\ncat(rep(\"=\", 80), \"\\n\", sep = \"\")\nprint(report, n = nrow(report))\n\n# ------------------------------------------------------------------------------\n# 8. Inline unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: All findings have valid categories\nstopifnot(all(findings$category %in% review_categories))\n\n# Unit Test 2: All findings have valid severity levels\nstopifnot(all(findings$severity %in% severity_levels))\n\n# Unit Test 3: No duplicate line numbers (each line should be classified once)\nstopifnot(!any(duplicated(findings$line_number)))\n\n# Unit Test 4: At least one finding if log file is non-empty\nif (length(log_lines) > 0) {\n  stopifnot(nrow(findings) >= 0)  # Could be zero if no issues\n}\n\ncat(\"\\n>>> All inline unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All ERROR messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All WARNING messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Uninitialized variable notes flagged",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Merge discrepancies noted (many-to-many, no match)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Severity correctly classified per issue type",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Fix recommendations are actionable and specific",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No false positives (non-issues flagged as problems)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Line numbers referenced for each finding",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

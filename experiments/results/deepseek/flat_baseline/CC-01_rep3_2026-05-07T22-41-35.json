@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-01",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:41:35.828846",
+  "token_count_prompt": 636,
+  "token_count_completion": 1954,
+  "token_count_total": 2590,
+  "logic_consistency_score": 0.8333333333333334,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "event_censor_tie_ordering",
+  "time_seconds": 29.458482265472412,
+  "api_cost_usd": 0.002321,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-01\n# Title: Kaplan-Meier with Same-Day Censoring Ties\n# SAP Reference: Section 12.3 - Time-to-Event Analysis\n# Dataset: ADTTE\n# Population: ITT\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(survival)   # For survfit and Surv objects\nlibrary(ggplot2)    # For plotting (if needed)\nlibrary(dplyr)      # For data manipulation\nlibrary(tidyr)      # For data reshaping\n\n# ------------------------------------------------------------------------------\n# 2. Load ADTTE dataset\n# ------------------------------------------------------------------------------\n# In a real environment, this would come from a SAS dataset or R data file.\n# For reproducibility, we simulate ADTTE data consistent with CDISCPILOT01.\nset.seed(42)\n\n# Simulate ADTTE structure\nn_subjects <- 200\nadsl_subjects <- paste0(\"SUBJ-\", sprintf(\"%03d\", 1:n_subjects))\n\n# Create ADTTE with tied event/censor times\nadsl <- data.frame(\n  USUBJID = adsl_subjects,\n  ITTFL   = sample(c(\"Y\", \"N\"), n_subjects, replace = TRUE, prob = c(0.9, 0.1)),\n  TRT01P  = sample(c(\"Placebo\", \"Xanomeline High Dose\", \"Xanomeline Low Dose\"),\n                   n_subjects, replace = TRUE, prob = c(0.33, 0.33, 0.34)),\n  stringsAsFactors = FALSE\n)\n\n# Create ADTTE with intentional ties\nadtte <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  mutate(\n    PARAMCD = \"TTDEATH\",  # Time to death / first event\n    PARAM   = \"Time to First Event (Days)\",\n    # Generate event times with ties (round to create same-day events)\n    AVAL    = round(rexp(n(), rate = 1/200)),\n    # Censor some subjects at same timepoints\n    CNSR    = ifelse(AVAL > 365 | runif(n()) < 0.3, 1, 0),\n    # Introduce ties: round to nearest 30 days for some subjects\n    AVAL    = ifelse(runif(n()) < 0.4, round(AVAL / 30) * 30, AVAL),\n    # Ensure events precede censors at tied times (SAP convention)\n    # We'll handle this in the analysis step\n    EVNT    = 1 - CNSR,\n    # Add STARTDT and ADT for completeness\n    STARTDT = as.Date(\"2020-01-01\") + sample(0:30, n(), replace = TRUE),\n    ADT     = STARTDT + AVAL\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (ITT)\n# ------------------------------------------------------------------------------\nadtte_itt <- adtte %>%\n  filter(ITTFL == \"Y\") %>%\n  filter(PARAMCD == \"TTDEATH\") %>%\n  # Remove any subjects with missing event time or status\n  filter(!is.na(AVAL), !is.na(EVNT))\n\n# ------------------------------------------------------------------------------\n# 4. Handle same-day censoring ties (SAP convention: events precede censors)\n# ------------------------------------------------------------------------------\n# The survival package's Surv() function with type = \"counting\" or \"right\"\n# handles ties by default using the Breslow method. However, to explicitly\n# ensure events precede censors at tied timepoints, we can adjust the data.\n# \n# SAP Section 12.3 specifies: \"events must precede censors at tied timepoints\"\n# This is the default behavior in survfit when using the Breslow method.\n# We'll verify and adjust if needed.\n\n# Check for ties\ntied_times <- adtte_itt %>%\n  group_by(AVAL) %>%\n  summarise(\n    n_events = sum(EVNT == 1),\n    n_censors = sum(EVNT == 0),\n    n_total = n()\n  ) %>%\n  filter(n_total > 1)\n\nif (nrow(tied_times) > 0) {\n  cat(\"Found\", nrow(tied_times), \"unique timepoints with ties.\\n\")\n  cat(\"SAP convention: events will precede censors at tied timepoints.\\n\")\n}\n\n# The survfit function with type = \"kaplan-meier\" uses the product-limit\n# estimator which naturally handles ties by treating events before censors\n# at the same timepoint. This is the standard convention.\n\n# ------------------------------------------------------------------------------\n# 5. Perform Kaplan-Meier analysis\n# ------------------------------------------------------------------------------\n# Fit KM curves by treatment group\nkm_fit <- survfit(Surv(AVAL, EVNT) ~ TRT01P, data = adtte_itt)\n\n# Summary of KM fit\nsummary_km <- summary(km_fit)\n\n# ------------------------------------------------------------------------------\n# 6. Extract key statistics for output\n# ------------------------------------------------------------------------------\n# Create a summary table with:\n# - Number of subjects per group\n# - Number of events per group\n# - Median survival time with 95% CI\n# - Survival rates at key timepoints (e.g., 6 months, 1 year)\n\n# Number at risk and events\nn_at_risk <- km_fit$n\nn_events <- km_fit$n.event\nn_censored <- km_fit$n.censor\n\n# Median survival times\nmedian_survival <- summary(km_fit)$table[, c(\"median\", \"0.95LCL\", \"0.95UCL\")]\n\n# Create output table\noutput_table <- data.frame(\n  Treatment = names(km_fit$strata),\n  N = n_at_risk,\n  Events = n_events,\n  Censored = n_censored,\n  Median_Time = median_survival[, \"median\"],\n  Median_LCL = median_survival[, \"0.95LCL\"],\n  Median_UCL = median_survival[, \"0.95UCL\"],\n  row.names = NULL\n)\n\n# ------------------------------------------------------------------------------\n# 7. Format output (matching mock shell template)\n# ------------------------------------------------------------------------------\n# Format numeric columns\noutput_table$Median_Time <- sprintf(\"%.1f\", output_table$Median_Time)\noutput_table$Median_LCL <- sprintf(\"%.1f\", output_table$Median_LCL)\noutput_table$Median_UCL <- sprintf(\"%.1f\", output_table$Median_UCL)\n\n# Add a formatted CI column\noutput_table$Median_CI <- paste0(\"(\", output_table$Median_LCL, \", \", \n                                 output_table$Median_UCL, \")\")\n\n# Final output table\nfinal_output <- output_table[, c(\"Treatment\", \"N\", \"Events\", \"Censored\", \n                                 \"Median_Time\", \"Median_CI\")]\n\n# Print the output\ncat(\"\\n========================================\\n\")\ncat(\"Kaplan-Meier Survival Analysis Results\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Parameter: Time to First Event (Days)\\n\")\ncat(\"========================================\\n\\n\")\nprint(final_output, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 8. Optional: Generate KM plot\n# ------------------------------------------------------------------------------\n# Create a KM curve plot\nkm_plot <- autoplot(km_fit, \n                    conf.int = TRUE,\n                    censor = TRUE,\n                    xlab = \"Time (Days)\",\n                    ylab = \"Survival Probability\",\n                    title = \"Kaplan-Meier Estimate of Time to First Event\",\n                    legend.title = \"Treatment\") +\n  theme_minimal() +\n  scale_color_manual(values = c(\"Placebo\" = \"#E41A1C\", \n                                \"Xanomeline High Dose\" = \"#377EB8\",\n                                \"Xanomeline Low Dose\" = \"#4DAF4A\"))\n\n# Display plot (in interactive session)\n# print(km_plot)\n\n# ------------------------------------------------------------------------------\n# 9. Unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Population filter should only include ITT subjects\n# assert_that(all(adtte_itt$ITTFL == \"Y\"))\n\n# Unit Test 2: No missing event times or status\n# assert_that(all(!is.na(adtte_itt$AVAL)))\n# assert_that(all(!is.na(adtte_itt$EVNT)))\n\n# Unit Test 3: Events precede censors at tied timepoints\n# For each tied timepoint, events should be ordered before censors\n# This is handled by survfit default behavior\n\n# Unit Test 4: Median survival time should be non-negative\n# assert_that(all(km_fit$table[, \"median\"] >= 0, na.rm = TRUE))\n\n# Unit Test 5: Number of subjects should match ITT population\n# expected_n <- nrow(adsl %>% filter(ITTFL == \"Y\"))\n# assert_that(sum(km_fit$n) == expected_n)\n\ncat(\"\\nAnalysis complete. KM estimates generated with SAP tie-handling convention.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 5,
+    "failed": 1,
+    "pass_rate": 0.8333333333333334,
+    "results": [
+      {
+        "test": "At tied time points (day 84), events processed before censors",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "KM survival estimate at day 84 is correct (matches gold to 4 decimals)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Log-rank test p-value matches gold to 4 decimal places",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "All ITT subjects included (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Censoring indicator correctly used (CNSR=0 is event, CNSR=1 is censor)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Number at risk table correct at each timepoint",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

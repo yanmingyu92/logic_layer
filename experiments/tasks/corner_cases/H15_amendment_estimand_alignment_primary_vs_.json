@@ -1,0 +1,145 @@
+{
+  "task_id": "H15",
+  "name": "Amendment: Estimand Alignment (Primary vs. Sensitivity)",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "amendment",
+  "description": "Amendment: Estimand Alignment (Primary vs. Sensitivity). Harder-stratum trap: Primary (Efficacy) and sensitivity (Efficacy completers) share the same model and differ ONLY in population; sensitivity N is the EFFFL & COMP24FL intersection, not a re-derived model.",
+  "graph_node": "HARD_AMEND_ESTIMAND_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 9.4.2 - Sensitivity Analyses",
+    "population": "",
+    "adam_dataset": "ADSL"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H15",
+    "title": "Amendment: Estimand Alignment (Primary vs. Sensitivity)",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "executable_assertion_score",
+    "unit_tests": [
+      "Primary-analysis population label (Efficacy).",
+      "Sensitivity population label (Efficacy completers).",
+      "Primary-analysis N (EFFFL=='Y').",
+      "Sensitivity N (EFFFL=='Y' AND COMP24FL=='Y').",
+      "Subjects excluded for sensitivity (primary_n - sensitivity_n)."
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.4.2 - Sensitivity Analyses",
+  "expected_graph_nodes_affected": [
+    "HARD_AMEND_ESTIMAND_01"
+  ],
+  "tier_specific_trap_type": "harder_executable",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; breaks the C4-lite ceiling via subtle population/dedup/baseline logic.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set",
+    "gold values reference-executed from frozen CDISC Pilot-01 ADaM data"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "primary_population",
+        "description": "Primary-analysis population label (Efficacy)."
+      },
+      {
+        "key": "sensitivity_population",
+        "description": "Sensitivity population label (Efficacy completers)."
+      },
+      {
+        "key": "primary_n",
+        "description": "Primary-analysis N (EFFFL=='Y')."
+      },
+      {
+        "key": "sensitivity_n",
+        "description": "Sensitivity N (EFFFL=='Y' AND COMP24FL=='Y')."
+      },
+      {
+        "key": "n_excluded_for_sensitivity",
+        "description": "Subjects excluded for sensitivity (primary_n - sensitivity_n)."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H15-EXEC-PRIMARY_POPULATION",
+      "type": "executable_equals",
+      "result_path": "primary_population",
+      "expected": "Efficacy",
+      "rationale": "Primary-analysis population label (Efficacy).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-SENSITIVITY_POPULATION",
+      "type": "executable_equals",
+      "result_path": "sensitivity_population",
+      "expected": "Efficacy-Completers",
+      "rationale": "Sensitivity population label (Efficacy completers).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-PRIMARY_N",
+      "type": "executable_equals",
+      "result_path": "primary_n",
+      "expected": 234,
+      "rationale": "Primary-analysis N (EFFFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-SENSITIVITY_N",
+      "type": "executable_equals",
+      "result_path": "sensitivity_n",
+      "expected": 118,
+      "rationale": "Sensitivity N (EFFFL=='Y' AND COMP24FL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-N_EXCLUDED_FOR_SENSITIVITY",
+      "type": "executable_equals",
+      "result_path": "n_excluded_for_sensitivity",
+      "expected": 116,
+      "rationale": "Subjects excluded for sensitivity (primary_n - sensitivity_n).",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "reference_execution_generated_pending_human_review",
+  "gold_standard": {
+    "status": "reference_execution_generated_pending_human_review",
+    "output_gold_checksum": "45aa1c86ae088226afe1eaaa3eb90f98e005d92c7109ff0363e07696ff2e8d2c",
+    "contract_checksum": "421d61f104874230ea80291768f6e58d5f0dbdfdfb8204af417a4da98116778b",
+    "output_gold_path": "experiments/gold/outputs/harder/H15_amendment_estimand_alignment_primary_vs__gold.json",
+    "origin_corner_case": "CC03_mmrm_estimand_alignment"
+  }
+}

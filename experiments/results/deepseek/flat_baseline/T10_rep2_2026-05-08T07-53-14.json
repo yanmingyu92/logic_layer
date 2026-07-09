@@ -1,0 +1,72 @@
+{
+  "task_id": "T10",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:53:14.837362",
+  "token_count_prompt": 621,
+  "token_count_completion": 1538,
+  "token_count_total": 2159,
+  "logic_consistency_score": 0.875,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 25.227909088134766,
+  "api_cost_usd": 0.001859,
+  "generated_code": "# ==============================================================================\n# T10 — QC Log Review and Discrepancy Identification\n# ==============================================================================\n# This script reads a SAS log file, parses it for errors, warnings,\n# uninitialized variables, and logic discrepancies, then classifies severity\n# and recommends fixes.\n#\n# Note: This is a quality control task, not a statistical analysis.\n# No ADaM datasets, PARAMCD, or statistical models are required.\n# ==============================================================================\n\n# --- 1. Load required libraries ---\nlibrary(tidyverse)   # For data manipulation and string operations\nlibrary(fs)          # For file system operations (optional, but robust)\n\n# --- 2. Define file path ---\n# Replace with the actual path to the SAS log file\nlog_file_path <- \"path/to/your/sas_program.log\"\n\n# --- 3. Read the SAS log file ---\n# Read all lines into a character vector\nlog_lines <- readLines(log_file_path, warn = FALSE)\n\n# --- 4. Parse log lines for issues ---\n# Initialize an empty data frame to store findings\nissues <- data.frame(\n  line_number = integer(),\n  line_text = character(),\n  issue_type = character(),\n  severity = character(),\n  recommendation = character(),\n  stringsAsFactors = FALSE\n)\n\n# Define patterns for different issue types\nerror_pattern <- \"^ERROR:\"\nwarning_pattern <- \"^WARNING:\"\nuninitialized_pattern <- \"uninitialized\"\nnote_pattern <- \"^NOTE:\"\n\n# Loop through each line and classify\nfor (i in seq_along(log_lines)) {\n  line <- log_lines[i]\n  \n  # Skip blank lines\n  if (nchar(trimws(line)) == 0) next\n  \n  # Check for errors\n  if (grepl(error_pattern, line, ignore.case = TRUE)) {\n    issues <- rbind(issues, data.frame(\n      line_number = i,\n      line_text = line,\n      issue_type = \"Error\",\n      severity = \"High\",\n      recommendation = \"Investigate immediately. Check syntax, data availability, and permissions.\",\n      stringsAsFactors = FALSE\n    ))\n  }\n  \n  # Check for warnings\n  if (grepl(warning_pattern, line, ignore.case = TRUE)) {\n    issues <- rbind(issues, data.frame(\n      line_number = i,\n      line_text = line,\n      issue_type = \"Warning\",\n      severity = \"Medium\",\n      recommendation = \"Review warning context. May indicate data issues or potential logic flaws.\",\n      stringsAsFactors = FALSE\n    ))\n  }\n  \n  # Check for uninitialized variables (common in SAS logs)\n  if (grepl(uninitialized_pattern, line, ignore.case = TRUE)) {\n    issues <- rbind(issues, data.frame(\n      line_number = i,\n      line_text = line,\n      issue_type = \"Uninitialized Variable\",\n      severity = \"Medium\",\n      recommendation = \"Ensure variable is defined before use. Check spelling and data step logic.\",\n      stringsAsFactors = FALSE\n    ))\n  }\n  \n  # Check for NOTE: lines that may indicate logic issues (e.g., missing observations)\n  if (grepl(note_pattern, line, ignore.case = TRUE)) {\n    # Only flag certain NOTE types that indicate potential problems\n    if (grepl(\"missing|invalid|converted|truncated|repeats of BY|no observations\", line, ignore.case = TRUE)) {\n      issues <- rbind(issues, data.frame(\n        line_number = i,\n        line_text = line,\n        issue_type = \"Note (Potential Issue)\",\n        severity = \"Low\",\n        recommendation = \"Review note for data integrity concerns. May be benign but worth checking.\",\n        stringsAsFactors = FALSE\n      ))\n    }\n  }\n}\n\n# --- 5. Classify logic discrepancies ---\n# Logic discrepancies are harder to detect automatically. Here we flag lines\n# that contain common logic error patterns (e.g., incorrect merge, data step issues)\nlogic_patterns <- c(\n  \"merge.*without.*by\",\n  \"by.*not sorted\",\n  \"division by zero\",\n  \"invalid.*argument\",\n  \"mathematical.*operation\",\n  \"conversion.*lost\"\n)\n\nfor (i in seq_along(log_lines)) {\n  line <- log_lines[i]\n  for (pattern in logic_patterns) {\n    if (grepl(pattern, line, ignore.case = TRUE)) {\n      # Avoid duplicate entries if already flagged\n      if (!any(issues$line_number == i & issues$issue_type == \"Logic Discrepancy\")) {\n        issues <- rbind(issues, data.frame(\n          line_number = i,\n          line_text = line,\n          issue_type = \"Logic Discrepancy\",\n          severity = \"High\",\n          recommendation = \"Review logic flow. Check merge statements, data step conditions, and mathematical operations.\",\n          stringsAsFactors = FALSE\n        ))\n      }\n    }\n  }\n}\n\n# --- 6. Sort issues by line number ---\nissues <- issues[order(issues$line_number), ]\n\n# --- 7. Output summary ---\ncat(\"========================================\\n\")\ncat(\"SAS Log QC Review — Summary\\n\")\ncat(\"========================================\\n\")\ncat(\"Total lines in log:\", length(log_lines), \"\\n\")\ncat(\"Total issues found:\", nrow(issues), \"\\n\")\ncat(\"\\nBreakdown by severity:\\n\")\nprint(table(issues$severity))\ncat(\"\\nBreakdown by issue type:\\n\")\nprint(table(issues$issue_type))\n\n# --- 8. Print detailed findings ---\nif (nrow(issues) > 0) {\n  cat(\"\\n--- Detailed Findings ---\\n\")\n  for (j in 1:nrow(issues)) {\n    cat(sprintf(\"\\n[%d] Line %d | %s | Severity: %s\\n\", \n                j, issues$line_number[j], issues$issue_type[j], issues$severity[j]))\n    cat(\"  Text:\", trimws(issues$line_text[j]), \"\\n\")\n    cat(\"  Recommendation:\", issues$recommendation[j], \"\\n\")\n  }\n}\n\n# --- 9. (Optional) Write results to CSV for documentation ---\n# write.csv(issues, \"sas_log_qc_results.csv\", row.names = FALSE)\n\n# ==============================================================================\n# Unit Test Assertions (as comments)\n# ==============================================================================\n# Test 1: Ensure log file exists\n# stopifnot(file.exists(log_file_path))\n\n# Test 2: Ensure issues data frame has correct columns\n# stopifnot(all(c(\"line_number\", \"line_text\", \"issue_type\", \"severity\", \"recommendation\") %in% names(issues)))\n\n# Test 3: Ensure severity values are valid\n# stopifnot(all(issues$severity %in% c(\"High\", \"Medium\", \"Low\")))\n\n# Test 4: Ensure issue_type values are valid\n# stopifnot(all(issues$issue_type %in% c(\"Error\", \"Warning\", \"Uninitialized Variable\", \"Note (Potential Issue)\", \"Logic Discrepancy\")))\n\n# Test 5: Ensure line numbers are within range\n# stopifnot(all(issues$line_number >= 1 & issues$line_number <= length(log_lines)))",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 7,
+    "failed": 1,
+    "pass_rate": 0.875,
+    "results": [
+      {
+        "test": "All ERROR messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All WARNING messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Uninitialized variable notes flagged",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Merge discrepancies noted (many-to-many, no match)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Severity correctly classified per issue type",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Fix recommendations are actionable and specific",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "No false positives (non-issues flagged as problems)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Line numbers referenced for each finding",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

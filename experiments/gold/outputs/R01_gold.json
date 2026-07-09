@@ -1,0 +1,24 @@
+{
+  "task_id": "R01",
+  "gold_type": "regression_safety",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "R01-UNIT-01",
+    "R01-UNIT-02",
+    "R01-UNIT-03",
+    "R01-UNIT-04"
+  ],
+  "expected_graph_nodes_affected": [
+    "REG_R01"
+  ],
+  "expected_verdict": "PASS_OR_BLOCK_BY_TRACE",
+  "changed_node": "M04",
+  "expected_affected_nodes": [
+    "DEMO_01",
+    "ADHOC_DEMO_01_AGE65",
+    "ADHOC_DEMO_01_HIGHDOSE"
+  ],
+  "expected_unaffected_policy": "preserve_golden_traces",
+  "selection_rule": "selective_downstream_traversal"
+}

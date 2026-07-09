@@ -1,0 +1,62 @@
+{
+  "task_id": "T04",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:34:43.648637",
+  "token_count_prompt": 799,
+  "token_count_completion": 2142,
+  "token_count_total": 2941,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 31.14268183708191,
+  "api_cost_usd": 0.002572,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T04 — Subject Disposition Table\n# SAP Section: Section 9.1 - Subject Disposition\n# Population: Randomized (ITTFL = \"Y\")\n# ADaM Dataset: ADSL\n# Analysis Variables: DISCONFL, DCREASCD, EOSSTT, DCSREAS\n# Treatment Variable: TRT01P\n# Treatment Groups: Placebo, Xanomeline Low Dose, Xanomeline High Dose\n# Disposition Categories: Completed, Adverse Event, Death, Lack of Efficacy,\n#                         Lost to Follow-up, Protocol Violation, Subject Decision,\n#                         Physician Decision, Other\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n# Read ADSL dataset\nadsl <- read_sas(\"data/raw/adsl.sas7bdat\")  # Adjust path as needed\n\n# Apply population filter: Randomized population\nadsl_filtered <- adsl %>%\n  filter(ITTFL == \"Y\")  # ITTFL = Intent-to-Treat Flag, \"Y\" = Randomized\n\n# ------------------------------------------------------------------------------\n# 2. Define Treatment Groups and Order\n# ------------------------------------------------------------------------------\n# Ensure TRT01P is a factor with the correct order for display\nadsl_filtered <- adsl_filtered %>%\n  mutate(\n    TRT01P = factor(\n      TRT01P,\n      levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Derive Disposition Categories\n# ------------------------------------------------------------------------------\n# Logic:\n# - Completed: EOSSTT == \"COMPLETED\"\n# - Discontinued with reason: DISCONFL == \"Y\", then use DCREASCD or DCSREAS\n# - Map DCREASCD/DCSREAS to the 8 standard categories\n# - \"Other\" for any reason not in the predefined list\n\n# Create a derived disposition variable\nadsl_derived <- adsl_filtered %>%\n  mutate(\n    # Determine if subject completed the study\n    DISP_CAT = case_when(\n      EOSSTT == \"COMPLETED\" ~ \"Completed\",\n      DISCONFL == \"Y\" & !is.na(DCREASCD) ~ as.character(DCREASCD),\n      DISCONFL == \"Y\" & !is.na(DCSREAS) ~ as.character(DCSREAS),\n      TRUE ~ \"Other\"\n    ),\n    # Standardize reason codes to the 8 predefined categories\n    DISP_CAT = case_when(\n      DISP_CAT == \"Completed\" ~ \"Completed\",\n      grepl(\"ADVERSE EVENT|AE\", DISP_CAT, ignore.case = TRUE) ~ \"Adverse Event\",\n      grepl(\"DEATH|DIED\", DISP_CAT, ignore.case = TRUE) ~ \"Death\",\n      grepl(\"LACK OF EFFICACY|INEFFECTIVE\", DISP_CAT, ignore.case = TRUE) ~ \"Lack of Efficacy\",\n      grepl(\"LOST TO FOLLOW-UP|LOST\", DISP_CAT, ignore.case = TRUE) ~ \"Lost to Follow-up\",\n      grepl(\"PROTOCOL VIOLATION|VIOLATION\", DISP_CAT, ignore.case = TRUE) ~ \"Protocol Violation\",\n      grepl(\"SUBJECT DECISION|WITHDRAWAL|WITHDREW\", DISP_CAT, ignore.case = TRUE) ~ \"Subject Decision\",\n      grepl(\"PHYSICIAN DECISION|INVESTIGATOR\", DISP_CAT, ignore.case = TRUE) ~ \"Physician Decision\",\n      DISP_CAT == \"Other\" ~ \"Other\",\n      TRUE ~ \"Other\"\n    ),\n    # Ensure DISP_CAT is a factor with the correct order\n    DISP_CAT = factor(\n      DISP_CAT,\n      levels = c(\n        \"Completed\",\n        \"Adverse Event\",\n        \"Death\",\n        \"Lack of Efficacy\",\n        \"Lost to Follow-up\",\n        \"Protocol Violation\",\n        \"Subject Decision\",\n        \"Physician Decision\",\n        \"Other\"\n      )\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Summary Table Construction\n# ------------------------------------------------------------------------------\n# Count subjects per disposition category per treatment group\nsummary_counts <- adsl_derived %>%\n  group_by(TRT01P, DISP_CAT) %>%\n  summarise(\n    n = n(),\n    .groups = \"drop\"\n  ) %>%\n  complete(\n    TRT01P,\n    DISP_CAT,\n    fill = list(n = 0)\n  )\n\n# Calculate total randomized subjects per treatment group\ntotal_per_group <- adsl_derived %>%\n  group_by(TRT01P) %>%\n  summarise(\n    total = n(),\n    .groups = \"drop\"\n  )\n\n# Merge totals and calculate percentages\nsummary_table <- summary_counts %>%\n  left_join(total_per_group, by = \"TRT01P\") %>%\n  mutate(\n    pct = round(n / total * 100, 1),\n    display = paste0(n, \" (\", sprintf(\"%.1f\", pct), \"%)\")\n  ) %>%\n  select(TRT01P, DISP_CAT, display)\n\n# Pivot to wide format: rows = disposition categories, columns = treatment groups\nfinal_table <- summary_table %>%\n  pivot_wider(\n    id_cols = DISP_CAT,\n    names_from = TRT01P,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  ) %>%\n  arrange(DISP_CAT)\n\n# Add a total column (sum across all treatment groups)\ntotal_all <- adsl_derived %>%\n  group_by(DISP_CAT) %>%\n  summarise(\n    n = n(),\n    .groups = \"drop\"\n  ) %>%\n  complete(\n    DISP_CAT,\n    fill = list(n = 0)\n  ) %>%\n  mutate(\n    pct = round(n / nrow(adsl_derived) * 100, 1),\n    display = paste0(n, \" (\", sprintf(\"%.1f\", pct), \"%)\")\n  ) %>%\n  select(DISP_CAT, display)\n\nfinal_table <- final_table %>%\n  left_join(total_all, by = \"DISP_CAT\", suffix = c(\"\", \"_total\")) %>%\n  rename(\"Total\" = display_total)\n\n# ------------------------------------------------------------------------------\n# 5. Output Formatting\n# ------------------------------------------------------------------------------\n# Rename columns for display\ncolnames(final_table)[colnames(final_table) == \"Placebo\"] <- \"Placebo (N=?)\"\ncolnames(final_table)[colnames(final_table) == \"Xanomeline Low Dose\"] <- \"Xanomeline Low Dose (N=?)\"\ncolnames(final_table)[colnames(final_table) == \"Xanomeline High Dose\"] <- \"Xanomeline High Dose (N=?)\"\n\n# Add header row with total N per group\nheader_row <- data.frame(\n  DISP_CAT = \"Randomized Subjects, n\",\n  \"Placebo (N=?)\" = paste0(total_per_group$total[total_per_group$TRT01P == \"Placebo\"]),\n  \"Xanomeline Low Dose (N=?)\" = paste0(total_per_group$total[total_per_group$TRT01P == \"Xanomeline Low Dose\"]),\n  \"Xanomeline High Dose (N=?)\" = paste0(total_per_group$total[total_per_group$TRT01P == \"Xanomeline High Dose\"]),\n  \"Total\" = paste0(sum(total_per_group$total)),\n  check.names = FALSE\n)\n\n# Combine header with data\nfinal_output <- bind_rows(header_row, final_table)\n\n# Print the final table\nprint(final_output)\n\n# ------------------------------------------------------------------------------\n# 6. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: Total randomized subjects should match ITTFL == \"Y\" count\nstopifnot(\n  \"Total randomized count mismatch\" =\n    nrow(adsl_filtered) == sum(total_per_group$total)\n)\n\n# Test 2: Sum of disposition counts per group should equal total randomized\nfor (grp in levels(adsl_derived$TRT01P)) {\n  grp_total <- total_per_group$total[total_per_group$TRT01P == grp]\n  grp_sum <- summary_counts %>%\n    filter(TRT01P == grp) %>%\n    pull(n) %>%\n    sum()\n  stopifnot(\n    paste(\"Disposition count sum mismatch for\", grp) =\n      grp_total == grp_sum\n  )\n}\n\n# Test 3: All 9 disposition categories are present\nstopifnot(\n  \"Missing disposition categories\" =\n    all(c(\"Completed\", \"Adverse Event\", \"Death\", \"Lack of Efficacy\",\n          \"Lost to Follow-up\", \"Protocol Violation\", \"Subject Decision\",\n          \"Physician Decision\", \"Other\") %in% final_table$DISP_CAT)\n)\n\n# Test 4: No missing values in the final table\nstopifnot(\n  \"Missing values in final table\" =\n    !any(is.na(final_table))\n)\n\n# Test 5: Percentages should sum to approximately 100% per group\nfor (grp in c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")) {\n  grp_pct <- summary_counts %>%\n    filter(TRT01P == grp) %>%\n    mutate(pct = n / sum(n) * 100) %>%\n    pull(pct) %>%\n    sum()\n  stopifnot(\n    paste(\"Percentage sum not 100% for\", grp) =\n      abs(grp_pct - 100) < 0.1\n  )\n}\n\ncat(\"All unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages sum to 100% within each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All predefined disposition categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

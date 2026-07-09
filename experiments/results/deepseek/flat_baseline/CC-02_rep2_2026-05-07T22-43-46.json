@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-02",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-07T22:43:46.845340",
+  "token_count_prompt": 647,
+  "token_count_completion": 1411,
+  "token_count_total": 2058,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "subject_deduplication_by_worst_grade",
+  "time_seconds": 20.353036880493164,
+  "api_cost_usd": 0.001727,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-02 — AE Worst Grade with Same-Day Duplicates\n# SAP Reference: Section 11.2 - Adverse Events Summary\n# Dataset: ADAE\n# Population: SAFETY\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)  # for reading .sas7bdat files\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADAE dataset\nadae <- read_sas(\"data/adae.sas7bdat\")\n\n# Apply SAFETY population filter\n# SAFETY population: subjects who received at least one dose of study drug\n# Typically this is indicated by SAFFL = \"Y\" in ADSL\nadsl <- read_sas(\"data/adsl.sas7bdat\")\nsafety_subjects <- adsl$USUBJID[adsl$SAFFL == \"Y\"]\n\nadae_safety <- adae %>%\n  filter(USUBJID %in% safety_subjects)\n\n# ------------------------------------------------------------------------------\n# 2. Data Preparation for Worst Grade Analysis\n# ------------------------------------------------------------------------------\n\n# For worst-grade table: For each subject, keep only the worst grade per day\n# For all-AEs table: Keep all records\n\n# Create worst-grade dataset (one row per subject per day - worst grade)\nadae_worst_grade <- adae_safety %>%\n  group_by(USUBJID, ASTDT) %>%\n  slice_max(AESEV, n = 1, with_ties = FALSE) %>%\n  ungroup()\n\n# Create all-AEs dataset (keep all records)\nadae_all <- adae_safety\n\n# ------------------------------------------------------------------------------\n# 3. Statistical Analysis - Frequency Table by Worst Severity Grade\n# ------------------------------------------------------------------------------\n\n# Define severity grade levels\nseverity_levels <- c(\"MILD\", \"MODERATE\", \"SEVERE\")\n\n# Function to create AE summary table\ncreate_ae_summary <- function(data, dataset_label) {\n  \n  # Count unique subjects with at least one AE\n  total_subjects <- n_distinct(data$USUBJID)\n  \n  # Count AEs by severity grade\n  ae_by_grade <- data %>%\n    mutate(AESEV = factor(AESEV, levels = severity_levels)) %>%\n    group_by(AESEV, .drop = FALSE) %>%\n    summarise(\n      n_subjects = n_distinct(USUBJID),\n      n_events = n(),\n      .groups = \"drop\"\n    ) %>%\n    mutate(\n      pct_subjects = round(n_subjects / total_subjects * 100, 1),\n      display_subjects = paste0(n_subjects, \" (\", pct_subjects, \"%)\")\n    )\n  \n  # Add total row\n  total_row <- data.frame(\n    AESEV = \"Total\",\n    n_subjects = total_subjects,\n    n_events = nrow(data),\n    pct_subjects = 100.0,\n    display_subjects = paste0(total_subjects, \" (100.0%)\"),\n    stringsAsFactors = FALSE\n  )\n  \n  # Combine\n  result <- bind_rows(ae_by_grade, total_row) %>%\n    mutate(Dataset = dataset_label)\n  \n  return(result)\n}\n\n# Generate both tables\nworst_grade_table <- create_ae_summary(adae_worst_grade, \"Worst Grade per Day\")\nall_ae_table <- create_ae_summary(adae_all, \"All AEs\")\n\n# Combine into final output\nfinal_table <- bind_rows(worst_grade_table, all_ae_table) %>%\n  select(Dataset, AESEV, display_subjects, n_events)\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Rename columns for display\ncolnames(final_table) <- c(\"Dataset\", \"Severity Grade\", \n                           \"Subjects with AE n (%)\", \"Number of AEs\")\n\n# Print the table\ncat(\"\\n=== AE Summary by Worst Severity Grade ===\\n\")\ncat(\"Population: SAFETY\\n\")\ncat(\"Note: Subject 01-701-1015 has 3 AEs on same date with different grades\\n\")\ncat(\"      Worst-grade table counts only Grade 3; All-AEs table counts all 3\\n\\n\")\nprint(final_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 5. Verification for Subject 01-701-1015\n# ------------------------------------------------------------------------------\n\n# Verify the specific subject's data\nsubject_check <- adae_safety %>%\n  filter(USUBJID == \"01-701-1015\") %>%\n  select(USUBJID, ASTDT, AETERM, AESEV) %>%\n  arrange(ASTDT, AESEV)\n\ncat(\"\\n=== Verification: Subject 01-701-1015 AE Records ===\\n\")\nprint(subject_check, row.names = FALSE)\n\n# Verify worst-grade selection for this subject\nworst_check <- adae_worst_grade %>%\n  filter(USUBJID == \"01-701-1015\") %>%\n  select(USUBJID, ASTDT, AETERM, AESEV) %>%\n  arrange(ASTDT)\n\ncat(\"\\n=== Verification: Subject 01-701-1015 Worst Grade Records ===\\n\")\nprint(worst_check, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Subject 01-701-1015 should have 3 records in all-AEs table\n# assert_that(nrow(filter(adae_all, USUBJID == \"01-701-1015\")) == 3)\n\n# Test 2: Subject 01-701-1015 should have 1 record in worst-grade table\n# assert_that(nrow(filter(adae_worst_grade, USUBJID == \"01-701-1015\")) == 1)\n\n# Test 3: Worst-grade record for subject 01-701-1015 should be SEVERE\n# assert_that(filter(adae_worst_grade, USUBJID == \"01-701-1015\")$AESEV == \"SEVERE\")\n\n# Test 4: Total subjects should be same in both tables\n# assert_that(n_distinct(adae_all$USUBJID) == n_distinct(adae_worst_grade$USUBJID))\n\n# Test 5: All-AEs table should have more events than worst-grade table\n# assert_that(nrow(adae_all) >= nrow(adae_worst_grade))",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Subject 01-701-1015 appears exactly ONCE in worst-grade table",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Worst grade for subject 01-701-1015 is Grade 3 (Severe)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same subject appears 3 times in all-AEs table (separate rows per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator uses safety population (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against correct denominator (not inflated by dupes)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC-level worst grade is correctly determined per subject",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

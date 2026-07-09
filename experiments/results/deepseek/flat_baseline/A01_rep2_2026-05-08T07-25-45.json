@@ -1,0 +1,67 @@
+{
+  "task_id": "A01",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:25:45.904676",
+  "token_count_prompt": 668,
+  "token_count_completion": 1002,
+  "token_count_total": 1670,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 16.389001846313477,
+  "api_cost_usd": 0.001283,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A01 (Ad-hoc) — Inherits from T01 (Parent Demographics Task)\n# ==============================================================================\n# This ad-hoc request modifies the parent demographics analysis (T01) by\n# restricting the population to patients aged >= 65 years.\n# All other logic (dataset, population flag, analysis variables, statistical\n# model, output format) is inherited from T01.\n# ==============================================================================\n\n# --- 1. Load Required Libraries ---\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # For reading SAS datasets\nlibrary(tableone) # For creating demographics summary tables\n\n# --- 2. Load Data ---\n# Read ADSL dataset (standard ADaM subject-level dataset)\nadsl <- read_sas(\"data/adsl.sas7bdat\")\n\n# --- 3. Apply Population Filters ---\n# Inherited from T01: ITT population (ITTFL == \"Y\")\n# Ad-hoc modification: Restrict to patients aged >= 65\nadsl_sub <- adsl %>%\n  filter(ITTFL == \"Y\") %>%           # ITT population (inherited from T01)\n  filter(AGE >= 65)                   # Age >= 65 (ad-hoc modification)\n\n# --- 4. Define Variables for Demographics Table ---\n# Inherited from T01: Standard demographics variables\n# These are typical ADSL variables for a demographics summary\ndemo_vars <- c(\"AGE\", \"SEX\", \"RACE\", \"ETHNIC\", \"BMI\", \"WEIGHTBL\", \"HEIGHTBL\")\n\n# Categorical variables (for counts/percentages)\ncat_vars <- c(\"SEX\", \"RACE\", \"ETHNIC\")\n\n# Continuous variables (for mean/SD/median/IQR)\ncont_vars <- c(\"AGE\", \"BMI\", \"WEIGHTBL\", \"HEIGHTBL\")\n\n# --- 5. Create Demographics Summary Table ---\n# Using tableone package for comprehensive summary\n# This matches the standard demographics table format from T01\ndemo_table <- CreateTableOne(\n  vars = demo_vars,\n  data = adsl_sub,\n  factorVars = cat_vars,\n  strata = NULL,  # No stratification for overall summary\n  test = FALSE,   # No hypothesis testing for demographics\n  smd = FALSE     # No standardized mean differences\n)\n\n# --- 6. Format Output ---\n# Convert to a printable data frame matching mock shell format\ndemo_summary <- print(demo_table, \n                      showAllLevels = TRUE,\n                      nonnormal = cont_vars,\n                      exact = NULL,\n                      quote = FALSE,\n                      noSpaces = TRUE,\n                      printToggle = FALSE)\n\n# Add a header indicating the subgroup\ncat(\"\\n========================================\\n\")\ncat(\"Demographics Summary: Patients Aged >= 65\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"========================================\\n\\n\")\n\n# Print the formatted table\nprint(demo_summary, row.names = TRUE)\n\n# --- 7. Inline Unit Test Assertions ---\n# These assertions verify the logic is correct\n\n# Assertion 1: Population filter applied correctly\nstopifnot(\"ITTFL must be 'Y' for all records\" = \n            all(adsl_sub$ITTFL == \"Y\"))\nstopifnot(\"All patients must be >= 65 years old\" = \n            all(adsl_sub$AGE >= 65))\n\n# Assertion 2: Data is not empty\nstopifnot(\"Filtered dataset should have at least 1 patient\" = \n            nrow(adsl_sub) > 0)\n\n# Assertion 3: Required variables exist\nrequired_vars <- c(\"AGE\", \"SEX\", \"RACE\", \"ITTFL\")\nstopifnot(\"Required variables missing from ADSL\" = \n            all(required_vars %in% names(adsl_sub)))\n\n# Assertion 4: Age is numeric\nstopifnot(\"AGE must be numeric\" = is.numeric(adsl_sub$AGE))\n\n# Assertion 5: Verify age filter is correct\n# The maximum age in the full dataset should be >= 65 if we have any patients\n# (This is a sanity check, not a strict test)\nif (nrow(adsl_sub) > 0) {\n  cat(\"\\nVerification: Age range in subgroup =\", \n      range(adsl_sub$AGE, na.rm = TRUE), \"\\n\")\n}\n\n# --- 8. Optional: Export to CSV for review ---\n# write.csv(demo_summary, \"outputs/t01_demographics_age65plus.csv\", row.names = TRUE)\n\ncat(\"\\nAnalysis complete. Demographics table generated for patients aged >= 65.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

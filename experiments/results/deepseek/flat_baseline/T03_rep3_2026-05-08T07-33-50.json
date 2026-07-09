@@ -1,0 +1,67 @@
+{
+  "task_id": "T03",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:33:50.594082",
+  "token_count_prompt": 617,
+  "token_count_completion": 1683,
+  "token_count_total": 2300,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 23.22463297843933,
+  "api_cost_usd": 0.002018,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T03 - Adverse Events Summary Table\n# SAP Section: 11.1 - Overall Summary of Adverse Events\n# Dataset: ADAE\n# Population: SAFETY (SAFFL == \"Y\")\n# Analysis: TEAEs by SOC and PT, by treatment group\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADAE dataset\n# ------------------------------------------------------------------------------\nadae <- read_sas(\"data/adae.sas7bdat\")  # adjust path as needed\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (SAFETY)\n# ------------------------------------------------------------------------------\nadae_safety <- adae %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 4. Filter for Treatment-Emergent Adverse Events (TEAE)\n#    Standard: TRTEMFL == \"Y\" indicates treatment-emergent\n# ------------------------------------------------------------------------------\nadae_teae <- adae_safety %>%\n  filter(TRTEMFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 5. Derive analysis variables\n#    - AEBODSYS: System Organ Class\n#    - AEDECOD: Preferred Term\n#    - TRT01PN: Numeric treatment group (0=Placebo, 54=Xanomeline Low, 81=Xanomeline High)\n#    - TRT01P: Character treatment group label\n#    - USUBJID: Unique subject identifier\n# ------------------------------------------------------------------------------\n# Ensure we have unique subject-level counts per SOC/PT\n# For overall summary, we need:\n#   - Number (%) of subjects with ANY TEAE\n#   - Number (%) of subjects with TEAE by SOC\n#   - Number (%) of subjects with TEAE by PT\n\n# ------------------------------------------------------------------------------\n# 6. Create subject-level flags for each SOC and PT\n# ------------------------------------------------------------------------------\n# Subjects with at least one TEAE overall\nsubj_any <- adae_teae %>%\n  distinct(USUBJID, TRT01PN, TRT01P) %>%\n  mutate(ANY_TEAE = 1)\n\n# Subjects with TEAE by SOC\nsubj_soc <- adae_teae %>%\n  distinct(USUBJID, TRT01PN, TRT01P, AEBODSYS) %>%\n  mutate(SOC_FLAG = 1)\n\n# Subjects with TEAE by PT\nsubj_pt <- adae_teae %>%\n  distinct(USUBJID, TRT01PN, TRT01P, AEBODSYS, AEDECOD) %>%\n  mutate(PT_FLAG = 1)\n\n# ------------------------------------------------------------------------------\n# 7. Get denominator: total subjects in safety population per treatment group\n# ------------------------------------------------------------------------------\ndenom <- adae_safety %>%\n  distinct(USUBJID, TRT01PN, TRT01P) %>%\n  group_by(TRT01PN, TRT01P) %>%\n  summarise(N = n(), .groups = \"drop\")\n\n# ------------------------------------------------------------------------------\n# 8. Compute summary statistics\n# ------------------------------------------------------------------------------\n# 8a. Overall ANY TEAE\nany_summary <- subj_any %>%\n  group_by(TRT01PN, TRT01P) %>%\n  summarise(n = n(), .groups = \"drop\") %>%\n  left_join(denom, by = c(\"TRT01PN\", \"TRT01P\")) %>%\n  mutate(\n    pct = round(100 * n / N, 1),\n    summary = sprintf(\"%d (%0.1f%%)\", n, pct),\n    AEBODSYS = \"ANY TEAE\",\n    AEDECOD = \"\",\n    order = 0\n  )\n\n# 8b. By SOC (sorted alphabetically within each treatment group)\nsoc_summary <- subj_soc %>%\n  group_by(TRT01PN, TRT01P, AEBODSYS) %>%\n  summarise(n = n(), .groups = \"drop\") %>%\n  left_join(denom, by = c(\"TRT01PN\", \"TRT01P\")) %>%\n  mutate(\n    pct = round(100 * n / N, 1),\n    summary = sprintf(\"%d (%0.1f%%)\", n, pct),\n    AEDECOD = \"\",\n    order = 1\n  )\n\n# 8c. By PT within SOC (sorted alphabetically)\npt_summary <- subj_pt %>%\n  group_by(TRT01PN, TRT01P, AEBODSYS, AEDECOD) %>%\n  summarise(n = n(), .groups = \"drop\") %>%\n  left_join(denom, by = c(\"TRT01PN\", \"TRT01P\")) %>%\n  mutate(\n    pct = round(100 * n / N, 1),\n    summary = sprintf(\"%d (%0.1f%%)\", n, pct),\n    order = 2\n  )\n\n# ------------------------------------------------------------------------------\n# 9. Combine all rows and sort for display\n# ------------------------------------------------------------------------------\nfinal_table <- bind_rows(any_summary, soc_summary, pt_summary) %>%\n  arrange(TRT01PN, order, AEBODSYS, AEDECOD) %>%\n  select(TRT01P, AEBODSYS, AEDECOD, summary)\n\n# ------------------------------------------------------------------------------\n# 10. Pivot to wide format: one column per treatment group\n# ------------------------------------------------------------------------------\n# Get treatment group names in order\ntrt_order <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\n\nfinal_wide <- final_table %>%\n  mutate(TRT01P = factor(TRT01P, levels = trt_order)) %>%\n  pivot_wider(\n    id_cols = c(AEBODSYS, AEDECOD),\n    names_from = TRT01P,\n    values_from = summary,\n    values_fill = \"0 (0.0%)\"\n  ) %>%\n  # Reorder columns: SOC, PT, then treatment groups\n  select(AEBODSYS, AEDECOD, all_of(trt_order))\n\n# ------------------------------------------------------------------------------\n# 11. Add header rows for SOC grouping (indent PTs)\n# ------------------------------------------------------------------------------\nfinal_wide <- final_wide %>%\n  mutate(\n    AEDECOD = ifelse(AEDECOD == \"\", \"\", paste0(\"  \", AEDECOD))\n  )\n\n# ------------------------------------------------------------------------------\n# 12. Output the final table\n# ------------------------------------------------------------------------------\nprint(final_wide, n = Inf)\n\n# ==============================================================================\n# Unit Test Assertions (inline comments)\n# ==============================================================================\n# 1. All subjects in final table are from SAFETY population (SAFFL == \"Y\")\n#    -> Verified by filter in step 3\n# 2. All events are treatment-emergent (TRTEMFL == \"Y\")\n#    -> Verified by filter in step 4\n# 3. Denominator N matches safety population count per treatment group\n#    -> Verified by denom calculation in step 7\n# 4. ANY TEAE row appears first (order = 0)\n#    -> Verified by arrange in step 9\n# 5. SOC rows appear before their PT rows\n#    -> Verified by order variable (SOC=1, PT=2) and arrange\n# 6. Percentages are calculated as n/N * 100, rounded to 1 decimal\n#    -> Verified in step 8\n# 7. No duplicate USUBJID within same SOC/PT combination\n#    -> Verified by distinct() in subj_soc and subj_pt\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only TEAEs included (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects counted once per PT (not per occurrence)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against safety population N",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC/PT sorted by descending frequency in high dose group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present with correct N headers",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Big N in header matches safety population count per arm",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

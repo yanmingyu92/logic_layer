@@ -1,0 +1,15 @@
+{
+  "task_id": "H06",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "ITT",
+    "total_n": 77,
+    "placebo_n": 30,
+    "placebo_age_mean": 84.03,
+    "low_n": 29,
+    "low_age_mean": 83.41,
+    "high_n": 18,
+    "high_age_mean": 83.44
+  },
+  "trap": "The oldest-old subgroup is AGEGR1=='>80' applied AFTER the ITT filter; using AGE>=80 numerically or omitting ITT differs."
+}

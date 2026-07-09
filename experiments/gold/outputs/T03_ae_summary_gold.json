@@ -1,0 +1,384 @@
+{
+  "by_treatment": {
+    "Placebo": {
+      "n": 65,
+      "events": [
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "DIARRHOEA",
+          "n": 9,
+          "pct": 13.8
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "ERYTHEMA",
+          "n": 8,
+          "pct": 12.3
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "PRURITUS",
+          "n": 8,
+          "pct": 12.3
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE PRURITUS",
+          "n": 6,
+          "pct": 9.2
+        },
+        {
+          "soc": "INFECTIONS AND INFESTATIONS",
+          "pt": "UPPER RESPIRATORY TRACT INFECTION",
+          "n": 6,
+          "pct": 9.2
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE DERMATITIS",
+          "n": 5,
+          "pct": 7.7
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "RASH",
+          "n": 5,
+          "pct": 7.7
+        },
+        {
+          "soc": "CARDIAC DISORDERS",
+          "pt": "MYOCARDIAL INFARCTION",
+          "n": 4,
+          "pct": 6.2
+        },
+        {
+          "soc": "INVESTIGATIONS",
+          "pt": "ELECTROCARDIOGRAM ST SEGMENT DEPRESSION",
+          "n": 4,
+          "pct": 6.2
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "NAUSEA",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "VOMITING",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE ERYTHEMA",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE IRRITATION",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "HEADACHE",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS",
+          "pt": "NASAL CONGESTION",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "SKIN IRRITATION",
+          "n": 3,
+          "pct": 4.6
+        },
+        {
+          "soc": "CARDIAC DISORDERS",
+          "pt": "SINUS BRADYCARDIA",
+          "n": 2,
+          "pct": 3.1
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "OEDEMA PERIPHERAL",
+          "n": 2,
+          "pct": 3.1
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "PYREXIA",
+          "n": 2,
+          "pct": 3.1
+        },
+        {
+          "soc": "INFECTIONS AND INFESTATIONS",
+          "pt": "EAR INFECTION",
+          "n": 2,
+          "pct": 3.1
+        }
+      ]
+    },
+    "Xanomeline Low Dose": {
+      "n": 77,
+      "events": [
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE PRURITUS",
+          "n": 22,
+          "pct": 28.6
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "PRURITUS",
+          "n": 21,
+          "pct": 27.3
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "ERYTHEMA",
+          "n": 14,
+          "pct": 18.2
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "RASH",
+          "n": 13,
+          "pct": 16.9
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE ERYTHEMA",
+          "n": 12,
+          "pct": 15.6
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE DERMATITIS",
+          "n": 9,
+          "pct": 11.7
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE IRRITATION",
+          "n": 9,
+          "pct": 11.7
+        },
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "DIZZINESS",
+          "n": 8,
+          "pct": 10.4
+        },
+        {
+          "soc": "CARDIAC DISORDERS",
+          "pt": "SINUS BRADYCARDIA",
+          "n": 7,
+          "pct": 9.1
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "SKIN IRRITATION",
+          "n": 6,
+          "pct": 7.8
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "FATIGUE",
+          "n": 5,
+          "pct": 6.5
+        },
+        {
+          "soc": "RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS",
+          "pt": "COUGH",
+          "n": 5,
+          "pct": 6.5
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "BLISTER",
+          "n": 5,
+          "pct": 6.5
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "DIARRHOEA",
+          "n": 4,
+          "pct": 5.2
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE VESICLES",
+          "n": 4,
+          "pct": 5.2
+        },
+        {
+          "soc": "INFECTIONS AND INFESTATIONS",
+          "pt": "NASOPHARYNGITIS",
+          "n": 4,
+          "pct": 5.2
+        },
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "SYNCOPE",
+          "n": 4,
+          "pct": 5.2
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "HYPERHIDROSIS",
+          "n": 4,
+          "pct": 5.2
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "ABDOMINAL PAIN",
+          "n": 3,
+          "pct": 3.9
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "NAUSEA",
+          "n": 3,
+          "pct": 3.9
+        }
+      ]
+    },
+    "Xanomeline High Dose": {
+      "n": 76,
+      "events": [
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "PRURITUS",
+          "n": 26,
+          "pct": 34.2
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE PRURITUS",
+          "n": 22,
+          "pct": 28.9
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE ERYTHEMA",
+          "n": 15,
+          "pct": 19.7
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "ERYTHEMA",
+          "n": 14,
+          "pct": 18.4
+        },
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "DIZZINESS",
+          "n": 11,
+          "pct": 14.5
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE IRRITATION",
+          "n": 9,
+          "pct": 11.8
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "RASH",
+          "n": 9,
+          "pct": 11.8
+        },
+        {
+          "soc": "CARDIAC DISORDERS",
+          "pt": "SINUS BRADYCARDIA",
+          "n": 8,
+          "pct": 10.5
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "HYPERHIDROSIS",
+          "n": 8,
+          "pct": 10.5
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "VOMITING",
+          "n": 7,
+          "pct": 9.2
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE DERMATITIS",
+          "n": 7,
+          "pct": 9.2
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "NAUSEA",
+          "n": 6,
+          "pct": 7.9
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "APPLICATION SITE VESICLES",
+          "n": 6,
+          "pct": 7.9
+        },
+        {
+          "soc": "INFECTIONS AND INFESTATIONS",
+          "pt": "NASOPHARYNGITIS",
+          "n": 6,
+          "pct": 7.9
+        },
+        {
+          "soc": "GENERAL DISORDERS AND ADMINISTRATION SITE CONDITIONS",
+          "pt": "FATIGUE",
+          "n": 5,
+          "pct": 6.6
+        },
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "HEADACHE",
+          "n": 5,
+          "pct": 6.6
+        },
+        {
+          "soc": "RESPIRATORY, THORACIC AND MEDIASTINAL DISORDERS",
+          "pt": "COUGH",
+          "n": 5,
+          "pct": 6.6
+        },
+        {
+          "soc": "SKIN AND SUBCUTANEOUS TISSUE DISORDERS",
+          "pt": "SKIN IRRITATION",
+          "n": 5,
+          "pct": 6.6
+        },
+        {
+          "soc": "CARDIAC DISORDERS",
+          "pt": "MYOCARDIAL INFARCTION",
+          "n": 4,
+          "pct": 5.3
+        },
+        {
+          "soc": "GASTROINTESTINAL DISORDERS",
+          "pt": "DIARRHOEA",
+          "n": 4,
+          "pct": 5.3
+        }
+      ]
+    }
+  },
+  "safety_n": {
+    "Placebo": 65,
+    "Xanomeline High Dose": 76,
+    "Xanomeline Low Dose": 77
+  }
+}

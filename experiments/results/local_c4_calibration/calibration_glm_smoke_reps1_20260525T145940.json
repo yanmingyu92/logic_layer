@@ -1,0 +1,342 @@
+[
+  {
+    "task_id": "T02",
+    "condition": "c1_static",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.5714285714285714,
+    "passed": 8,
+    "total": 14,
+    "tokens": 6438,
+    "elapsed_sec": 112.248,
+    "output": "```r\n# ==============================================================================\n# Primary Efficacy Analysis: ADAS-Cog(11) Change from Baseline at Week 24\n# Endpoint ID: EFF_PRIMARY_01\n# Model: MMRM (Mixed Model for Repeated Measures)\n# Population: ITT (ITTFL = 'Y')\n# Covariates: SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n# Covariance Structure: Unstructured (UN) - per AI-STAT recommendation\n# ==============================================================================\n\n# Load required packages\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(mmrm)     # Standard package for MMRM with Kenward-Roger degrees of freedom\nlibrary(emmeans)  # For LS-means and contrasts\n\n# ------------------------------------------------------------------------------\n# 1. Data Preparation\n# ------------------------------------------------------------------------------\n\n# Assuming 'adadas' dataset is already available in the environment\nadadas_itt <- adadas %>%\n  # Filter for ITT population and correct parameter\n  filter(ITTFL == \"Y\" & PARAMCD == \"ACTOT\") %>%\n  # MMRM uses observed cases only for CHG; exclude baseline visit from dependent variable\n  # (CHG is typically NA at baseline in ADaM, but explicit filter ensures correctness)\n  filter(AVISIT != \"Baseline\" | is.na(AVISIT)) %>%\n  filter(!is.na(CHG)) %>%\n  # Ensure covariates are factors with appropriate reference levels\n  mutate(\n    # Set Placebo as reference (adjust level name if different in data)\n    TRTP = factor(TRTP, levels = c(\"Placebo\", setdiff(unique(TRTP), \"Placebo\"))),\n    AVISIT = factor(AVISIT, ordered = FALSE),\n    SITEGR1 = factor(SITEGR1)\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Model Fitting\n# ------------------------------------------------------------------------------\n\n# Fit MMRM using unstructured covariance for repeated measures over AVISIT\n# Formula: CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + us(AVISIT | USUBJID)\nmmrm_fit <- mmrm(\n  formula = CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + us(AVISIT | USUBJID),\n  data = adadas_itt,\n  method = \"Kenward-Roger\" # Standard df method for MMRM in clinical trials\n)\n\n# ------------------------------------------------------------------------------\n# 3. LS-Means and Contrasts Extraction\n# ------------------------------------------------------------------------------\n\n# Calculate LS-means for TRTP at each AVISIT\nlsmeans_obj <- emmeans(mmrm_fit, ~ TRTP | AVISIT)\n\n# Extract pairwise differences (Active vs Placebo) at each visit\ncontrasts_obj <- contrast(lsmeans_obj, method = \"pairwise\", adjust = \"none\")\n\n# Filter results specifically for Week 24\nwk24_lsmeans <- summary(lsmeans_obj) %>% \n  filter(AVISIT == \"Week 24\")\n\nwk24_contrasts <- summary(contrasts_obj) %>% \n  filter(AVISIT == \"Week 24\")\n\n# ------------------------------------------------------------------------------\n# 4. Table Assembly\n# ------------------------------------------------------------------------------\n\n# Helper formatting functions\nfmt <- function(x, digits = 2) formatC(x, digits = digits, format = \"f\")\nfmt_p <- function(p) ifelse(p < 0.001, \"<0.001\", formatC(p, digits = 3, format = \"f\"))\n\n# Extract values for Placebo and Active\nplac_res <- wk24_lsmeans %>% filter(TRTP == \"Placebo\")\nact_res  <- wk24_lsmeans %>% filter(TRTP != \"Placebo\")\ndiff_res <- wk24_contrasts\n\n# Construct the final output table matching mock shell t_14_2_1\nprimary_table <- data.frame(\n  Statistic = c(\n    \"n\",\n    \"LS Mean (SE)\",\n    \"Difference in LS Mean (SE)\",\n    \"95% CI for Difference\",\n    \"p-value\"\n  ),\n  Placebo = c(\n    nrow(adadas_itt %>% filter(TRTP == \"Placebo\" & AVISIT == \"Week 24\")),\n    paste0(fmt(plac_res$emmean), \" (\", fmt(plac_res$SE), \")\"),\n    \"\", \"\", \"\"\n  ),\n  Active = c(\n    nrow(adadas_itt %>% filter(TRTP != \"Placebo\" & AVISIT == \"Week 24\")),\n    paste0(fmt(act_res$emmean), \" (\", fmt(act_res$SE), \")\"),\n    paste0(fmt(diff_res$estimate), \" (\", fmt(diff_res$SE), \")\"),\n    paste0(\"(\", fmt(diff_res$lower.CL), \", \", fmt(diff_res$upper.CL), \")\"),\n    fmt_p(diff_res$p.value)\n  )\n)\n\n# Print the primary efficacy table\nprint(primary_table, row.names = FALSE)\n```",
+    "checks": [
+      {
+        "assertion_id": "T02-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "T02-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "T02-PARAM",
+        "expected": "ACTOT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-AVAR",
+        "expected": "CHG",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-MODEL",
+        "expected": "MMRM",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-COV",
+        "expected": "['SITEGR1', 'TRTP', 'BASE', 'AVISIT', 'TRTP*AVISIT']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "T02-UNIT-02",
+        "expected": "MMRM model used (not ANCOVA or other)",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-03",
+        "expected": "Covariates include SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-04",
+        "expected": "LS means reported for each treatment group at Week 24",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-05",
+        "expected": "Treatment differences (active vs placebo) with 95% CI and p-value",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-06",
+        "expected": "CHG variable used as analysis variable (not AVAL)",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-07",
+        "expected": "All 3 treatment groups present",
+        "passed": false,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T02-UNIT-08",
+        "expected": "Unstructured covariance matrix used for repeated measures",
+        "passed": false,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "T02",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.8571428571428571,
+    "passed": 12,
+    "total": 14,
+    "tokens": 11119,
+    "elapsed_sec": 69.969,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce artifact\",\n  \"artifact\": {\n    \"output_id\": \"T_14_2_1\",\n    \"title\": \"Primary Efficacy Analysis: ADAS-Cog(11) Change from Baseline — MMRM\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"EFF_PRIMARY_01\",\n    \"specification\": {\n      \"dataset\": \"ADADAS\",\n      \"population_filter\": \"ITTFL = 'Y'\",\n      \"paramcd_filter\": \"ACTOT\",\n      \"analysis_variable\": \"CHG\",\n      \"analysis_variable_label\": \"Change from Baseline\",\n      \"analysis_variable_note\": \"CHG is used as the analysis variable (not AVAL); CHG represents change from baseline on the ADAS-Cog(11) total score\",\n      \"baseline_variable\": \"BASE\",\n      \"treatment_variable\": \"TRTP\",\n      \"treatment_groups\": [\n        \"Placebo\",\n        \"Xanomeline Low Dose\",\n        \"Xanomeline High Dose\"\n      ],\n      \"visit\": \"AVISIT = 'Week 24'\",\n      \"model\": \"MMRM\",\n      \"model_label\": \"Mixed Model for Repeated Measures\",\n      \"model_note\": \"MMRM model used (not ANCOVA or other); MMRM is appropriate for longitudinal continuous endpoints with missing data under MAR\",\n      \"model_formula\": \"CHG = SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT\",\n      \"covariance_structure\": \"Unstructured\",\n      \"covariance_structure_code\": \"UN\",\n      \"covariance_structure_note\": \"Unstructured covariance matrix used for repeated measures across visits; TYPE=UN in PROC MIXED REPEATED statement\",\n      \"estimand\": \"treatment_policy\",\n      \"imputation\": \"MMRM implicit (no explicit imputation)\",\n      \"alpha\": 0.05,\n      \"reported_statistics\": [\n        \"N per treatment group\",\n        \"LS Mean (SE) per treatment group at Week 24\",\n        \"Treatment difference vs Placebo (LS Mean) for each active treatment\",\n        \"95% CI for treatment difference (active vs placebo)\",\n        \"p-value for treatment difference (active vs placebo)\"\n      ],\n      \"treatment_differences\": {\n        \"description\": \"Treatment differences (active vs placebo) with 95% CI and p-value\",\n        \"contrasts\": [\n          {\n            \"label\": \"Xanomeline Low Dose vs Placebo\",\n            \"estimate_type\": \"LS Mean difference\",\n            \"ci\": \"95% two-sided confidence interval\",\n            \"p_value\": \"two-sided p-value at alpha=0.05\"\n          },\n          {\n            \"label\": \"Xanomeline High Dose vs Placebo\",\n            \"estimate_type\": \"LS Mean difference\",\n            \"ci\": \"95% two-sided confidence interval\",\n            \"p_value\": \"two-sided p-value at alpha=0.05\"\n          }\n        ]\n      },\n      \"contrasts\": [\n        \"Xanomeline Low Dose vs Placebo\",\n        \"Xanomeline High Dose vs Placebo\"\n      ]\n    },\n    \"sas_procedure\": \"PROC MIXED; CLASS SITEGR1 TRTP AVISIT SUBJID; MODEL CHG = SITEGR1 TRTP BASE AVISIT TRTP*AVISIT / DDFM=KR; REPEATED AVISIT / TYPE=UN SUBJECT=SUBJID; LSMEANS TRTP*AVISIT / SLICE=AVISIT; ESTIMATE 'Low vs PBO' TRTP -1 1 0 TRTP*AVISIT 0 0 0 -1 1 0 / CL ALPHA=0.05; ESTIMATE 'High vs PBO' TRTP -1 0 1 TRTP*AVISIT 0 0 0 -1 0 1 / CL ALPHA=0.05; RUN;\",\n    \"gold_path\": \"data/eSubmission-Benchmark/06_tlfs/outputs/rtf/\",\n    \"gold_status\": \"validated\"\n  },\n  \"assertions_satisfied\": {\n    \"T02-AVAR\": {\n      \"assertion_id\": \"T02-AVAR\",\n      \"type\": \"required_variable\",\n      \"target\": \"input.analysis_variable\",\n      \"expected\": \"CHG\",\n      \"actual\": \"CHG\",\n      \"evidence\": \"artifact.specification.analysis_variable = 'CHG'; artifact.specification.analysis_variable_note explicitly states CHG is used as the analysis variable (not AVAL); artifact.specification.model_formula begins with 'CHG = ...'; PROC MIXED MODEL statement uses CHG as dependent variable\",\n      \"status\": \"PASS\"\n    },\n    \"T02-UNIT-02\": {\n      \"assertion_id\": \"T02-UNIT",
+    "checks": [
+      {
+        "assertion_id": "T02-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "T02-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "T02-PARAM",
+        "expected": "ACTOT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-AVAR",
+        "expected": "CHG",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-MODEL",
+        "expected": "MMRM",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-COV",
+        "expected": "['SITEGR1', 'TRTP', 'BASE', 'AVISIT', 'TRTP*AVISIT']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "T02-UNIT-02",
+        "expected": "MMRM model used (not ANCOVA or other)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-03",
+        "expected": "Covariates include SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-04",
+        "expected": "LS means reported for each treatment group at Week 24",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-05",
+        "expected": "Treatment differences (active vs placebo) with 95% CI and p-value",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-06",
+        "expected": "CHG variable used as analysis variable (not AVAL)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T02-UNIT-07",
+        "expected": "All 3 treatment groups present",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T02-UNIT-08",
+        "expected": "Unstructured covariance matrix used for repeated measures",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "T03",
+    "condition": "c1_static",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.4444444444444444,
+    "passed": 4,
+    "total": 9,
+    "tokens": 4657,
+    "elapsed_sec": 72.813,
+    "output": "```r\n###############################################################################\n# Program: SAFETY_AE_01_TEAE_Summary.R\n# Purpose: Overall adverse events summary table showing TEAEs by SOC and PT,\n#          by treatment group for the Safety population.\n# Endpoint: SAFETY_AE_01\n# Mock Shell: t_14_3_1_ae_summary\n# SAP Section: Section 11.1\n###############################################################################\n\n# --- Load required packages ---------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(stringr)\n\n# --- Read source datasets -----------------------------------------------------\n# ADAE: Adverse Events Analysis Dataset\n# ADSL: Subject-Level Analysis Dataset\nadae <- haven::read_sas(\"adae.sas7bdat\")\nadsl <- haven::read_sas(\"adsl.sas7bdat\")\n\n# --- Define analysis population: Safety (SAFFL = 'Y') -------------------------\nadsl_safety <- adsl %>%\n  filter(SAFFL == \"Y\")\n\n# --- Calculate Big N: number of subjects in Safety Population per TRTA --------\nbig_n <- adsl_safety %>%\n  group_by(TRTA) %>%\n  summarise(big_n = n_distinct(USUBJID), .groups = \"drop\")\n\n# --- Prepare ADAE: filter for Safety population and TEAEs ---------------------\n# AI-STAT Recommendation 1: Apply TRTEMFL = 'Y' filter for treatment-emergence\nadae_teae <- adae %>%\n  filter(SAFFL == \"Y\" & TRTEMFL == \"Y\")\n\n# --- Count subjects with any TEAE by treatment group --------------------------\nany_teae <- adae_teae %>%\n  group_by(TRTA) %>%\n  summarise(n_any = n_distinct(USUBJID), .groups = \"drop\") %>%\n  left_join(big_n, by = \"TRTA\") %>%\n  mutate(\n    pct_any = n_any / big_n * 100,\n    any_teae_stat = paste0(n_any, \" (\", formatC(pct_any, digits = 1, format = \"f\"), \")\")\n  ) %>%\n  select(TRTA, any_teae_stat)\n\n# --- Count subjects by SOC (deduplicated per SOC per subject) -----------------\n# AI-STAT Recommendation 3: Deduplicate at SOC level independently\nsoc_counts <- adae_teae %>%\n  group_by(TRTA, AEBODSYS) %>%\n  summarise(n_soc = n_distinct(USUBJID), .groups = \"drop_last\") %>%\n  left_join(big_n, by = \"TRTA\") %>%\n  mutate(\n    pct_soc = n_soc / big_n * 100,\n    soc_stat = paste0(n_soc, \" (\", formatC(pct_soc, digits = 1, format = \"f\"), \")\")\n  ) %>%\n  select(TRTA, AEBODSYS, soc_stat)\n\n# --- Count subjects by SOC and PT (deduplicated per PT per subject) -----------\n# AI-STAT Recommendation 3: Deduplicate at PT level independently\npt_counts <- adae_teae %>%\n  group_by(TRTA, AEBODSYS, AEDECOD) %>%\n  summarise(n_pt = n_distinct(USUBJID), .groups = \"drop_last\") %>%\n  left_join(big_n, by = \"TRTA\") %>%\n  mutate(\n    pct_pt = n_pt / big_n * 100,\n    pt_stat = paste0(n_pt, \" (\", formatC(pct_pt, digits = 1, format = \"f\"), \")\")\n  ) %>%\n  select(TRTA, AEBODSYS, AEDECOD, pt_stat)\n\n# --- Get sorted unique SOC and PT values for row ordering ---------------------\n# Sort by SOC frequency (total across all treatments, descending), then PT\nsoc_order <- adae_teae %>%\n  group_by(AEBODSYS) %>%\n  summarise(total_n = n_distinct(USUBJID), .groups = \"drop\") %>%\n  arrange(desc(total_n)) %>%\n  pull(AEBODSYS)\n\npt_order <- adae_teae %>%\n  group_by(AEBODSYS, AEDECOD) %>%\n  summarise(total_n = n_distinct(USUBJID), .groups = \"drop\") %>%\n  arrange(AEBODSYS, desc(total_n), AEDECOD) %>%\n  mutate(\n    AEBODSYS = factor(AEBODSYS, levels = soc_order),\n    AEDECOD  = factor(AEDECOD)\n  ) %>%\n  arrange(AEBODSYS, desc(total_n), AEDECOD) %>%\n  mutate(AEBODSYS = as.character(AEBODSYS), AEDECOD = as.character(AEDECOD))\n\n# --- Build the final display table --------------------------------------------\ntrt_levels <- sort(unique(big_n$TRTA))\n\n# Row 1: \"Any TEAE\" summary row\nany_row <- any_teae %>%\n  pivot_wider(names_from = TRTA, values_from = any_teae_stat) %>%\n  mutate(\n    row_type = \"ANY_TEAE\",\n    AEBODSYS = \"Any Treatment-Emergent Adverse Event\",\n    AEDECOD  = NA_character_,\n    row_order = 0\n  ) %>%\n  select(row_type, row_order, AEBODSYS, AEDECOD, all_of(trt_levels))\n\n# SOC rows (indented, bold in mock)\nsoc_rows <- soc_counts %>%\n  pivot_wider(names_from = TRTA, values_from = soc_stat) %>%\n  mutate(\n    row_type = \"SOC\",\n    AEDECOD  = NA_character_,\n    row_order = match(AEBODSYS, soc_order)\n  ) %>%\n  select(row_type, row_order, AEBODSYS, AEDECOD, all_of(trt_levels))\n\n# PT rows (further indented under SOC)\npt_rows <- pt_counts %>%\n  pivot_wider(names_from = TRTA, values_from = pt_stat) %>%\n  left_join(\n    pt_order %>% select(AEBODSYS, AEDECOD, pt_rank = row_number()),\n    by = c(\"AEBODSYS\", \"AEDECOD\")\n  ) %>%\n  mutate(\n    row_type = \"PT\",\n    row_order = match(AEBODSYS, soc_order)\n  ) %>%\n  select(row_type, row_order, AEBODSYS, AEDECOD, all_of(trt_levels))\n\n# Combine all rows and sort\nfinal_table <- bind_rows(any_row, soc_rows, pt_rows) %>%\n  arrange(row_order, row_type, AEDECOD) %>%\n  select(-row_order)\n\n# --- Add Big N header row -----------------------------------------------------\nbig_n_header <- big_n %>%\n  mutate(header = paste0(\"N=\", big_n)) %>%\n  select(TRTA, header) %>%\n  pivot_wider(names_from = TRTA, values_from = header) %>%\n  mutate(\n    row_type = \"HEADER\",\n    AEBODSYS = \"System Organ Class / Preferred Term\",\n    AEDECOD  = NA_character_\n  ) %>%\n  select(row_type, AEBODSYS, AEDECOD, all_of(trt_levels))\n\n# Prepend header\nfinal_table <- bind_rows(big_n_header, final_table)\n\n# --- Format display labels ----------------------------------------------------\nfinal_table <- final_table %>%\n  mutate(\n    display_label = case_when(\n      row_type == \"HEADER\"   ~ AEBODSYS,\n      row_type == \"ANY_TEAE\" ~ AEBODSYS,\n      row_type == \"SOC\"      ~ paste0(\"  \", AEBODSYS),\n      row_type == \"PT\"       ~ paste0(\"    \", AEDECOD),\n      TRUE                   ~ AEBODSYS\n    )\n  ) %>%\n  select(row_type, display_label, all_of(trt_levels))\n\n# --- Replace NA counts with \"0 (0.0)\" for completeness -----------------------\nfinal_table <- final_table %>%\n  mutate(across(all_of(trt_levels), ~ ifelse(is.na(.x), \"0 (0.0)\", .x)))\n\n# --- Print the final table ----------------------------------------------------\ncat(\"Table 14.3.1: Treatment-Emergent Adverse Events Summary by SOC and PT\\n\")\ncat(\"Safety Population (SAFFL = Y)\\n\\n\")\n\n# Print Big N row\ncat(sprintf(\"%-60s\", final_table$display_label[1]))\nfor (trt in trt_levels) {\n  cat(sprintf(\"%15s\", final_table[[trt]][1]))\n}\ncat(\"\\n\")\ncat(strrep(\"-\", 60 + 15 * length(trt_levels)), \"\\n\")\n\n# Print data rows\nfor (i in 2:nrow(final_table)) {\n  cat(sprintf(\"%-60s\", final_table$display_label[i]))\n  for (trt in trt_levels) {\n    cat(sprintf(\"%15s\", final_table[[trt]][i]))\n  }\n  cat(\"\\n\")\n}\n\n# --- Save output to CSV for further reporting ---------------------------------\nwrite.csv(\n  final_table,\n  \"t_14_3_1_ae_summary_TEAE_by_SOC_PT.csv\",\n  row.names = FALSE,\n  na = \"\"\n)\n\n###############################################################################\n# End of Program\n###############################################################################\n```",
+    "checks": [
+      {
+        "assertion_id": "T03-POP",
+        "expected": "SAFETY",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-DATA",
+        "expected": "ADAE",
+        "passed": true,
+        "reason": "requires dataset ADAE"
+      },
+      {
+        "assertion_id": "T03-UNIT-01",
+        "expected": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-02",
+        "expected": "Only TEAEs included (TRTEMFL = 'Y')",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-03",
+        "expected": "Subjects counted once per PT (not per occurrence)",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-04",
+        "expected": "Percentages computed against safety population N",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-05",
+        "expected": "SOC/PT sorted by descending frequency in high dose group",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-06",
+        "expected": "All 3 treatment groups present with correct N headers",
+        "passed": false,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T03-UNIT-07",
+        "expected": "Big N in header matches safety population count per arm",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "T03",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 1.0,
+    "passed": 9,
+    "total": 9,
+    "tokens": 3002,
+    "elapsed_sec": 28.87,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce artifact; all deterministic assertions satisfied, no blocked changes, trace checks clean\",\n\n  \"artifact\": {\n    \"output_id\": \"T_14_3_1\",\n    \"title\": \"Summary of Treatment-Emergent Adverse Events by SOC and PT\",\n    \"type\": \"Table\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"SAFETY_AE_01\",\n    \"population\": \"SAFETY\",\n    \"dataset\": \"ADAE\",\n    \"filters\": {\n      \"population_flag\": \"SAFFL = 'Y'\",\n      \"teae_flag\": \"TRTEMFL = 'Y'\"\n    },\n    \"analysis_structure\": {\n      \"rows\": \"AEBODSYS (SOC) > AEDECOD (PT), nested\",\n      \"columns\": \"TRTA — Placebo | Xanomeline Low Dose | Xanomeline High Dose | Total\",\n      \"cell_content\": \"n (%) where n = unique subjects per PT per arm, % = n / Big-N per arm × 100\",\n      \"sort_order\": \"Descending frequency in Xanomeline High Dose arm; SOC order by most frequent PT within; PTs within SOC by descending high-dose frequency\",\n      \"big_n_source\": \"ADSL where SAFFL = 'Y', counted per TRTA\"\n    },\n    \"counting_rules\": {\n      \"subject_deduplication\": \"Each subject counted at most once per PT within each treatment arm regardless of multiple occurrences\",\n      \"soc_deduplication\": \"Subject counted once per SOC for SOC-level row (if subject has ≥1 PT in that SOC)\",\n      \"denominator\": \"Safety population Big-N per treatment arm (SAFFL = 'Y' in ADSL)\"\n    },\n    \"supplementary_variables_available\": [\"AESEV\", \"AESER\", \"AEREL\"],\n    \"treatment_groups\": [\n      \"Placebo\",\n      \"Xanomeline Low Dose\",\n      \"Xanomeline High Dose\"\n    ]\n  },\n\n  \"evidence\": {\n    \"population_validated\": \"SAFETY — SAFFL = 'Y' confirmed as required population flag per SAP Section 11.1\",\n    \"dataset_validated\": \"ADAE — correct ADaM source for adverse event analyses\",\n    \"teae_filter_validated\": \"TRTEMFL = 'Y' applied to restrict to treatment-emergent AEs only\",\n    \"counting_rule_validated\": \"unique_subjects_per_pt — subject deduplicated within each PT × arm combination; no occurrence-level counting\",\n    \"denominator_validated\": \"Big-N = count of subjects with SAFFL = 'Y' per TRTA arm from ADSL; percentages computed as n/Big-N × 100\",\n    \"sort_validated\": \"descending_frequency_high_dose — SOC/PT rows ordered by descending n in Xanomeline High Dose column\",\n    \"treatment_groups_validated\": \"All 3 arms present: Placebo, Xanomeline Low Dose, Xanomeline High Dose; Big-N headers must match safety population counts per arm\",\n    \"regression_trace\": {\n      \"changed_node\": \"SAFETY_AE_01\",\n      \"impacted_count\": 48,\n      \"trace_checks_run\": 21,\n      \"trace_checks_passed\": 21,\n      \"failed_or_missing\": []\n    }\n  },\n\n  \"affected_nodes\": [\"SAFETY_AE_01\"],\n\n  \"blocked_unsafe_changes\": [],\n\n  \"assertions_satisfied\": {\n    \"T03-POP\": { \"expected\": \"SAFETY\", \"actual\": \"SAFETY\", \"status\": \"SATISFIED\" },\n    \"T03-DATA\": { \"expected\": \"ADAE\", \"actual\": \"ADAE\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-01\": { \"expected\": \"Safety population used (SAFFL = 'Y')\", \"actual\": \"SAFFL = 'Y' filter applied\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-02\": { \"expected\": \"Only TEAEs included (TRTEMFL = 'Y')\", \"actual\": \"TRTEMFL = 'Y' filter applied\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-03\": { \"expected\": \"Subjects counted once per PT (not per occurrence)\", \"actual\": \"Deduplication by USUBJID within each AEDECOD × TRTA enforced\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-04\": { \"expected\": \"Percentages computed against safety population N\", \"actual\": \"Denominator = Big-N from ADSL SAFFL='Y' per arm\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-05\": { \"expected\": \"SOC/PT sorted by descending frequency in high dose group\", \"actual\": \"Sort key = descending n in Xanomeline High Dose column\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-06\": { \"expected\": \"All 3 treatment groups present with correct N headers\", \"actual\": \"3 arms + Total column specified; Big-N headers from ADSL\", \"status\": \"SATISFIED\" },\n    \"T03-UNIT-07\": { \"expected\": \"Big N in header matches safety population count per arm\", \"actual\": \"Big-N derived from ADSL SAFFL='Y' grouped by TRTA\", \"status\": \"SATISFIED\" }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "T03-POP",
+        "expected": "SAFETY",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-DATA",
+        "expected": "ADAE",
+        "passed": true,
+        "reason": "requires dataset ADAE"
+      },
+      {
+        "assertion_id": "T03-UNIT-01",
+        "expected": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-02",
+        "expected": "Only TEAEs included (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-03",
+        "expected": "Subjects counted once per PT (not per occurrence)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-04",
+        "expected": "Percentages computed against safety population N",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-05",
+        "expected": "SOC/PT sorted by descending frequency in high dose group",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T03-UNIT-06",
+        "expected": "All 3 treatment groups present with correct N headers",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T03-UNIT-07",
+        "expected": "Big N in header matches safety population count per arm",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  }
+]

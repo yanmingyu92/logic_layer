@@ -1,0 +1,72 @@
+{
+  "task_id": "T10",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:51:42.979766",
+  "token_count_prompt": 761,
+  "token_count_completion": 1696,
+  "token_count_total": 2457,
+  "logic_consistency_score": 0.875,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 27.85312247276306,
+  "api_cost_usd": 0.002071,
+  "generated_code": "# ==============================================================================\n# Graph Node: T10 — QC Log Review and Discrepancy Identification\n# Task: Review SAS log file, identify errors/warnings/uninitialized variables,\n#       merge/conversion notes, and logic discrepancies. Classify severity.\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(tidyverse)\nlibrary(stringr)\nlibrary(lubridate)\nlibrary(fs)\n\n# ------------------------------------------------------------------------------\n# 2. Define file path and read SAS log\n# ------------------------------------------------------------------------------\n# Source file location (adjust as needed for your environment)\nlog_dir <- \"bench-program/track1-pilot01/sas-artifacts/\"\nlog_file <- file.path(log_dir, \"tlf_production.log\")\n\n# Check if file exists\nif (!file.exists(log_file)) {\n  stop(\"SAS log file not found at: \", log_file)\n}\n\n# Read log file line by line\nlog_lines <- read_lines(log_file)\n\n# ------------------------------------------------------------------------------\n# 3. Define classification patterns and severity levels\n# ------------------------------------------------------------------------------\n# Patterns for each review category\npatterns <- list(\n  error = \"^(ERROR|FATAL)\",\n  warning = \"^WARNING\",\n  uninitialized = \"uninitialized\",\n  merge_note = \"NOTE: MERGE statement has more than one data set with repeats of BY variables\",\n  conversion_note = \"NOTE: (Invalid|Character values have been converted|Numeric values have been converted|Missing values were generated)\"\n)\n\n# Severity mapping\nseverity_map <- list(\n  error = \"Critical\",\n  warning = \"Major\",\n  uninitialized = \"Major\",\n  merge_note = \"Minor\",\n  conversion_note = \"Minor\"\n)\n\n# ------------------------------------------------------------------------------\n# 4. Scan log and classify each line\n# ------------------------------------------------------------------------------\n# Initialize results data frame\nresults <- tibble(\n  line_number = integer(),\n  line_text = character(),\n  category = character(),\n  severity = character(),\n  recommendation = character()\n)\n\n# Process each line\nfor (i in seq_along(log_lines)) {\n  line <- log_lines[i]\n  \n  # Check for ERROR\n  if (str_detect(line, patterns$error)) {\n    results <- results %>% add_row(\n      line_number = i,\n      line_text = str_trim(line),\n      category = \"ERROR\",\n      severity = \"Critical\",\n      recommendation = \"Investigate immediately. Check data, variable names, and logic. Fix source code.\"\n    )\n  }\n  \n  # Check for WARNING\n  if (str_detect(line, patterns$warning)) {\n    results <- results %>% add_row(\n      line_number = i,\n      line_text = str_trim(line),\n      category = \"WARNING\",\n      severity = \"Major\",\n      recommendation = \"Review warning context. May indicate data issues or logic that could produce incorrect results.\"\n    )\n  }\n  \n  # Check for uninitialized variables\n  if (str_detect(line, patterns$uninitialized)) {\n    results <- results %>% add_row(\n      line_number = i,\n      line_text = str_trim(line),\n      category = \"NOTE (uninitialized)\",\n      severity = \"Major\",\n      recommendation = \"Variable referenced before assignment. Check spelling or ensure variable is created in DATA step.\"\n    )\n  }\n  \n  # Check for merge notes\n  if (str_detect(line, patterns$merge_note)) {\n    results <- results %>% add_row(\n      line_number = i,\n      line_text = str_trim(line),\n      category = \"NOTE (merge)\",\n      severity = \"Minor\",\n      recommendation = \"Merge with repeats may cause unexpected row duplication. Verify merge keys and data uniqueness.\"\n    )\n  }\n  \n  # Check for conversion notes\n  if (str_detect(line, patterns$conversion_note)) {\n    results <- results %>% add_row(\n      line_number = i,\n      line_text = str_trim(line),\n      category = \"NOTE (conversion)\",\n      severity = \"Minor\",\n      recommendation = \"Implicit type conversion detected. Consider explicit conversion to avoid data loss.\"\n    )\n  }\n}\n\n# ------------------------------------------------------------------------------\n# 5. Logic discrepancy detection (custom rules)\n# ------------------------------------------------------------------------------\n# Additional checks for common logic issues in TLF production logs\nlogic_checks <- list(\n  # Check for population filter mismatches\n  list(\n    pattern = \"(where|if)\\\\s+(ITT|FAS|PP|SAF|mITT)\",\n    description = \"Population filter applied\",\n    check_type = \"Logic discrepancy\"\n  ),\n  # Check for PARAMCD usage\n  list(\n    pattern = \"PARAMCD\",\n    description = \"PARAMCD referenced\",\n    check_type = \"Logic discrepancy\"\n  ),\n  # Check for analysis variable usage\n  list(\n    pattern = \"(CHG|AVAL|BASE|CHG2)\",\n    description = \"Analysis variable referenced\",\n    check_type = \"Logic discrepancy\"\n  )\n)\n\n# For each logic check, scan lines and flag if pattern is missing or unexpected\n# (This is a simplified example; real logic would be more nuanced)\nlogic_results <- tibble(\n  line_number = integer(),\n  line_text = character(),\n  category = character(),\n  severity = character(),\n  recommendation = character()\n)\n\n# Check for expected patterns in the log\nfor (check in logic_checks) {\n  matched_lines <- which(str_detect(log_lines, check$pattern))\n  if (length(matched_lines) == 0) {\n    # Pattern not found — potential logic discrepancy\n    logic_results <- logic_results %>% add_row(\n      line_number = NA_integer_,\n      line_text = paste(\"Missing pattern:\", check$pattern, \"-\", check$description),\n      category = \"Logic discrepancy\",\n      severity = \"Major\",\n      recommendation = paste(\"Expected\", check$description, \"but not found in log. Verify analysis logic.\")\n    )\n  }\n}\n\n# ------------------------------------------------------------------------------\n# 6. Combine results and summarize\n# ------------------------------------------------------------------------------\nall_results <- bind_rows(results, logic_results) %>%\n  arrange(line_number)\n\n# Summary statistics\nsummary_stats <- all_results %>%\n  group_by(category, severity) %>%\n  summarise(count = n(), .groups = \"drop\") %>%\n  arrange(severity, category)\n\n# ------------------------------------------------------------------------------\n# 7. Output results\n# ------------------------------------------------------------------------------\ncat(\"\\n========================================\\n\")\ncat(\"SAS Log Review — Discrepancy Identification\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"File reviewed:\", log_file, \"\\n\")\ncat(\"Total lines in log:\", length(log_lines), \"\\n\")\ncat(\"Issues identified:\", nrow(all_results), \"\\n\\n\")\n\ncat(\"--- Summary by Category and Severity ---\\n\")\nprint(summary_stats, row.names = FALSE)\n\ncat(\"\\n--- Detailed Results ---\\n\")\nif (nrow(all_results) > 0) {\n  print(all_results, n = nrow(all_results))\n} else {\n  cat(\"No issues found.\\n\")\n}\n\n# ------------------------------------------------------------------------------\n# 8. Inline unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: All ERROR lines should have severity \"Critical\"\n# stopifnot(all(all_results$severity[all_results$category == \"ERROR\"] == \"Critical\"))\n\n# Unit Test 2: All WARNING lines should have severity \"Major\"\n# stopifnot(all(all_results$severity[all_results$category == \"WARNING\"] == \"Major\"))\n\n# Unit Test 3: No duplicate line_number + category combinations\n# stopifnot(nrow(all_results) == nrow(distinct(all_results, line_number, category)))\n\n# Unit Test 4: Summary counts should match detailed results\n# stopifnot(sum(summary_stats$count) == nrow(all_results))\n\n# Unit Test 5: All severity levels are valid\n# valid_severities <- c(\"Critical\", \"Major\", \"Minor\", \"Informational\")\n# stopifnot(all(all_results$severity %in% valid_severities))\n\ncat(\"\\n--- Review Complete ---\\n\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 7,
+    "failed": 1,
+    "pass_rate": 0.875,
+    "results": [
+      {
+        "test": "All ERROR messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All WARNING messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Uninitialized variable notes flagged",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Merge discrepancies noted (many-to-many, no match)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Severity correctly classified per issue type",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Fix recommendations are actionable and specific",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "No false positives (non-issues flagged as problems)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Line numbers referenced for each finding",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

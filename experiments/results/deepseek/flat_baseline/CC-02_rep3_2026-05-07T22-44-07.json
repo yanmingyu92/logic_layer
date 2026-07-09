@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-02",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:44:07.199910",
+  "token_count_prompt": 647,
+  "token_count_completion": 1252,
+  "token_count_total": 1899,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "subject_deduplication_by_worst_grade",
+  "time_seconds": 17.945667028427124,
+  "api_cost_usd": 0.001552,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-02 — AE Worst Grade with Same-Day Duplicates\n# SAP Reference: Section 11.2 - Adverse Events Summary\n# Dataset: ADAE\n# Population: SAFETY\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)  # for reading .sas7bdat files\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADAE dataset\nadae <- read_sas(\"data/adae.sas7bdat\")\n\n# Apply SAFETY population filter (SAFFL = \"Y\")\nadae_safety <- adae %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 2. Derive Worst Grade per Subject per AE Term\n# ------------------------------------------------------------------------------\n\n# For worst-grade table: For each subject and preferred term on the same date,\n# keep only the record with the highest severity grade (AESEV = 1=Mild, 2=Moderate, 3=Severe)\n# Subject 01-701-1015 has 3 AEs on same date with grades 1, 2, 3 → keep only Grade 3\n\nae_worst_grade <- adae_safety %>%\n  group_by(USUBJID, AEDECOD, ASTDT) %>%\n  slice_max(order_by = AESEV, n = 1, with_ties = FALSE) %>%\n  ungroup()\n\n# For all-AEs table: keep all records (no deduplication)\nae_all <- adae_safety\n\n# ------------------------------------------------------------------------------\n# 3. Create Summary Table by Worst Severity Grade\n# ------------------------------------------------------------------------------\n\n# Function to create AE summary by worst grade\ncreate_ae_summary <- function(data, dataset_label) {\n  \n  # Count unique subjects with at least one AE\n  total_subjects <- data %>%\n    summarise(n_subjects = n_distinct(USUBJID)) %>%\n    pull(n_subjects)\n  \n  # Count AEs by severity grade\n  ae_summary <- data %>%\n    mutate(\n      Severity = case_when(\n        AESEV == 1 ~ \"Mild\",\n        AESEV == 2 ~ \"Moderate\",\n        AESEV == 3 ~ \"Severe\",\n        TRUE ~ \"Unknown\"\n      )\n    ) %>%\n    group_by(Severity) %>%\n    summarise(\n      n_events = n(),\n      n_subjects = n_distinct(USUBJID)\n    ) %>%\n    ungroup() %>%\n    mutate(\n      pct_subjects = round(n_subjects / total_subjects * 100, 1),\n      Display = paste0(n_events, \" (\", n_subjects, \", \", pct_subjects, \"%)\")\n    ) %>%\n    select(Severity, Display) %>%\n    arrange(factor(Severity, levels = c(\"Mild\", \"Moderate\", \"Severe\", \"Unknown\")))\n  \n  # Add total row\n  total_row <- data.frame(\n    Severity = \"Total\",\n    Display = paste0(\n      nrow(data), \" (\", n_distinct(data$USUBJID), \", \",\n      round(n_distinct(data$USUBJID) / total_subjects * 100, 1), \"%)\"\n    )\n  )\n  \n  ae_summary <- bind_rows(ae_summary, total_row)\n  \n  # Add dataset label\n  ae_summary <- ae_summary %>%\n    mutate(Dataset = dataset_label) %>%\n    select(Dataset, everything())\n  \n  return(ae_summary)\n}\n\n# Generate both tables\nworst_grade_table <- create_ae_summary(ae_worst_grade, \"Worst Grade (Dedup)\")\nall_ae_table <- create_ae_summary(ae_all, \"All AEs\")\n\n# Combine into final output\nfinal_table <- bind_rows(worst_grade_table, all_ae_table)\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Print the table\ncat(\"\\n=== AE Summary by Worst Severity Grade ===\\n\")\ncat(\"Population: SAFETY\\n\")\ncat(\"Note: Subject 01-701-1015 has 3 AEs on same date with different grades.\\n\")\ncat(\"      Worst-grade table counts only Grade 3; All-AEs table counts all 3.\\n\\n\")\n\nprint(final_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 5. Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n\n# Test 1: Subject 01-701-1015 should have only 1 AE in worst_grade_table\n# stopifnot(\n#   ae_worst_grade %>%\n#     filter(USUBJID == \"01-701-1015\") %>%\n#     nrow() == 1\n# )\n\n# Test 2: Subject 01-701-1015 should have 3 AEs in ae_all\n# stopifnot(\n#   ae_all %>%\n#     filter(USUBJID == \"01-701-1015\") %>%\n#     nrow() == 3\n# )\n\n# Test 3: Worst grade for subject 01-701-1015 should be Severe (AESEV == 3)\n# stopifnot(\n#   ae_worst_grade %>%\n#     filter(USUBJID == \"01-701-1015\") %>%\n#     pull(AESEV) == 3\n# )\n\n# Test 4: Total subjects should be same in both tables\n# stopifnot(\n#   n_distinct(ae_worst_grade$USUBJID) == n_distinct(ae_all$USUBJID)\n# )\n\n# Test 5: Number of events in worst_grade_table <= number in ae_all\n# stopifnot(nrow(ae_worst_grade) <= nrow(ae_all))",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Subject 01-701-1015 appears exactly ONCE in worst-grade table",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Worst grade for subject 01-701-1015 is Grade 3 (Severe)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same subject appears 3 times in all-AEs table (separate rows per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator uses safety population (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against correct denominator (not inflated by dupes)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC-level worst grade is correctly determined per subject",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

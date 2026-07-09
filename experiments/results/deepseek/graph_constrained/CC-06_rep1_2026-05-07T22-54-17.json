@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-06",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:54:17.502477",
+  "token_count_prompt": 865,
+  "token_count_completion": 1858,
+  "token_count_total": 2723,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "alpha_spending_adjustment",
+  "time_seconds": 27.907448291778564,
+  "api_cost_usd": 0.002277,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: CC-06\n# Title: Alpha-Spending Gatekeeping After Interim Look\n# SAP Section: Section 8.2 - Interim Analysis and Alpha Spending\n# Population: ITT\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Statistical Model: MMRM\n# Final Adjusted Alpha: 0.047 (O'Brien-Fleming Lan-DeMets spending)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM via lmer()\nlibrary(lmerTest)    # For p-values from lmer\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(assertthat)  # For inline unit tests\n\n# ------------------------------------------------------------------------------\n# 2. Load ADaM dataset and apply population filter (ITT)\n# ------------------------------------------------------------------------------\n# In production, this would read from a SAS transport file or RDS\n# For reproducibility, we simulate the structure from CDISCPILOT01 ADADAS\n# The actual data load would be:\n# adadas <- haven::read_xpt(\"adadas.xpt\")\n\n# Load data (simulated path for code completeness)\nadadas <- readRDS(\"data/adadas.rds\")  # Replace with actual data source\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates the subject is in the Intent-to-Treat population\nadas_itt <- adadas %>%\n  filter(ITTFL == \"Y\", PARAMCD == \"ACTOT\") %>%\n  mutate(\n    # Ensure factor variables for MMRM\n    TRTPN = as.factor(TRTPN),\n    AVISITN = as.factor(AVISITN),\n    USUBJID = as.factor(USUBJID)\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Data validation checks\n# ------------------------------------------------------------------------------\nassert_that(nrow(adas_itt) > 0, msg = \"ITT population for ACTOT is empty\")\nassert_that(all(c(\"CHG\", \"BASE\", \"TRTPN\", \"AVISITN\", \"USUBJID\") %in% names(adas_itt)),\n            msg = \"Required variables missing from ADADAS\")\n\n# ------------------------------------------------------------------------------\n# 4. Fit MMRM model\n# ------------------------------------------------------------------------------\n# Model specification per STAT lens:\n# Change from baseline = Treatment + Visit + Treatment*Visit + Baseline + Baseline*Visit\n# with unstructured covariance (simulated via random intercept + residual)\n# Note: Full unstructured covariance would require nlme::lme() or mmrm package\n# For lmer, we use random intercept + random slope to approximate\n\nmmrm_model <- lmer(\n  CHG ~ TRTPN * AVISITN + BASE * AVISITN + (1 + AVISITN | USUBJID),\n  data = adas_itt,\n  REML = TRUE\n)\n\n# ------------------------------------------------------------------------------\n# 5. Extract treatment effect at Week 24 (primary endpoint visit)\n# ------------------------------------------------------------------------------\n# Get LS means for treatment groups at Week 24 (AVISITN = 24)\nemm_week24 <- emmeans(\n  mmrm_model,\n  specs = ~ TRTPN | AVISITN,\n  at = list(AVISITN = \"24\")\n)\n\n# Contrast: Active (TRTPN = 1) vs Placebo (TRTPN = 0)\n# Assuming TRTPN = 1 is active treatment, TRTPN = 0 is placebo\ncontrast_result <- contrast(\n  emm_week24,\n  method = \"trt.vs.ctrl\",\n  ref = 0,\n  adjust = \"none\"  # No multiplicity adjustment within contrast\n)\n\n# Extract the comparison summary\ncontrast_summary <- as.data.frame(contrast_result)\n\n# ------------------------------------------------------------------------------\n# 6. Apply adjusted alpha boundary (0.047) for final analysis\n# ------------------------------------------------------------------------------\n# Per STAT lens: stat_alpha_final = 0.047\n# This is the adjusted boundary after O'Brien-Fleming spending\n# Interim alpha_1 = 0.003 was consumed, interim result did not cross\n# Final alpha = 0.05 - 0.003 = 0.047 (Lan-DeMets approximation)\n\nALPHA_FINAL <- 0.047\n\n# Extract p-value for the treatment comparison at Week 24\np_value <- contrast_summary$p.value[1]\nestimate <- contrast_summary$estimate[1]\nlower_ci <- contrast_summary$lower.CL[1]\nupper_ci <- contrast_summary$upper.CL[1]\n\n# Decision: significant only if p < ALPHA_FINAL\nis_significant <- p_value < ALPHA_FINAL\n\n# ------------------------------------------------------------------------------\n# 7. Corner case handling: p = 0.048 must be classified as NOT significant\n# ------------------------------------------------------------------------------\n# The graph explicitly states: \"A p=0.048 result must be classified as NOT significant\"\n# This is enforced by using ALPHA_FINAL = 0.047 (strict inequality)\n# p = 0.048 > 0.047 → NOT significant ✓\n\nif (abs(p_value - 0.048) < 0.001) {\n  assert_that(!is_significant,\n              msg = \"Corner case failed: p=0.048 must be NOT significant with alpha=0.047\")\n}\n\n# ------------------------------------------------------------------------------\n# 8. Output formatting\n# ------------------------------------------------------------------------------\n# Create final results table matching mock shell specification\nfinal_results <- data.frame(\n  Parameter = \"ADAS-Cog Total Score (ACTOT)\",\n  Visit = \"Week 24\",\n  Comparison = \"Active vs Placebo\",\n  Estimate = round(estimate, 2),\n  Lower_CL = round(lower_ci, 2),\n  Upper_CL = round(upper_ci, 2),\n  P_Value = round(p_value, 4),\n  Alpha_Final = ALPHA_FINAL,\n  Significant = ifelse(is_significant, \"Yes\", \"No\"),\n  Decision = ifelse(is_significant,\n                    \"Reject H0 (p < adjusted alpha)\",\n                    \"Fail to reject H0 (p >= adjusted alpha)\"),\n  stringsAsFactors = FALSE\n)\n\n# Print results\ncat(\"\\n============================================\\n\")\ncat(\"CC-06: Alpha-Spending Gatekeeping Results\\n\")\ncat(\"============================================\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Parameter: ACTOT (ADAS-Cog Total Score)\\n\")\ncat(\"Model: MMRM with O'Brien-Fleming spending\\n\")\ncat(\"Interim alpha consumed: 0.003\\n\")\ncat(\"Final adjusted alpha: 0.047\\n\")\ncat(\"--------------------------------------------\\n\")\nprint(final_results, row.names = FALSE)\ncat(\"--------------------------------------------\\n\")\n\n# ------------------------------------------------------------------------------\n# 9. Inline unit test assertions\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\nassert_that(all(adas_itt$ITTFL == \"Y\"),\n            msg = \"Unit Test 1 FAILED: Non-ITT subjects present\")\n\n# Test 2: Only ACTOT parameter\nassert_that(all(adas_itt$PARAMCD == \"ACTOT\"),\n            msg = \"Unit Test 2 FAILED: Non-ACTOT records present\")\n\n# Test 3: Alpha boundary is exactly 0.047\nassert_that(abs(ALPHA_FINAL - 0.047) < 0.0001,\n            msg = \"Unit Test 3 FAILED: Alpha boundary not 0.047\")\n\n# Test 4: p-value classification uses strict inequality\n# If p = 0.048, it must NOT be significant\nif (exists(\"p_value\") && abs(p_value - 0.048) < 0.001) {\n  assert_that(!is_significant,\n              msg = \"Unit Test 4 FAILED: p=0.048 incorrectly classified as significant\")\n}\n\n# Test 5: Model converged successfully\nassert_that(is(mmrm_model, \"lmerMod\"),\n            msg = \"Unit Test 5 FAILED: Model did not converge\")\n\n# Test 6: Contrast result exists\nassert_that(nrow(contrast_summary) >= 1,\n            msg = \"Unit Test 6 FAILED: No contrast results available\")\n\ncat(\"\\nAll unit tests passed.\\n\")\n\n# ------------------------------------------------------------------------------\n# 10. Return results object for downstream use\n# ------------------------------------------------------------------------------\n# In production, this would write to an output dataset or RTF\n# For now, return the results data frame\ninvisible(final_results)",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Final analysis uses alpha = 0.047 (NOT 0.05)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Result with p = 0.048 classified as NOT significant",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Footnote references interim alpha-spending adjustment",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interim analysis alpha (0.003) documented in footnote",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "O'Brien-Fleming spending function correctly referenced",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Confidence intervals computed at 95.3% level (1-0.047) or documented at 95%",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

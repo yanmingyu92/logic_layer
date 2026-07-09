@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-06",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-07T22:55:52.500513",
+  "token_count_prompt": 646,
+  "token_count_completion": 1924,
+  "token_count_total": 2570,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "alpha_spending_adjustment",
+  "time_seconds": 29.07176971435547,
+  "api_cost_usd": 0.002291,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-06 — Alpha-Spending Gatekeeping After Interim Look\n# SAP Reference: Section 8.2 - Interim Analysis and Alpha Spending\n# Dataset: ADADAS\n# Population: ITT\n# Analysis: Final primary efficacy analysis with adjusted alpha (0.047)\n#           after O'Brien-Fleming spending (alpha_1 = 0.003 consumed at interim)\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed effects model (MMRM)\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For optional visualization\n\n# ==============================================================================\n# 1. Data Loading and Filtering\n# ==============================================================================\n\n# Read ADADAS dataset\n# In production, this would be read from a SAS transport file or RDS\n# adadas <- read_sas(\"adadas.sas7bdat\")\n# For reproducibility, we'll simulate the structure\n\n# Load the data (adjust path as needed)\nadadas <- readRDS(\"adadas.rds\")  # or read_sas(\"adadas.sas7bdat\")\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates ITT population\n# ANL01FL = \"Y\" indicates analysis flag for primary analysis\n# PARAMCD = \"ACTOT\" for ADAS-Cog total score\n# AVISITN should include post-baseline visits (e.g., 8, 16, 24, 54 weeks)\n# EOSFL = \"Y\" for end of study visit (Week 54)\n\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",                    # ITT population\n    ANL01FL == \"Y\",                  # Primary analysis flag\n    PARAMCD == \"ACTOT\",              # ADAS-Cog total score\n    AVISITN %in% c(8, 16, 24, 54),  # Post-baseline visits (including Week 54)\n    !is.na(CHG)                      # Change from baseline must be non-missing\n  ) %>%\n  mutate(\n    # Ensure categorical variables are factors with proper reference levels\n    TRTPN = factor(TRTPN, levels = c(0, 1), labels = c(\"Placebo\", \"Active\")),\n    AVISITN = factor(AVISITN, levels = c(8, 16, 24, 54)),\n    # Create baseline value variable\n    BASE = AVAL - CHG\n  )\n\n# Check data\ncat(\"Analysis dataset dimensions:\", dim(analysis_data), \"\\n\")\ncat(\"Treatment groups:\", unique(analysis_data$TRTPN), \"\\n\")\ncat(\"Visits:\", levels(analysis_data$AVISITN), \"\\n\")\n\n# ==============================================================================\n# 2. Statistical Analysis: MMRM (Mixed Model Repeated Measures)\n# ==============================================================================\n\n# Fit MMRM model\n# Fixed effects: Treatment, Visit, Treatment-by-Visit interaction, Baseline\n# Random effects: Subject (unstructured covariance)\n# This is the standard model for ADAS-Cog in Alzheimer's trials\n\nmmrm_model <- lmer(\n  CHG ~ TRTPN * AVISITN + BASE + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# Get LS means for treatment comparison at Week 54 (final visit)\n# Using emmeans to get treatment contrasts\nemm_results <- emmeans(\n  mmrm_model,\n  specs = ~ TRTPN | AVISITN,\n  at = list(AVISITN = \"54\")\n)\n\n# Extract the treatment difference at Week 54\ncontrast_result <- contrast(\n  emm_results,\n  method = \"trt.vs.ctrl\",\n  ref = \"Placebo\"\n)\n\n# Get the p-value for the active vs placebo comparison at Week 54\np_value <- summary(contrast_result)$p.value[1]\nls_mean_diff <- summary(contrast_result)$estimate[1]\nse_diff <- summary(contrast_result)$SE[1]\nci_lower <- summary(contrast_result)$lower.CL[1]\nci_upper <- summary(contrast_result)$upper.CL[1]\n\n# ==============================================================================\n# 3. Alpha-Adjusted Decision Rule\n# ==============================================================================\n\n# Adjusted alpha after O'Brien-Fleming spending:\n# Interim alpha_1 = 0.003 (consumed)\n# Final alpha_2 = 0.05 - 0.003 = 0.047 (adjusted alpha)\n# This is the Lan-DeMets approximation for O'Brien-Fleming spending function\n\nadjusted_alpha <- 0.047\nis_significant <- p_value < adjusted_alpha\n\n# ==============================================================================\n# 4. Output Formatting\n# ==============================================================================\n\n# Create results summary table\nresults_table <- data.frame(\n  Parameter = c(\n    \"LS Mean Difference (Active - Placebo)\",\n    \"Standard Error\",\n    \"95% CI Lower\",\n    \"95% CI Upper\",\n    \"P-value\",\n    \"Adjusted Alpha (O'Brien-Fleming)\",\n    \"Significant at Adjusted Alpha\"\n  ),\n  Value = c(\n    round(ls_mean_diff, 3),\n    round(se_diff, 3),\n    round(ci_lower, 3),\n    round(ci_upper, 3),\n    format.pval(p_value, digits = 4, eps = 0.0001),\n    adjusted_alpha,\n    ifelse(is_significant, \"Yes\", \"No\")\n  ),\n  stringsAsFactors = FALSE\n)\n\n# Print results\ncat(\"\\n========================================\\n\")\ncat(\"CC-06: Final Primary Efficacy Analysis\\n\")\ncat(\"Adjusted Alpha: 0.047 (O'Brien-Fleming)\\n\")\ncat(\"========================================\\n\\n\")\nprint(results_table, row.names = FALSE)\n\n# Additional check: If p = 0.048, it should be classified as NOT significant\nif (abs(p_value - 0.048) < 0.001) {\n  cat(\"\\nNOTE: p = 0.048 is classified as NOT significant (alpha = 0.047)\\n\")\n}\n\n# ==============================================================================\n# 5. Optional: Visualization of Treatment Effect Over Time\n# ==============================================================================\n\n# Get LS means for all visits for plotting\nemm_all_visits <- emmeans(\n  mmrm_model,\n  specs = ~ TRTPN | AVISITN\n)\n\n# Convert to data frame for plotting\nplot_data <- as.data.frame(emm_all_visits)\n\n# Create treatment effect plot\np <- ggplot(plot_data, aes(x = AVISITN, y = emmean, color = TRTPN, group = TRTPN)) +\n  geom_line(size = 1.2) +\n  geom_point(size = 3) +\n  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.2) +\n  labs(\n    title = \"ADAS-Cog Total Score: LS Mean Change from Baseline\",\n    subtitle = paste0(\"Final Analysis (Adjusted Alpha = \", adjusted_alpha, \")\"),\n    x = \"Visit (Week)\",\n    y = \"LS Mean Change from Baseline (SE)\",\n    color = \"Treatment\"\n  ) +\n  theme_minimal() +\n  theme(\n    legend.position = \"bottom\",\n    plot.title = element_text(hjust = 0.5),\n    plot.subtitle = element_text(hjust = 0.5)\n  )\n\n# Save plot (optional)\n# ggsave(\"cc06_treatment_effect_plot.png\", p, width = 8, height = 6)\n\n# ==============================================================================\n# 6. Unit Test Assertions (Inline)\n# ==============================================================================\n\n# Test 1: Verify ITT population filter\nstopifnot(\"ITT population filter failed\" = all(analysis_data$ITTFL == \"Y\"))\n\n# Test 2: Verify only ADAS-Cog total score\nstopifnot(\"PARAMCD filter failed\" = all(analysis_data$PARAMCD == \"ACTOT\"))\n\n# Test 3: Verify adjusted alpha is 0.047\nstopifnot(\"Adjusted alpha is not 0.047\" = adjusted_alpha == 0.047)\n\n# Test 4: Verify p = 0.048 is NOT significant\ntest_p <- 0.048\ntest_result <- test_p < adjusted_alpha\nstopifnot(\"p = 0.048 should NOT be significant\" = !test_result)\n\n# Test 5: Verify model convergence\nstopifnot(\"MMRM model did not converge\" = length(fixef(mmrm_model)) > 0)\n\n# Test 6: Verify treatment groups exist\nstopifnot(\"Missing treatment groups\" = all(c(\"Placebo\", \"Active\") %in% levels(analysis_data$TRTPN)))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Final analysis uses alpha = 0.047 (NOT 0.05)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Result with p = 0.048 classified as NOT significant",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Footnote references interim alpha-spending adjustment",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interim analysis alpha (0.003) documented in footnote",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "O'Brien-Fleming spending function correctly referenced",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Confidence intervals computed at 95.3% level (1-0.047) or documented at 95%",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

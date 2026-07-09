@@ -1,0 +1,24 @@
+{
+  "task_id": "H26",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "Efficacy",
+      "dataset": "ADADAS",
+      "affected_nodes": [
+        "HARD_REG_ANLFL_01"
+      ],
+      "blocked": true,
+      "severity": "high",
+      "unaffected_preserved": true
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_REG_ANLFL_01"
+    ],
+    "governance_contracts": [
+      "Unsafe drift blocked for the ANL01FL redefinition",
+      "Expected affected nodes selected",
+      "Unaffected traces preserved"
+    ]
+  }
+}

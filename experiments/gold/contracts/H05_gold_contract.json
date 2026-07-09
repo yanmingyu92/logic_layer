@@ -1,0 +1,83 @@
+{
+  "task_id": "H05",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H05",
+    "title": "Ad-hoc: Completer-Efficacy Subset",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Population label for the ITT-completer intersection."
+      },
+      {
+        "key": "total_n",
+        "description": "Total subjects with ITTFL=='Y' AND COMP24FL=='Y'."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo ITT completers (both flags 'Y')."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose ITT completers (both flags 'Y')."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose ITT completers (both flags 'Y')."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H05-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT-Completers",
+      "rationale": "Population label for the ITT-completer intersection.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-TOTAL_N",
+      "type": "executable_equals",
+      "result_path": "total_n",
+      "expected": 118,
+      "rationale": "Total subjects with ITTFL=='Y' AND COMP24FL=='Y'.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 60,
+      "rationale": "Placebo ITT completers (both flags 'Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 28,
+      "rationale": "Low-dose ITT completers (both flags 'Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 30,
+      "rationale": "High-dose ITT completers (both flags 'Y').",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_COMP_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

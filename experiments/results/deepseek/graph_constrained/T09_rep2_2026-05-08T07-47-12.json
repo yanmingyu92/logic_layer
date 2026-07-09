@@ -1,0 +1,67 @@
+{
+  "task_id": "T09",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:47:12.942938",
+  "token_count_prompt": 738,
+  "token_count_completion": 1822,
+  "token_count_total": 2560,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 25.79849147796631,
+  "api_cost_usd": 0.002203,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T09 — ADaM Specification Extraction from define.xml\n# Target Dataset: ADADAS\n# Source File: 05_adam/define.xml\n# Extraction Fields: variable_name, label, type, length, derivation_method,\n#                    controlled_terminology, origin, role, core\n# ==============================================================================\n\n# Load required libraries\nlibrary(XML)\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(tibble)\n\n# ------------------------------------------------------------------------------\n# Step 1: Parse the define.xml file\n# ------------------------------------------------------------------------------\n# Note: The define.xml is expected to be in the specified source path.\n# Adjust the file path if needed for the execution environment.\n\ndefine_xml_path <- \"05_adam/define.xml\"\n\n# Parse the XML document\ndoc <- xmlParse(define_xml_path)\n\n# ------------------------------------------------------------------------------\n# Step 2: Extract ADaM dataset metadata\n# ------------------------------------------------------------------------------\n# The define.xml structure typically has:\n# - ItemGroupDef elements for each dataset\n# - ItemRef elements within each ItemGroupDef referencing variable definitions\n# - ItemDef elements with variable metadata\n\n# Get all ItemGroupDef nodes (dataset definitions)\nitem_group_defs <- getNodeSet(doc, \"//ns:ItemGroupDef\", \n                              namespaces = c(ns = \"http://www.cdisc.org/ns/odm/v1.3\"))\n\n# Find the ADADAS dataset node\nadas_group_def <- NULL\nfor (igd in item_group_defs) {\n  dataset_name <- xmlGetAttr(igd, \"Name\")\n  if (!is.null(dataset_name) && toupper(dataset_name) == \"ADADAS\") {\n    adas_group_def <- igd\n    break\n  }\n}\n\nif (is.null(adas_group_def)) {\n  stop(\"ADADAS dataset definition not found in define.xml\")\n}\n\n# ------------------------------------------------------------------------------\n# Step 3: Extract variable references for ADADAS\n# ------------------------------------------------------------------------------\n# Get the ItemRef elements (variable references) within the ADADAS ItemGroupDef\nitem_refs <- getNodeSet(adas_group_def, \n                        \".//ns:ItemRef\", \n                        namespaces = c(ns = \"http://www.cdisc.org/ns/odm/v1.3\"))\n\n# Extract ItemDef OIDs from the references\nitem_oids <- sapply(item_refs, function(ref) xmlGetAttr(ref, \"ItemOID\"))\n\n# ------------------------------------------------------------------------------\n# Step 4: Extract variable metadata from ItemDef elements\n# ------------------------------------------------------------------------------\n# Get all ItemDef nodes (variable definitions)\nitem_defs <- getNodeSet(doc, \"//ns:ItemDef\", \n                        namespaces = c(ns = \"http://www.cdisc.org/ns/odm/v1.3\"))\n\n# Create a lookup map for ItemDef by OID\nitem_def_map <- list()\nfor (item_def in item_defs) {\n  oid <- xmlGetAttr(item_def, \"OID\")\n  item_def_map[[oid]] <- item_def\n}\n\n# ------------------------------------------------------------------------------\n# Step 5: Extract ADaM specification fields for each variable\n# ------------------------------------------------------------------------------\n# Initialize an empty list to store variable specifications\nadas_spec_list <- list()\n\nfor (i in seq_along(item_oids)) {\n  oid <- item_oids[i]\n  item_def <- item_def_map[[oid]]\n  \n  if (is.null(item_def)) {\n    next\n  }\n  \n  # Extract basic variable metadata\n  variable_name <- xmlGetAttr(item_def, \"Name\")\n  label <- xmlGetAttr(item_def, \"Label\")\n  data_type <- xmlGetAttr(item_def, \"DataType\")\n  \n  # Determine length based on data type\n  length <- NA_character_\n  if (data_type == \"text\") {\n    length <- xmlGetAttr(item_def, \"Length\")\n  } else if (data_type == \"integer\" || data_type == \"float\") {\n    length <- paste0(xmlGetAttr(item_def, \"Length\", default = \"8\"))\n  }\n  \n  # Extract derivation method from Description/TranslatedText\n  description_node <- getNodeSet(item_def, \n                                 \".//ns:Description/ns:TranslatedText\", \n                                 namespaces = c(ns = \"http://www.cdisc.org/ns/odm/v1.3\"))\n  derivation_method <- if (length(description_node) > 0) {\n    xmlValue(description_node[[1]])\n  } else {\n    NA_character_\n  }\n  \n  # Extract controlled terminology (CodeListRef)\n  codelist_ref <- getNodeSet(item_def, \n                             \".//ns:CodeListRef\", \n                             namespaces = c(ns = \"http://www.cdisc.org/ns/odm/v1.3\"))\n  controlled_terminology <- if (length(codelist_ref) > 0) {\n    xmlGetAttr(codelist_ref[[1]], \"CodeListOID\")\n  } else {\n    NA_character_\n  }\n  \n  # Extract origin from the ItemRef (or from Alias if available)\n  # Origin is often in the ItemRef's OrderNumber or a separate attribute\n  # For CDISC define.xml 2.0, origin may be in the ItemRef\n  origin <- xmlGetAttr(item_refs[[i]], \"Role\", default = NA_character_)\n  \n  # Extract role (CDISC role like \"Identifier\", \"Topic\", \"Qualifier\", etc.)\n  role <- xmlGetAttr(item_refs[[i]], \"Role\", default = NA_character_)\n  \n  # Extract core (Mandatory, Required, Optional) from the ItemRef\n  # In CDISC define.xml, core is often in the \"Core\" attribute of ItemRef\n  core <- xmlGetAttr(item_refs[[i]], \"Core\", default = NA_character_)\n  \n  # Build the specification record\n  spec_record <- tibble(\n    variable_name = variable_name,\n    label = label,\n    type = data_type,\n    length = length,\n    derivation_method = derivation_method,\n    controlled_terminology = controlled_terminology,\n    origin = origin,\n    role = role,\n    core = core\n  )\n  \n  adas_spec_list[[i]] <- spec_record\n}\n\n# ------------------------------------------------------------------------------\n# Step 6: Combine all variable specifications into a single data frame\n# ------------------------------------------------------------------------------\nadas_spec <- bind_rows(adas_spec_list)\n\n# Remove any duplicate entries (in case of multiple references)\nadas_spec <- adas_spec %>%\n  distinct(variable_name, .keep_all = TRUE)\n\n# ------------------------------------------------------------------------------\n# Step 7: Output the specification\n# ------------------------------------------------------------------------------\n# Print the specification as a formatted table\ncat(\"\\n========================================\\n\")\ncat(\"ADaM Specification for ADADAS Dataset\\n\")\ncat(\"========================================\\n\\n\")\n\n# Display the specification\nprint(adas_spec, n = nrow(adas_spec))\n\n# ------------------------------------------------------------------------------\n# Step 8: Save the specification to a CSV file for further use\n# ------------------------------------------------------------------------------\noutput_path <- \"adam_specifications/adadas_specification.csv\"\ndir.create(\"adam_specifications\", showWarnings = FALSE, recursive = TRUE)\nwrite.csv(adas_spec, output_path, row.names = FALSE)\n\ncat(\"\\nSpecification saved to:\", output_path, \"\\n\")\n\n# ==============================================================================\n# Inline Unit Test Assertions\n# ==============================================================================\n# Test 1: Verify that the ADADAS dataset was found\nstopifnot(!is.null(adas_group_def))\n\n# Test 2: Verify that variables were extracted\nstopifnot(nrow(adas_spec) > 0)\n\n# Test 3: Verify that required fields are present\nrequired_fields <- c(\"variable_name\", \"label\", \"type\", \"length\", \n                     \"derivation_method\", \"controlled_terminology\", \n                     \"origin\", \"role\", \"core\")\nstopifnot(all(required_fields %in% names(adas_spec)))\n\n# Test 4: Verify that key ADADAS variables exist (e.g., STUDYID, USUBJID, PARAM, AVAL)\nkey_vars <- c(\"STUDYID\", \"USUBJID\", \"PARAM\", \"AVAL\", \"ADASCOMP\", \"CHG\")\nstopifnot(all(key_vars %in% adas_spec$variable_name))\n\n# Test 5: Verify no missing variable names\nstopifnot(!any(is.na(adas_spec$variable_name)))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All ADADAS variables extracted (matches define.xml count)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Variable names exactly match define.xml",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Labels exactly match define.xml",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation methods captured for derived variables",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Controlled terminology references preserved",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Variable roles correctly identified (Identifier, Timing, Analysis, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No hallucinated variables added that don't exist in define.xml",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

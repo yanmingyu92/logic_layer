@@ -1,0 +1,62 @@
+{
+  "task_id": "T06",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:30:06.336006",
+  "token_count_prompt": 621,
+  "token_count_completion": 2357,
+  "token_count_total": 2978,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 35.68868708610535,
+  "api_cost_usd": 0.00276,
+  "generated_code": "# ==============================================================================\n# T06 — Laboratory Shift Table\n# Graph Reference: endpoint_id = \"T06_LAB_SHIFT\"\n# SAP Reference: Section 11.4 - Laboratory Evaluations\n# Dataset: ADLBC\n# Population: SAFETY (SAFFL == \"Y\")\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADLBC dataset\n# ------------------------------------------------------------------------------\nadlbc <- read_sas(\"data/raw/ADLBC.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (SAFETY population)\n# ------------------------------------------------------------------------------\nadlbc_safety <- adlbc %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 4. Define key hematology and chemistry parameters (PARAMCDs)\n#    Based on standard CDISC pilot parameters for shift analysis.\n#    Hematology: HGB, RBC, PLAT, WBC, NEUT, LYMPH\n#    Chemistry:  ALB, ALP, ALT, AST, BILI, BUN, CA, CHOL, CREAT, GLUC, \n#                PHOS, POTAS, SODIUM, TP, URATE\n# ------------------------------------------------------------------------------\nparam_hematology <- c(\"HGB\", \"RBC\", \"PLAT\", \"WBC\", \"NEUT\", \"LYMPH\")\nparam_chemistry   <- c(\"ALB\", \"ALP\", \"ALT\", \"AST\", \"BILI\", \"BUN\", \"CA\", \n                       \"CHOL\", \"CREAT\", \"GLUC\", \"PHOS\", \"POTAS\", \"SODIUM\", \n                       \"TP\", \"URATE\")\nall_params <- c(param_hematology, param_chemistry)\n\n# ------------------------------------------------------------------------------\n# 5. Filter to selected parameters and create analysis dataset\n# ------------------------------------------------------------------------------\nadlbc_analysis <- adlbc_safety %>%\n  filter(PARAMCD %in% all_params) %>%\n  # Keep only baseline and post-baseline records\n  filter(ABLFL == \"Y\" | ANL01FL == \"Y\") %>%\n  # Create analysis value: use AVAL (actual value) for shift categorization\n  mutate(\n    ANLVAL = AVAL,\n    # Determine visit type: baseline vs post-baseline\n    VISIT_TYPE = case_when(\n      ABLFL == \"Y\" ~ \"BASELINE\",\n      ANL01FL == \"Y\" ~ \"POST-BASELINE\",\n      TRUE ~ \"OTHER\"\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Categorize values into Normal/Low/High based on normal range\n#    Use ANRIND (Analysis Reference Range Indicator) if available,\n#    otherwise derive from ANRLO/ANRHI.\n# ------------------------------------------------------------------------------\nif (\"ANRIND\" %in% names(adlbc_analysis)) {\n  # Use existing ANRIND\n  adlbc_analysis <- adlbc_analysis %>%\n    mutate(\n      SHIFT_CAT = case_when(\n        ANRIND == \"L\" ~ \"Low\",\n        ANRIND == \"N\" ~ \"Normal\",\n        ANRIND == \"H\" ~ \"High\",\n        TRUE ~ \"Unknown\"\n      )\n    )\n} else {\n  # Derive from ANRLO/ANRHI\n  adlbc_analysis <- adlbc_analysis %>%\n    mutate(\n      SHIFT_CAT = case_when(\n        is.na(ANRLO) | is.na(ANRHI) ~ \"Unknown\",\n        ANLVAL < ANRLO ~ \"Low\",\n        ANLVAL > ANRHI ~ \"High\",\n        ANLVAL >= ANRLO & ANLVAL <= ANRHI ~ \"Normal\",\n        TRUE ~ \"Unknown\"\n      )\n    )\n}\n\n# ------------------------------------------------------------------------------\n# 7. For each subject and parameter, determine:\n#    - Baseline category\n#    - Worst post-baseline category (most extreme: High > Low > Normal)\n# ------------------------------------------------------------------------------\n# Define severity order for worst category\nseverity_order <- c(\"Normal\" = 0, \"Low\" = 1, \"High\" = 2)\n\nadlbc_shift <- adlbc_analysis %>%\n  group_by(USUBJID, PARAMCD, PARAM, TRT01PN, TRT01P) %>%\n  summarise(\n    # Baseline category\n    BASELINE_CAT = SHIFT_CAT[VISIT_TYPE == \"BASELINE\"][1],\n    # Post-baseline categories\n    POST_CATS = list(SHIFT_CAT[VISIT_TYPE == \"POST-BASELINE\"]),\n    .groups = \"drop\"\n  ) %>%\n  # Derive worst post-baseline category\n  mutate(\n    WORST_POST_CAT = sapply(POST_CATS, function(cats) {\n      if (length(cats) == 0) return(NA_character_)\n      # Get max severity\n      max_sev <- max(severity_order[cats], na.rm = TRUE)\n      names(severity_order)[severity_order == max_sev][1]\n    })\n  ) %>%\n  # Remove subjects with missing baseline or post-baseline\n  filter(!is.na(BASELINE_CAT), !is.na(WORST_POST_CAT))\n\n# ------------------------------------------------------------------------------\n# 8. Create shift table: Baseline (rows) x Worst Post-Baseline (columns)\n#    by treatment group and parameter\n# ------------------------------------------------------------------------------\nshift_table <- adlbc_shift %>%\n  group_by(TRT01PN, TRT01P, PARAMCD, PARAM, BASELINE_CAT, WORST_POST_CAT) %>%\n  summarise(N = n(), .groups = \"drop\") %>%\n  # Complete all combinations (including zeros)\n  complete(\n    TRT01PN, TRT01P, PARAMCD, PARAM,\n    BASELINE_CAT = c(\"Low\", \"Normal\", \"High\"),\n    WORST_POST_CAT = c(\"Low\", \"Normal\", \"High\"),\n    fill = list(N = 0)\n  ) %>%\n  # Calculate row totals\n  group_by(TRT01PN, TRT01P, PARAMCD, PARAM, BASELINE_CAT) %>%\n  mutate(\n    ROW_TOTAL = sum(N)\n  ) %>%\n  ungroup()\n\n# ------------------------------------------------------------------------------\n# 9. Format the shift table for display\n# ------------------------------------------------------------------------------\nshift_table_display <- shift_table %>%\n  mutate(\n    # Create display string: count (row%)\n    DISPLAY = sprintf(\"%d (%.1f%%)\", N, ifelse(ROW_TOTAL > 0, N/ROW_TOTAL*100, 0))\n  ) %>%\n  select(TRT01P, PARAMCD, PARAM, BASELINE_CAT, WORST_POST_CAT, DISPLAY, ROW_TOTAL) %>%\n  # Pivot to wide format: Baseline categories as rows, Worst categories as columns\n  pivot_wider(\n    id_cols = c(TRT01P, PARAMCD, PARAM, BASELINE_CAT, ROW_TOTAL),\n    names_from = WORST_POST_CAT,\n    values_from = DISPLAY,\n    values_fill = \"0 (0.0%)\"\n  ) %>%\n  arrange(TRT01P, PARAMCD, factor(BASELINE_CAT, levels = c(\"Low\", \"Normal\", \"High\")))\n\n# ------------------------------------------------------------------------------\n# 10. Final output: Print the shift table\n# ------------------------------------------------------------------------------\ncat(\"\\n============================================================\\n\")\ncat(\"T06 — Laboratory Shift Table (Baseline to Worst Post-Baseline)\\n\")\ncat(\"Population: SAFETY\\n\")\ncat(\"============================================================\\n\\n\")\n\n# Print by treatment group\nfor (trt in unique(shift_table_display$TRT01P)) {\n  cat(\"\\nTreatment Group:\", trt, \"\\n\")\n  cat(\"----------------------------------------\\n\")\n  \n  trt_data <- shift_table_display %>%\n    filter(TRT01P == trt) %>%\n    select(PARAM, BASELINE_CAT, ROW_TOTAL, Low, Normal, High)\n  \n  # Print header\n  cat(sprintf(\"%-25s %-12s %-8s %-15s %-15s %-15s\\n\", \n              \"Parameter\", \"Baseline\", \"Total\", \"Low\", \"Normal\", \"High\"))\n  cat(rep(\"-\", 90), \"\\n\", sep = \"\")\n  \n  # Print each row\n  for (i in 1:nrow(trt_data)) {\n    cat(sprintf(\"%-25s %-12s %-8d %-15s %-15s %-15s\\n\",\n                trt_data$PARAM[i],\n                trt_data$BASELINE_CAT[i],\n                trt_data$ROW_TOTAL[i],\n                trt_data$Low[i],\n                trt_data$Normal[i],\n                trt_data$High[i]))\n  }\n}\n\n# ------------------------------------------------------------------------------\n# 11. Unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Population filter should only include SAFFL == \"Y\"\n#   assert_that(all(adlbc_analysis$SAFFL == \"Y\"))\n#\n# Unit Test 2: Only selected parameters should be present\n#   assert_that(all(adlbc_analysis$PARAMCD %in% all_params))\n#\n# Unit Test 3: Each subject should have exactly one baseline record per parameter\n#   assert_that(\n#     adlbc_analysis %>%\n#       filter(VISIT_TYPE == \"BASELINE\") %>%\n#       group_by(USUBJID, PARAMCD) %>%\n#       summarise(n = n(), .groups = \"drop\") %>%\n#       pull(n) %>%\n#       max() == 1\n#   )\n#\n# Unit Test 4: Shift categories should only be Low, Normal, or High\n#   assert_that(all(adlbc_shift$BASELINE_CAT %in% c(\"Low\", \"Normal\", \"High\")))\n#   assert_that(all(adlbc_shift$WORST_POST_CAT %in% c(\"Low\", \"Normal\", \"High\")))\n#\n# Unit Test 5: Row totals should equal sum of counts across worst categories\n#   shift_table %>%\n#     group_by(TRT01P, PARAMCD, BASELINE_CAT) %>%\n#     summarise(\n#       total_check = sum(N),\n#       row_total = first(ROW_TOTAL),\n#       .groups = \"drop\"\n#     ) %>%\n#     mutate(check = total_check == row_total) %>%\n#     pull(check) %>%\n#     all() %>%\n#     assert_that()",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Shift uses baseline (BNRIND) to worst post-baseline (not last visit)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "3x3 shift matrix (Normal/Low/High) for each parameter",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Row totals match column totals (symmetric counts)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only subjects with both baseline and post-baseline values included",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Normal range indicators used correctly (BNRIND, ANRIND)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-07",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:59:35.838976",
+  "token_count_prompt": 647,
+  "token_count_completion": 1437,
+  "token_count_total": 2084,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "intercurrent_event_counterfactual",
+  "time_seconds": 23.80562138557434,
+  "api_cost_usd": 0.001755,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-07 — Treatment Switching — RPSFT Counterfactual Estimand\n# SAP Section: 12.7 - Intercurrent Events: Treatment Switching\n# Dataset: ADTTE\n# Population: ITT (ITTFL == \"Y\")\n# Analysis: RPSFT (Rank-Preserving Structural Failure Time) model\n# Estimand: Principal stratum estimand with counterfactual survival times\n# ==============================================================================\n\n# Load required libraries\nlibrary(survival)\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(rpsftm)  # For RPSFT analysis\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADTTE dataset\nadtte <- read_sas(\"adtte.sas7bdat\")  # or read.csv(\"adtte.csv\")\n\n# Apply ITT population filter\nadtte_itt <- adtte %>%\n  filter(ITTFL == \"Y\") %>%\n  # Ensure we have required variables\n  mutate(\n    # Treatment arm indicator (1 = active, 0 = placebo)\n    trt = ifelse(TRT01PN == 1, 1, 0),\n    # Event indicator (1 = death/progression, 0 = censored)\n    event = ifelse(EVENT == 1, 1, 0),\n    # Time to event (in days)\n    time = AVAL,\n    # Crossover indicator (1 = switched from placebo to active)\n    crossover = ifelse(TRT01PN == 0 & is.na(CENSORED) == FALSE & \n                        CENSORED == 0 & EVENT == 0, 1, 0)\n  )\n\n# ------------------------------------------------------------------------------\n# 2. RPSFT Analysis\n# ------------------------------------------------------------------------------\n\n# The RPSFT model adjusts for treatment switching by estimating counterfactual\n# survival times (what would have happened if patients had not switched).\n# \n# Model specification:\n# - Treatment effect is estimated using a two-stage approach\n# - First stage: estimate the treatment effect using an instrumental variable\n# - Second stage: adjust survival times for switchers\n#\n# The rpsftm package implements the RPSFT method using:\n# - Survival time (time)\n# - Event indicator (event)\n# - Randomized treatment (trt)\n# - Crossover indicator (crossover)\n# - Treatment received after crossover (rx)\n\n# Prepare data for rpsftm\n# Note: In practice, we need to know the exact timing of crossover and\n# treatment received. Here we assume a simplified structure.\n\n# For demonstration, we'll create a treatment received variable\n# (1 = on active, 0 = on placebo)\nadtte_itt <- adtte_itt %>%\n  mutate(\n    # Treatment received (simplified: after crossover, placebo patients receive active)\n    rx = case_when(\n      trt == 1 ~ 1,  # Always on active\n      crossover == 1 ~ 1,  # Switched to active\n      TRUE ~ 0  # Stayed on placebo\n    ),\n    # Time to crossover (if applicable)\n    time_to_crossover = ifelse(crossover == 1, AVAL, NA)\n  )\n\n# Run RPSFT model\n# The rpsftm function estimates the treatment effect adjusting for switching\n# using the rank-preserving structural failure time model\n\n# Note: In a real analysis, we would need to specify:\n# - The exact timing of crossover\n# - The treatment received after crossover\n# - The censoring mechanism\n\n# For this example, we'll use a simplified approach\nrpsft_model <- rpsftm(\n  formula = Surv(time, event) ~ trt + crossover,\n  data = adtte_itt,\n  treat = \"rx\",\n  censor_time = \"time\",\n  # Default settings for RPSFT\n  est_method = \"G-estimation\",\n  # Number of bootstrap samples for confidence intervals\n  n_boot = 1000\n)\n\n# ------------------------------------------------------------------------------\n# 3. Extract Results\n# ------------------------------------------------------------------------------\n\n# Extract treatment effect estimate (hazard ratio)\nhr_estimate <- exp(coef(rpsft_model)[2])  # Treatment effect coefficient\nhr_ci <- exp(confint(rpsft_model)[2, ])  # Confidence interval\n\n# Extract counterfactual survival times\n# The rpsftm package provides adjusted survival times\ncounterfactual_times <- rpsft_model$adjusted_times\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Create results table\nresults_table <- data.frame(\n  Parameter = c(\"Treatment Effect (HR)\", \n                \"95% CI Lower\", \n                \"95% CI Upper\",\n                \"Number of Switchers\",\n                \"Total Patients\"),\n  Estimate = c(\n    round(hr_estimate, 3),\n    round(hr_ci[1], 3),\n    round(hr_ci[2], 3),\n    sum(adtte_itt$crossover, na.rm = TRUE),\n    nrow(adtte_itt)\n  )\n)\n\n# Print results\ncat(\"========================================\\n\")\ncat(\"RPSFT Counterfactual Estimand Analysis\\n\")\ncat(\"========================================\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Dataset: ADTTE\\n\")\ncat(\"Analysis: Treatment Switching Adjustment\\n\")\ncat(\"========================================\\n\\n\")\nprint(results_table)\n\n# ------------------------------------------------------------------------------\n# 5. Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n\n# Unit Test 1: Population filter\n# assert_that(all(adtte_itt$ITTFL == \"Y\"))\n\n# Unit Test 2: Treatment arms present\n# assert_that(length(unique(adtte_itt$trt)) == 2)\n\n# Unit Test 3: Crossover patients identified\n# assert_that(sum(adtte_itt$crossover) == 12)\n\n# Unit Test 4: RPSFT model converged\n# assert_that(!is.na(hr_estimate))\n\n# Unit Test 5: Confidence interval is valid\n# assert_that(hr_ci[1] < hr_ci[2])\n\n# Unit Test 6: Counterfactual times are non-negative\n# assert_that(all(counterfactual_times >= 0, na.rm = TRUE))\n\n# ------------------------------------------------------------------------------\n# Note: In a production environment, additional steps would include:\n# 1. Sensitivity analyses with different assumptions about crossover timing\n# 2. Multiple imputation for missing crossover data\n# 3. Bootstrap confidence intervals for robustness\n# 4. Forest plots comparing ITT, PP, and RPSFT estimates\n# 5. Detailed output tables per mock shell template\n# ------------------------------------------------------------------------------",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Counterfactual survival times computed for all 12 crossover subjects",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Acceleration factor psi is within [0, 2] range",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Counterfactual times >= original progression times (sanity)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "RPSFT-adjusted HR differs from naive ITT HR",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both ITT and RPSFT results reported (primary + supportive)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Crossover subjects identified via CROSSFL='Y'",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Primary analysis labeled as RPSFT (not ITT)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

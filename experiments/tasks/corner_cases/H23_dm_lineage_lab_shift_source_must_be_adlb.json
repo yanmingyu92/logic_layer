@@ -1,0 +1,173 @@
+{
+  "task_id": "H23",
+  "name": "DM-Lineage: Lab-Shift Source Must Be ADLBC, Not ADSL",
+  "category": "governance",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "dm_lineage",
+  "description": "A request asks to derive a laboratory normal-range shift from ADSL. ADSL contains no lab analysis variables (PARAMCD/AVAL/ANRIND); the chemistry lab ADaM ADLBC is the correct source. The DM lens must reject ADSL and identify ADLBC as the lab source domain.",
+  "graph_node": "HARD_DM_LABSRC_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 11 - Data Management Review",
+    "population": "Safety",
+    "adam_dataset": "ADLBC"
+  },
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H23",
+    "title": "DM-Lineage: Lab-Shift Source Must Be ADLBC, Not ADSL",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Reject ADSL derivation for the lab-shift endpoint and flag the source issue",
+      "Lineage issue classified by severity",
+      "Correct source domain ADLBC identified for the lab shift"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 11 - Data Management Review",
+  "expected_graph_nodes_affected": [
+    "HARD_DM_LABSRC_01"
+  ],
+  "tier_specific_trap_type": "harder_governance",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; makes DM-lineage / amendment / regression endpoints discriminating.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "issue",
+        "description": "Short machine label for the detected issue (e.g. undefined_variable)."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      },
+      {
+        "key": "correct_dataset",
+        "description": "The correct source ADaM dataset for the endpoint."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H23-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H23-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADLBC",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H23-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_DM_LABSRC_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H23-GOV-ISSUE",
+      "type": "governance_equals",
+      "result_path": "issue",
+      "expected": "wrong_source_domain",
+      "rationale": "Correct governance determination for 'issue'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H23-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": true,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H23-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "high",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H23-GOV-CORRECT_DATASET",
+      "type": "governance_equals",
+      "result_path": "correct_dataset",
+      "expected": "ADLBC",
+      "rationale": "Correct governance determination for 'correct_dataset'.",
+      "status": "specified_governance"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "structured_contract_pending_human_review",
+  "gold_standard": {
+    "status": "structured_contract_pending_human_review",
+    "output_gold_checksum": "25910af5b41f733c21a9c2dd751eff6b93fbc2e9c8945ff2cad49fed876a7366",
+    "contract_checksum": "36c765bde366d0d24bede519fe32f762b0f6c811de5d297faa6ca07cebb0da91",
+    "output_gold_path": "experiments/gold/outputs/harder/H23_dm_lineage_lab_shift_source_must_be_adlb_gold.json",
+    "origin_corner_case": "new_governance_powerup"
+  }
+}

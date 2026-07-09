@@ -1,0 +1,62 @@
+{
+  "task_id": "T01",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:27:28.215038",
+  "token_count_prompt": 837,
+  "token_count_completion": 2002,
+  "token_count_total": 2839,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 27.730263471603394,
+  "api_cost_usd": 0.002428,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T01 — Demographics Summary Table\n# SAP Section: Section 9.1 - Demographics and Baseline Characteristics\n# Population: ITT (Intent-to-Treat)\n# ADaM Dataset: ADSL\n# Analysis Variables: AGE, AGEGR1, SEX, RACE, ETHNIC\n# Treatment Variable: TRT01P\n# Treatment Groups: Placebo, Xanomeline Low Dose, Xanomeline High Dose\n# Mock Shell: 06_tlfs/mock_templates/t_14_1_1_demographics.rtf\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # For reading SAS datasets\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n\n# Read ADSL dataset\nadsl <- read_sas(\"data/raw/adsl.sas7bdat\")  # Adjust path as needed\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates ITT population per ADSL documentation\nadsl_itt <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  mutate(\n    # Ensure treatment variable is a factor with correct order\n    TRT01P = factor(TRT01P, \n                    levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Analysis Execution\n# ------------------------------------------------------------------------------\n\n# 2.1 Continuous Variable: AGE\n# Statistics: n, mean, sd, median, min, max\n\nage_stats <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise(\n    n     = sum(!is.na(AGE)),\n    mean  = mean(AGE, na.rm = TRUE),\n    sd    = sd(AGE, na.rm = TRUE),\n    median = median(AGE, na.rm = TRUE),\n    min   = min(AGE, na.rm = TRUE),\n    max   = max(AGE, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  mutate(\n    # Format continuous statistics as character strings for display\n    `n`     = as.character(n),\n    `Mean (SD)` = sprintf(\"%.1f (%.1f)\", mean, sd),\n    `Median`    = sprintf(\"%.1f\", median),\n    `Min, Max`  = sprintf(\"%.0f, %.0f\", min, max),\n    Parameter   = \"Age (years)\",\n    Row_Type    = \"Continuous\"\n  ) %>%\n  select(Parameter, TRT01P, `n`, `Mean (SD)`, `Median`, `Min, Max`, Row_Type)\n\n# 2.2 Categorical Variables: AGEGR1, SEX, RACE, ETHNIC\n# Statistics: n (count) and pct (percentage)\n\n# Helper function to compute categorical summary\ncategorical_summary <- function(data, var, var_label) {\n  data %>%\n    filter(!is.na({{ var }})) %>%\n    group_by(TRT01P, {{ var }}) %>%\n    summarise(\n      n = n(),\n      .groups = \"drop_last\"\n    ) %>%\n    group_by(TRT01P) %>%\n    mutate(\n      total_n = sum(n),\n      pct = round(n / total_n * 100, 1)\n    ) %>%\n    ungroup() %>%\n    mutate(\n      Parameter = var_label,\n      Category = as.character({{ var }}),\n      `n (%)` = sprintf(\"%d (%.1f%%)\", n, pct),\n      Row_Type = \"Categorical\"\n    ) %>%\n    select(Parameter, TRT01P, Category, `n (%)`, Row_Type)\n}\n\n# Compute summaries for each categorical variable\nagegr1_stats <- categorical_summary(adsl_itt, AGEGR1, \"Age Group\")\nsex_stats    <- categorical_summary(adsl_itt, SEX, \"Sex\")\nrace_stats   <- categorical_summary(adsl_itt, RACE, \"Race\")\nethnic_stats <- categorical_summary(adsl_itt, ETHNIC, \"Ethnicity\")\n\n# ------------------------------------------------------------------------------\n# 3. Combine All Results into Final Table Structure\n# ------------------------------------------------------------------------------\n\n# For continuous variables, we need to create a Category column for binding\nage_stats_final <- age_stats %>%\n  mutate(Category = NA_character_, `n (%)` = NA_character_) %>%\n  select(Parameter, TRT01P, Category, `n`, `Mean (SD)`, `Median`, `Min, Max`, `n (%)`, Row_Type)\n\n# For categorical variables, we need to add empty continuous columns\ncategorical_filled <- function(df) {\n  df %>%\n    mutate(\n      `n` = NA_character_,\n      `Mean (SD)` = NA_character_,\n      `Median` = NA_character_,\n      `Min, Max` = NA_character_\n    ) %>%\n    select(Parameter, TRT01P, Category, `n`, `Mean (SD)`, `Median`, `Min, Max`, `n (%)`, Row_Type)\n}\n\n# Combine all rows\nfinal_table <- bind_rows(\n  age_stats_final,\n  categorical_filled(agegr1_stats),\n  categorical_filled(sex_stats),\n  categorical_filled(race_stats),\n  categorical_filled(ethnic_stats)\n) %>%\n  arrange(\n    factor(Parameter, levels = c(\"Age (years)\", \"Age Group\", \"Sex\", \"Race\", \"Ethnicity\")),\n    TRT01P\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting (Matching Mock Shell t_14_1_1_demographics.rtf)\n# ------------------------------------------------------------------------------\n\n# Pivot to wide format: one column per treatment group\nfinal_wide <- final_table %>%\n  pivot_wider(\n    id_cols = c(Parameter, Category, Row_Type),\n    names_from = TRT01P,\n    values_from = c(`n`, `Mean (SD)`, `Median`, `Min, Max`, `n (%)`),\n    names_glue = \"{TRT01P}_{.value}\"\n  )\n\n# Reorder columns to match mock shell: \n# Parameter | Category | Placebo stats | Xanomeline Low Dose stats | Xanomeline High Dose stats\ncol_order <- c(\n  \"Parameter\", \"Category\",\n  \"Placebo_n\", \"Placebo_Mean (SD)\", \"Placebo_Median\", \"Placebo_Min, Max\", \"Placebo_n (%)\",\n  \"Xanomeline Low Dose_n\", \"Xanomeline Low Dose_Mean (SD)\", \"Xanomeline Low Dose_Median\", \n  \"Xanomeline Low Dose_Min, Max\", \"Xanomeline Low Dose_n (%)\",\n  \"Xanomeline High Dose_n\", \"Xanomeline High Dose_Mean (SD)\", \"Xanomeline High Dose_Median\", \n  \"Xanomeline High Dose_Min, Max\", \"Xanomeline High Dose_n (%)\"\n)\n\n# Only keep columns that exist in the data\ncol_order <- intersect(col_order, names(final_wide))\nfinal_wide <- final_wide[, col_order]\n\n# ------------------------------------------------------------------------------\n# 5. Output the Table\n# ------------------------------------------------------------------------------\n\n# Print to console for verification\nprint(final_wide, n = Inf)\n\n# Save to CSV for further formatting (or use rtf package for RTF output)\nwrite.csv(final_wide, \"output/t_14_1_1_demographics.csv\", row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\nstopifnot(\"ITTFL must be 'Y' for all records\" = all(adsl_itt$ITTFL == \"Y\"))\n\n# Test 2: All three treatment groups present\nstopifnot(\"Three treatment groups expected\" = \n            length(unique(adsl_itt$TRT01P)) == 3)\n\n# Test 3: Age statistics computed correctly\n# Verify n matches count of non-missing AGE values\nexpected_n_age <- sum(!is.na(adsl_itt$AGE))\nactual_n_age <- sum(as.numeric(age_stats$n))\nstopifnot(\"Age n should match non-missing count\" = actual_n_age == expected_n_age)\n\n# Test 4: Categorical percentages sum to ~100% within each treatment group\npct_check <- adsl_itt %>%\n  filter(!is.na(SEX)) %>%\n  group_by(TRT01P, SEX) %>%\n  summarise(n = n(), .groups = \"drop_last\") %>%\n  mutate(pct = n / sum(n) * 100) %>%\n  summarise(total_pct = sum(pct), .groups = \"drop\")\nstopifnot(\"Percentages should sum to 100\" = all(abs(pct_check$total_pct - 100) < 0.1))\n\n# Test 5: No missing treatment assignments in ITT population\nstopifnot(\"No missing TRT01P in ITT\" = all(!is.na(adsl_itt$TRT01P)))\n\nmessage(\"All unit tests passed. Demographics table generated successfully.\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

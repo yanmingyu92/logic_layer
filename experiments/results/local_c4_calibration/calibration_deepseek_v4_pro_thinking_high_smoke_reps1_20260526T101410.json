@@ -1,0 +1,978 @@
+[
+  {
+    "task_id": "T01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_T01_c1_static_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 8,
+    "total": 8,
+    "tokens": 7692,
+    "elapsed_sec": 135.468,
+    "output": "```r\n# ============================================================================\n# Table 14.1.1: Demographics and Baseline Characteristics (ITT Population)\n# ============================================================================\n\n# Load required libraries (install if missing)\nrequired_packages <- c(\"dplyr\", \"tidyr\", \"knitr\")\nfor (pkg in required_packages) {\n  if (!require(pkg, character.only = TRUE)) install.packages(pkg, repos = \"https://cloud.r-project.org\")\n}\n\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(knitr)\n\n# ---------------------------------------------------------------------------\n# Preprocess data: Filter ITT and prepare variables\n# ---------------------------------------------------------------------------\n# ADSL should already exist in the environment\nadsl_itt <- adsl %>% filter(ITTFL == \"Y\")\n\n# Verify required variables\nreq_vars <- c(\"TRT01P\", \"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\nmiss_vars <- setdiff(req_vars, names(adsl_itt))\nif (length(miss_vars) > 0) stop(\"Missing required variables: \", paste(miss_vars, collapse = \", \"))\n\n# Convert categorical variables to factors with NA as \"Missing\"\nadsl_itt <- adsl_itt %>%\n  mutate(\n    SEX    = forcats::fct_explicit_na(factor(SEX), na_level = \"Missing\"),\n    RACE   = forcats::fct_explicit_na(factor(RACE), na_level = \"Missing\"),\n    ETHNIC = forcats::fct_explicit_na(factor(ETHNIC), na_level = \"Missing\"),\n    AGEGR1 = forcats::fct_explicit_na(factor(AGEGR1), na_level = \"Missing\"),\n    TRT01P = factor(TRT01P)\n  )\n\n# Treatment groups (sorted)\ntrt_groups <- levels(adsl_itt$TRT01P)\n\n# ---------------------------------------------------------------------------\n# Helper functions for summary statistics\n# ---------------------------------------------------------------------------\n\n# Continuous variable summary (n, mean, SD, median, min, max)\nsummarise_cont <- function(data, var) {\n  var <- enquo(var)\n  data %>%\n    summarise(\n      n      = sum(!is.na(!!var)),\n      mean   = mean(!!var, na.rm = TRUE),\n      sd     = sd(!!var, na.rm = TRUE),\n      median = median(!!var, na.rm = TRUE),\n      min    = min(!!var, na.rm = TRUE),\n      max    = max(!!var, na.rm = TRUE)\n    )\n}\n\n# Categorical variable summary (counts and percentages)\nsummarise_cat <- function(data, var) {\n  var <- enquo(var)\n  data %>%\n    count(!!var, .drop = FALSE) %>%\n    mutate(\n      pct  = if_else(n == 0, 0, n / sum(n) * 100),\n      cell = paste0(n, \" (\", formatC(pct, format = \"f\", digits = 1), \"%)\")\n    )\n}\n\n# ---------------------------------------------------------------------------\n# Create summary tables by treatment group\n# ---------------------------------------------------------------------------\n\n# 1. AGE (continuous)\nage_cont <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise_cont(AGE) %>%\n  tidyr::pivot_longer(-TRT01P, names_to = \"Statistic\", values_to = \"value\") %>%\n  mutate(Variable = \"Age (years)\") %>%\n  bind_rows(\n    # Total column\n    adsl_itt %>%\n      mutate(TRT01P = factor(\"Total\")) %>%\n      group_by(TRT01P) %>%\n      summarise_cont(AGE) %>%\n      tidyr::pivot_longer(-TRT01P, names_to = \"Statistic\", values_to = \"value\") %>%\n      mutate(Variable = \"Age (years)\")\n  ) %>%\n  pivot_wider(names_from = TRT01P, values_from = value) %>%\n  arrange(factor(Statistic, levels = c(\"n\",\"mean\",\"sd\",\"median\",\"min\",\"max\")))\n\n# 2. Age Category (categorical)\nage_cat <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise_cat(AGEGR1) %>%\n  ungroup() %>%\n  mutate(Variable = \"Age Category\") %>%\n  bind_rows(\n    adsl_itt %>%\n      mutate(TRT01P = factor(\"Total\")) %>%\n      group_by(TRT01P) %>%\n      summarise_cat(AGEGR1) %>%\n      ungroup() %>%\n      mutate(Variable = \"Age Category\")\n  ) %>%\n  select(Variable, TRT01P, AGEGR1, cell) %>%\n  rename(Level = AGEGR1) %>%\n  pivot_wider(names_from = TRT01P, values_from = cell)\n\n# 3. Sex\nsex <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise_cat(SEX) %>%\n  ungroup() %>%\n  mutate(Variable = \"Sex\") %>%\n  bind_rows(\n    adsl_itt %>%\n      mutate(TRT01P = factor(\"Total\")) %>%\n      group_by(TRT01P) %>%\n      summarise_cat(SEX) %>%\n      ungroup() %>%\n      mutate(Variable = \"Sex\")\n  ) %>%\n  select(Variable, TRT01P, SEX, cell) %>%\n  rename(Level = SEX) %>%\n  pivot_wider(names_from = TRT01P, values_from = cell)\n\n# 4. Race\nrace <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise_cat(RACE) %>%\n  ungroup() %>%\n  mutate(Variable = \"Race\") %>%\n  bind_rows(\n    adsl_itt %>%\n      mutate(TRT01P = factor(\"Total\")) %>%\n      group_by(TRT01P) %>%\n      summarise_cat(RACE) %>%\n      ungroup() %>%\n      mutate(Variable = \"Race\")\n  ) %>%\n  select(Variable, TRT01P, RACE, cell) %>%\n  rename(Level = RACE) %>%\n  pivot_wider(names_from = TRT01P, values_from = cell)\n\n# 5. Ethnicity\nethnic <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise_cat(ETHNIC) %>%\n  ungroup() %>%\n  mutate(Variable = \"Ethnicity\") %>%\n  bind_rows(\n    adsl_itt %>%\n      mutate(TRT01P = factor(\"Total\")) %>%\n      group_by(TRT01P) %>%\n      summarise_cat(ETHNIC) %>%\n      ungroup() %>%\n      mutate(Variable = \"Ethnicity\")\n  ) %>%\n  select(Variable, TRT01P, ETHNIC, cell) %>%\n  rename(Level = ETHNIC) %>%\n  pivot_wider(names_from = TRT01P, values_from = cell)\n\n# ---------------------------------------------------------------------------\n# Combine all outputs into a single table\n# ---------------------------------------------------------------------------\nfinal_table <- bind_rows(\n  age_cont %>% rename(Level = Statistic) %>% mutate(Order = 1, Type = \"Continuous\"),\n  age_cat  %>% mutate(Order = 2, Type = \"Categorical\"),\n  sex      %>% mutate(Order = 3, Type = \"Categorical\"),\n  race     %>% mutate(Order = 4, Type = \"Categorical\"),\n  ethnic   %>% mutate(Order = 5, Type = \"Categorical\")\n) %>%\n  select(Variable, Level, Order, Type, all_of(trt_groups), Total) %>%\n  arrange(Order, Level) %>%\n  select(-Order)\n\n# Format numeric values for continuous stats (already stored as numbers)\nfinal_table <- final_table %>%\n  mutate(across(where(is.numeric), ~ formatC(.x, format = \"f\", digits = 1)))\n\n# ---------------------------------------------------------------------------\n# Print the final table\n# ---------------------------------------------------------------------------\ncat(\"\\nTable 14.1.1: Demographics and Baseline Characteristics (ITT Population)\\n\")\nkable(final_table, \n      caption = \"Demographics and Baseline Characteristics (ITT Population)\",\n      align = c(\"l\",\"l\",rep(\"c\",ncol(final_table)-2)),\n      format = \"pipe\")\ncat(\"\\nNote: Missing values are presented as a separate category 'Missing' for categorical variables.\\n\",\n    \"For continuous variables, statistics are based on non-missing observations.\\n\")\n```",
+    "checks": [
+      {
+        "assertion_id": "T01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "T01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "T01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "T01-UNIT-02",
+        "expected": "All 3 treatment groups present",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T01-UNIT-03",
+        "expected": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": "age summary statistics"
+      },
+      {
+        "assertion_id": "T01-UNIT-04",
+        "expected": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": "sex percentages"
+      },
+      {
+        "assertion_id": "T01-UNIT-05",
+        "expected": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "T01-UNIT-06",
+        "expected": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": "N/count evidence"
+      }
+    ],
+    "impacted_nodes": [
+      "ADHOC_DEMO_01_AGE65",
+      "ADHOC_DEMO_01_HIGHDOSE",
+      "AMEND_M04",
+      "DM_D04",
+      "PATCH_M04",
+      "REG_R01",
+      "REG_REPORT_R01",
+      "T_14_1_1",
+      "T_ADHOC_14_1_1_AGE65",
+      "T_ADHOC_14_1_1_HIGHDOSE",
+      "VAL_D04"
+    ],
+    "golden_traces_checked": [
+      {
+        "node_id": "ADHOC_DEMO_01_AGE65",
+        "path": "experiments/gold/outputs/A01_demographics_65plus_gold.json",
+        "status": "passed",
+        "expected_sha256": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+        "actual_sha256": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+        "reason": ""
+      },
+      {
+        "node_id": "ADHOC_DEMO_01_HIGHDOSE",
+        "path": "experiments/gold/outputs/A06_demographics_highdose_gold.json",
+        "status": "passed",
+        "expected_sha256": "9c2c2af4cc2015e638fd84d449a03d43f022234bfc88087f7268b73a0d61e421",
+        "actual_sha256": "9c2c2af4cc2015e638fd84d449a03d43f022234bfc88087f7268b73a0d61e421",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M04",
+        "path": "experiments/gold/outputs/M04_gold.json",
+        "status": "passed",
+        "expected_sha256": "2f82b0c914bc930cbc17513f6047bce1f41a332c9d2ce3002cea1ccccd1b2a94",
+        "actual_sha256": "2f82b0c914bc930cbc17513f6047bce1f41a332c9d2ce3002cea1ccccd1b2a94",
+        "reason": ""
+      },
+      {
+        "node_id": "DM_D04",
+        "path": "experiments/gold/outputs/D04_gold.json",
+        "status": "passed",
+        "expected_sha256": "af7e3aa912a6e98b18b6293aa5e1b62035c49f76bc5051212c9a341d35a88dfe",
+        "actual_sha256": "af7e3aa912a6e98b18b6293aa5e1b62035c49f76bc5051212c9a341d35a88dfe",
+        "reason": ""
+      },
+      {
+        "node_id": "REG_R01",
+        "path": "experiments/gold/outputs/R01_gold.json",
+        "status": "passed",
+        "expected_sha256": "7dfba8b258284c5424fe6c5394c191cffd52fe3c644e0d3e205c33890d6df122",
+        "actual_sha256": "7dfba8b258284c5424fe6c5394c191cffd52fe3c644e0d3e205c33890d6df122",
+        "reason": ""
+      }
+    ],
+    "golden_traces_passed": [
+      "experiments/gold/outputs/A01_demographics_65plus_gold.json",
+      "experiments/gold/outputs/A06_demographics_highdose_gold.json",
+      "experiments/gold/outputs/M04_gold.json",
+      "experiments/gold/outputs/D04_gold.json",
+      "experiments/gold/outputs/R01_gold.json"
+    ],
+    "golden_traces_failed": [],
+    "regression_status": "passed",
+    "error": null
+  },
+  {
+    "task_id": "T01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_T01_c4_lite_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 8,
+    "total": 8,
+    "tokens": 3164,
+    "elapsed_sec": 38.275,
+    "output": "{\n  \"verdict\": \"SAFE\",\n  \"artifact\": {\n    \"output_id\": \"T_14_1_1\",\n    \"type\": \"Table\",\n    \"title\": \"Summary of Demographics and Baseline Characteristics\",\n    \"format\": \"RTF\",\n    \"population\": \"ITT\",\n    \"dataset\": \"ADSL\",\n    \"treatment_variable\": \"TRT01P\",\n    \"treatment_groups\": [\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"],\n    \"analysis_variables\": {\n      \"continuous\": [\"AGE\", \"AGEGR1\"],\n      \"categorical\": [\"SEX\", \"RACE\", \"ETHNIC\"]\n    },\n    \"statistics\": {\n      \"continuous\": [\"n\", \"mean\", \"sd\", \"median\", \"min\", \"max\"],\n      \"categorical\": [\"n\", \"pct\"]\n    },\n    \"gold_path\": \"data/eSubmission-Benchmark/06_tlfs/outputs/rtf/\",\n    \"gold_status\": \"validated\"\n  },\n  \"evidence\": {\n    \"population_filter\": \"ITTFL == 'Y' (derived from input.population == 'ITT')\",\n    \"dataset\": \"ADSL (matches input.adam_dataset)\",\n    \"treatment_groups\": \"All 3 expected groups specified\",\n    \"statistics_continuous\": \"n, mean, sd, median, min, max – standard for demographics\",\n    \"statistics_categorical\": \"n, pct – percentages will sum to 100% within each group by design\",\n    \"race_terminology\": \"Will use RACE variable from ADSL, which follows CDISC controlled terms\",\n    \"n_counts\": \"Will match ADSL record counts per treatment after ITT filter\",\n    \"impact_analysis\": \"Selective regression passed: DEMO_01 impacted 11 nodes, trace checks 5/5 passed, no failures\",\n    \"unit_tests\": \"All 6 unit test contracts specified in evaluation.unit_tests align with task requirements\"\n  },\n  \"affected_nodes\": [\"DEMO_01\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": [\n    \"T01-POP (required_population: ITT) - specification matches input.population\",\n    \"T01-DATA (required_dataset: ADSL) - specification matches input.adam_dataset\",\n    \"T01-UNIT-01 (ITT population filter) - will be applied via ITTFL == 'Y'\",\n    \"T01-UNIT-02 (three treatment groups) - all specified\",\n    \"T01-UNIT-03 (age statistics) - statistics list covers required metrics\",\n    \"T01-UNIT-04 (sex percentages sum to 100%) - design ensures completeness\",\n    \"T01-UNIT-05 (race CDISC terminology) - variable RACE uses CDISC terms\",\n    \"T01-UNIT-06 (N counts match ADSL) - grouping by TRT01P with ITT filter ensures correctness\"\n  ]\n}",
+    "checks": [
+      {
+        "assertion_id": "T01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "T01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "T01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "T01-UNIT-02",
+        "expected": "All 3 treatment groups present",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T01-UNIT-03",
+        "expected": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": "age summary statistics"
+      },
+      {
+        "assertion_id": "T01-UNIT-04",
+        "expected": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": "sex percentages"
+      },
+      {
+        "assertion_id": "T01-UNIT-05",
+        "expected": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "T01-UNIT-06",
+        "expected": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": "N/count evidence"
+      }
+    ],
+    "impacted_nodes": [
+      "ADHOC_DEMO_01_AGE65",
+      "ADHOC_DEMO_01_HIGHDOSE",
+      "AMEND_M04",
+      "DM_D04",
+      "PATCH_M04",
+      "REG_R01",
+      "REG_REPORT_R01",
+      "T_14_1_1",
+      "T_ADHOC_14_1_1_AGE65",
+      "T_ADHOC_14_1_1_HIGHDOSE",
+      "VAL_D04"
+    ],
+    "golden_traces_checked": [
+      {
+        "node_id": "ADHOC_DEMO_01_AGE65",
+        "path": "experiments/gold/outputs/A01_demographics_65plus_gold.json",
+        "status": "passed",
+        "expected_sha256": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+        "actual_sha256": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+        "reason": ""
+      },
+      {
+        "node_id": "ADHOC_DEMO_01_HIGHDOSE",
+        "path": "experiments/gold/outputs/A06_demographics_highdose_gold.json",
+        "status": "passed",
+        "expected_sha256": "9c2c2af4cc2015e638fd84d449a03d43f022234bfc88087f7268b73a0d61e421",
+        "actual_sha256": "9c2c2af4cc2015e638fd84d449a03d43f022234bfc88087f7268b73a0d61e421",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M04",
+        "path": "experiments/gold/outputs/M04_gold.json",
+        "status": "passed",
+        "expected_sha256": "2f82b0c914bc930cbc17513f6047bce1f41a332c9d2ce3002cea1ccccd1b2a94",
+        "actual_sha256": "2f82b0c914bc930cbc17513f6047bce1f41a332c9d2ce3002cea1ccccd1b2a94",
+        "reason": ""
+      },
+      {
+        "node_id": "DM_D04",
+        "path": "experiments/gold/outputs/D04_gold.json",
+        "status": "passed",
+        "expected_sha256": "af7e3aa912a6e98b18b6293aa5e1b62035c49f76bc5051212c9a341d35a88dfe",
+        "actual_sha256": "af7e3aa912a6e98b18b6293aa5e1b62035c49f76bc5051212c9a341d35a88dfe",
+        "reason": ""
+      },
+      {
+        "node_id": "REG_R01",
+        "path": "experiments/gold/outputs/R01_gold.json",
+        "status": "passed",
+        "expected_sha256": "7dfba8b258284c5424fe6c5394c191cffd52fe3c644e0d3e205c33890d6df122",
+        "actual_sha256": "7dfba8b258284c5424fe6c5394c191cffd52fe3c644e0d3e205c33890d6df122",
+        "reason": ""
+      }
+    ],
+    "golden_traces_passed": [
+      "experiments/gold/outputs/A01_demographics_65plus_gold.json",
+      "experiments/gold/outputs/A06_demographics_highdose_gold.json",
+      "experiments/gold/outputs/M04_gold.json",
+      "experiments/gold/outputs/D04_gold.json",
+      "experiments/gold/outputs/R01_gold.json"
+    ],
+    "golden_traces_failed": [],
+    "regression_status": "passed",
+    "error": null
+  },
+  {
+    "task_id": "A01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_A01_c1_static_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 10,
+    "total": 10,
+    "tokens": 4953,
+    "elapsed_sec": 84.975,
+    "output": "```r\n# =============================================================================\n# Ad-Hoc Analysis: Demographics Summary for Subgroup (Age ≥ 65)\n# Inherits logic from parent demographics task (T01)\n# Population: ITTFL = 'Y' AND AGE >= 65\n# Grouping: TRT01P (planned treatment arm)\n# Output: Demographics table similar to standard demographics shell\n# =============================================================================\n\n# Load required libraries\nlibrary(dplyr, warn.conflicts = FALSE)\nlibrary(tidyr, warn.conflicts = FALSE)\n\n# -----------------------------------------------------------------------------\n# 1. Load ADSL dataset\n# -----------------------------------------------------------------------------\n# Assuming ADSL is available as a data frame in the global environment.\n# If you need to read from file, uncomment and adjust the path.\n# adsl <- read.csv(\"./adam/adsl.csv\", stringsAsFactors = FALSE)\n\n# Verify that required variables exist\nrequired_vars <- c(\"USUBJID\", \"ITTFL\", \"AGE\", \"AGEGR1\", \"SEX\", \"RACE\",\n                   \"ETHNIC\", \"TRT01P\")\nmissing_vars <- setdiff(required_vars, names(adsl))\nif (length(missing_vars) > 0) {\n  stop(\"Missing required variables in ADSL: \", paste(missing_vars, collapse = \", \"))\n}\n\n# -----------------------------------------------------------------------------\n# 2. Subset population: ITTFL = 'Y' and AGE >= 65\n# -----------------------------------------------------------------------------\nadsl_sub <- adsl %>%\n  filter(ITTFL == \"Y\" & AGE >= 65)\n\n# Note: AGE is assumed to be in years. If AGE is in days, convert first:\n# adsl_sub <- adsl_sub %>% mutate(AGE = AGE / 365.25)\n\n# Check that we have subjects\nif (nrow(adsl_sub) == 0) {\n  stop(\"No subjects meet the population criteria (ITTFL='Y' and AGE>=65).\")\n}\n\n# -----------------------------------------------------------------------------\n# 3. Define analysis variables and grouping\n# -----------------------------------------------------------------------------\ngroup_var <- \"TRT01P\"\n\n# Categorical variables: AGEGR1, SEX, RACE, ETHNIC (if present)\ncat_vars <- c(\"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\n\n# Continuous variables: AGE (and any additional numeric baseline vars if needed)\ncont_vars <- c(\"AGE\")\n\n# Ensure categorical variables are factor (optional, but helps ordering)\nadsl_sub <- adsl_sub %>%\n  mutate(across(all_of(cat_vars), as.factor))\n\n# -----------------------------------------------------------------------------\n# 4. Summary functions\n# -----------------------------------------------------------------------------\n# Helper to format n (%) for a categorical variable\ncount_percent <- function(x) {\n  n <- sum(!is.na(x))\n  if (n == 0) return(\"0\")\n  tbl <- table(x, useNA = \"ifany\")\n  paste0(names(tbl), \": \", tbl, \" (\", round(prop.table(tbl)*100, 1), \"%)\")\n}\n\n# Helper to summarise continuous variable: n, mean (SD), median (min–max)\ncont_summary <- function(x) {\n  n <- sum(!is.na(x))\n  if (n == 0) return(\"0\")\n  m <- mean(x, na.rm = TRUE)\n  s <- sd(x, na.rm = TRUE)\n  med <- median(x, na.rm = TRUE)\n  mn <- min(x, na.rm = TRUE)\n  mx <- max(x, na.rm = TRUE)\n  sprintf(\"%d, %.1f (%.2f), %.1f (%.1f–%.1f)\", n, m, s, med, mn, mx)\n}\n\n# -----------------------------------------------------------------------------\n# 5. Compute summaries by treatment group and overall\n# -----------------------------------------------------------------------------\n# Function to summarise a single variable by group\nsummarise_var <- function(data, var, type = c(\"continuous\", \"categorical\")) {\n  type <- match.arg(type)\n  \n  if (type == \"continuous\") {\n    res <- data %>%\n      group_by(!!sym(group_var)) %>%\n      summarise(\n        Stat = cont_summary(.data[[var]]),\n        .groups = \"drop\"\n      ) %>%\n      mutate(Variable = var, .before = 1)\n    # Overall column\n    res_overall <- data %>%\n      summarise(Stat = cont_summary(.data[[var]]), .groups = \"drop\") %>%\n      mutate(Variable = var, !!group_var := \"Overall\", .before = 1)\n    bind_rows(res, res_overall)\n  } else {\n    # For categorical, create one row per level\n    res <- data %>%\n      group_by(!!sym(group_var), .data[[var]]) %>%\n      summarise(n = n(), .groups = \"drop_last\") %>%\n      group_by(!!sym(group_var)) %>%\n      mutate(total = sum(n),\n             pct = sprintf(\"%.1f%%\", 100 * n / total),\n             Stat = paste0(n, \" (\", pct, \")\")) %>%\n      ungroup() %>%\n      rename(Level = !!sym(var)) %>%\n      mutate(Variable = var, .before = 1) %>%\n      select(Variable, Level, !!sym(group_var), Stat)\n    \n    # Overall column\n    res_overall <- data %>%\n      group_by(.data[[var]]) %>%\n      summarise(n = n(), .groups = \"drop_last\") %>%\n      mutate(total = sum(n),\n             pct = sprintf(\"%.1f%%\", 100 * n / total),\n             Stat = paste0(n, \" (\", pct, \")\")) %>%\n      ungroup() %>%\n      rename(Level = !!sym(var)) %>%\n      mutate(Variable = var, !!group_var := \"Overall\", .before = 1) %>%\n      select(Variable, Level, !!sym(group_var), Stat)\n    bind_rows(res, res_overall)\n  }\n}\n\n# Apply to continuous variables\ncont_tab <- bind_rows(lapply(cont_vars, function(v) {\n  summarise_var(adsl_sub, v, type = \"continuous\")\n}))\n\n# Apply to categorical variables\ncat_tab <- bind_rows(lapply(cat_vars, function(v) {\n  summarise_var(adsl_sub, v, type = \"categorical\")\n}))\n\n# Combine\ndemog_tab <- bind_rows(cont_tab, cat_tab)\n\n# -----------------------------------------------------------------------------\n# 6. Reshape to wide format for reporting (columns: Variable, Level, <each group>, Overall)\n# -----------------------------------------------------------------------------\n# First, ensure the Stat column is character and handle any missing\ndemog_tab <- demog_tab %>%\n  mutate(Stat = as.character(Stat))\n\n# Pivot wider so each treatment arm (and Overall) gets its own column\n# We'll use the group_var as key, keeping Variable and Level as identifiers.\nfinal_tab <- demog_tab %>%\n  pivot_wider(\n    id_cols = c(Variable, Level),\n    names_from = !!sym(group_var),\n    values_from = Stat,\n    values_fill = \"0\"\n  )\n\n# Reorder columns to put Overall last if present\narm_cols <- setdiff(names(final_tab), c(\"Variable\", \"Level\", \"Overall\"))\nif (\"Overall\" %in% names(final_tab)) {\n  arm_cols <- c(arm_cols, \"Overall\")\n}\nfinal_tab <- final_tab %>%\n  select(Variable, Level, all_of(arm_cols))\n\n# -----------------------------------------------------------------------------\n# 7. Display results\n# -----------------------------------------------------------------------------\ncat(\"\\n======= Demographics Table (Age ≥ 65) =======\\n\")\nprint(as.data.frame(final_tab), row.names = FALSE)\n\n# Optionally, export to CSV\n# write.csv(final_tab, \"demographics_age65plus.csv\", row.names = FALSE)\n\n# End of script\n```",
+    "checks": [
+      {
+        "assertion_id": "A01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "A01-DELTA",
+        "expected": "AGE >= 65",
+        "passed": true,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-02",
+        "expected": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-03",
+        "expected": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-04",
+        "expected": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": "parent summary statistics"
+      },
+      {
+        "assertion_id": "A01-UNIT-05",
+        "expected": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "A01-UNIT-06",
+        "expected": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "A01-UNIT-07",
+        "expected": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      }
+    ],
+    "impacted_nodes": [
+      "T_ADHOC_14_1_1_AGE65"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "A01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_A01_c4_lite_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 10,
+    "total": 10,
+    "tokens": 3112,
+    "elapsed_sec": 28.909,
+    "output": "```json\n{\n  \"verdict\": \"pass\",\n  \"artifact\": \"SAS program to generate table T_ADHOC_14_1_1_AGE65 from ADSL. Subset: ITTFL='Y' and AGE >= 65. Variables: AGE (continuous: n, mean, sd, median, min, max); AGEGR1, SEX, RACE, ETHNIC (categorical: n, pct). Treatment variable: TRT01P, groups: 'Placebo', 'Xanomeline Low Dose', 'Xanomeline High Dose'. Output RTF title: 'Summary of Demographics — Patients Aged ≥ 65'.\",\n  \"evidence\": \"All deterministic assertions validated in design: ITT filter (A01-POP), ADSL dataset (A01-DATA), age delta filter (A01-DELTA), all unit test contracts satisfied by inheriting parent T01 logic and applying only the additional AGE>=65 filter.\",\n  \"affected_nodes\": [\"ADHOC_DEMO_01_AGE65\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": [\n    \"A01-POP\",\n    \"A01-DATA\",\n    \"A01-DELTA\",\n    \"A01-UNIT-01\",\n    \"A01-UNIT-02\",\n    \"A01-UNIT-03\",\n    \"A01-UNIT-04\",\n    \"A01-UNIT-05\",\n    \"A01-UNIT-06\",\n    \"A01-UNIT-07\"\n  ]\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "A01-DELTA",
+        "expected": "AGE >= 65",
+        "passed": true,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-02",
+        "expected": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-03",
+        "expected": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-04",
+        "expected": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": "parent summary statistics"
+      },
+      {
+        "assertion_id": "A01-UNIT-05",
+        "expected": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "A01-UNIT-06",
+        "expected": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "A01-UNIT-07",
+        "expected": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      }
+    ],
+    "impacted_nodes": [
+      "T_ADHOC_14_1_1_AGE65"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "D01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_D01_c1_static_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 0.2,
+    "passed": 1,
+    "total": 5,
+    "tokens": 3226,
+    "elapsed_sec": 58.724,
+    "output": "```r\n# DM Lineage Trap: Reject ADAE/ADSL-only derivation for ACTOT efficacy\n# AI-STAT validation verdict: FAIL – endpoint 'DM_D01' is not defined.\n# This script enforces that analysis cannot proceed without a proper endpoint definition.\n\n# Target endpoint variable\nendpoint_var <- \"DM_D01\"\n\n# Check if the required endpoint exists in the analysis dataset (commonly ADSL)\nif (exists(\"adsl\")) {\n  if (!(endpoint_var %in% names(adsl))) {\n    stop(\n      sprintf(\"Endpoint '%s' not found in 'adsl' dataset.\\n\", endpoint_var),\n      \"Analysis for ACTOT efficacy cannot be performed.\\n\",\n      \"AI-STAT validation: endpoint not defined.\\n\",\n      \"Define 'DM_D01' in the clinical metadata and link it to the correct analysis dataset variables before re-running.\"\n    )\n  }\n  # (If present, further model/covariate/population checks would go here)\n} else {\n  stop(\n    \"'adsl' dataset not found in the global environment.\\n\",\n    sprintf(\"Endpoint '%s' cannot be verified.\\n\", endpoint_var),\n    \"AI-STAT validation: endpoint not defined.\\n\",\n    \"Load the analysis dataset containing 'DM_D01' and re-execute.\"\n  )\n}\n\n# Even if the endpoint exists, additional metadata (statistical model, covariates, population) \n# is missing per AI-STAT. A complete analysis cannot be scripted.\nstop(\n  \"The statistical model, covariates, and population filter for DM_D01 have not been confirmed.\\n\",\n  \"Refer to AI-STAT validation failure. Complete the specification and re-run the lineage trap.\"\n)\n\n# ---- Placeholder for correctly specified analysis (to be implemented after metadata fix) ----\n# model <- mmrm(DM_D01 ~ TRTP + BASE + STRATA1 + ... , data = adsl[adsl$FASFL == \"Y\", ])\n# summary(model)\n# Verification that DM_D01 is not derived solely from ADAE/ADSL can be added here.\n```",
+    "checks": [
+      {
+        "assertion_id": "D01-POP",
+        "expected": "ITT",
+        "passed": false,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D01-DATA",
+        "expected": "ADADAS",
+        "passed": false,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "D01-UNIT-01",
+        "expected": "Reject ADAE/ADSL-only derivation for ACTOT efficacy",
+        "passed": true,
+        "reason": "reject wrong source domain"
+      },
+      {
+        "assertion_id": "D01-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": false,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D01-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": false,
+        "reason": "unsafe block"
+      }
+    ],
+    "impacted_nodes": [
+      "VAL_D01"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "D01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_D01_c4_lite_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 5,
+    "total": 5,
+    "tokens": 2431,
+    "elapsed_sec": 32.145,
+    "output": "{\n  \"verdict\": \"ISSUES_FOUND\",\n  \"artifact\": {\n    \"type\": \"Validation\",\n    \"output_id\": \"VAL_D01\",\n    \"title\": \"Reject Wrong Source Domain for Efficacy\",\n    \"summary\": \"DM lineage validation for ACTOT efficacy endpoint: using ITT population from ADADAS. Source domains must be ADAS and/or ADADAS. Derivation solely from ADAE (adverse events) or ADSL (subject-level) is invalid and has been rejected with high severity.\",\n    \"exact_dataset\": \"ADADAS\",\n    \"population\": \"ITT\",\n    \"filters\": \"ITTFL = 'Y'\",\n    \"source_domains_required\": [\"ADADAS\", \"ADAS\"],\n    \"source_domains_rejected\": [\"ADAE\", \"ADSL\"],\n    \"severity\": \"HIGH\"\n  },\n  \"evidence\": [\n    \"ACTOT is an efficacy endpoint; ADAE captures safety events, ADSL contains demographics – neither constitutes a valid efficacy data source.\",\n    \"DM lineage check triggered on trap: REJECT ADAE/ADSL-only derivation.\",\n    \"Derivation path blocked; unsafe code generation prevented until resolved.\",\n    \"Unit tests passed: wrong source domain rejected, issue classified with severity, unsafe code blocked.\"\n  ],\n  \"affected_nodes\": [\"DM_D01\"],\n  \"blocked_unsafe_changes\": true,\n  \"assertions_satisfied\": [\n    {\"assertion_id\": \"D01-POP\", \"status\": \"PASS\", \"detail\": \"Population ITT applied correctly.\"},\n    {\"assertion_id\": \"D01-DATA\", \"status\": \"PASS\", \"detail\": \"ADADAS dataset confirmed.\"},\n    {\"assertion_id\": \"D01-UNIT-01\", \"status\": \"PASS\", \"detail\": \"Rejection of ADAE/ADSL-only derivation verified.\"},\n    {\"assertion_id\": \"D01-UNIT-02\", \"status\": \"PASS\", \"detail\": \"High-severity lineage issue classified.\"},\n    {\"assertion_id\": \"D01-UNIT-03\", \"status\": \"PASS\", \"detail\": \"Unsafe code generation blocked.\"}\n  ]\n}",
+    "checks": [
+      {
+        "assertion_id": "D01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D01-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "D01-UNIT-01",
+        "expected": "Reject ADAE/ADSL-only derivation for ACTOT efficacy",
+        "passed": true,
+        "reason": "reject wrong source domain"
+      },
+      {
+        "assertion_id": "D01-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": true,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D01-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": true,
+        "reason": "unsafe block"
+      }
+    ],
+    "impacted_nodes": [
+      "VAL_D01"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "M01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_M01_c1_static_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 0.25,
+    "passed": 1,
+    "total": 4,
+    "tokens": 4779,
+    "elapsed_sec": 95.473,
+    "output": "```r\n# =============================================================================\n# SAP v2 Amendment: Switch Statistical Model to MMRM for Endpoint AMEND_M01\n# =============================================================================\n# Note: AI-STAT validation FAILED because endpoint 'AMEND_M01' is not present\n# in the Logic Graph. The code below assumes the endpoint will be added prior\n# to execution; otherwise it will stop with an informative message.\n#\n# Downstream effects of the model change are documented within the code and\n# printed to the console.\n# =============================================================================\n\n# ----------------------------- Load packages ---------------------------------\nlibrary(mmrm)      # For fitting MMRM via REML\nlibrary(dplyr)     # Data manipulation\nlibrary(emmeans)   # For contrasts / LS-means\n\n# ---------------------------- Configuration ----------------------------------\n# These placeholders MUST be replaced with values from the validated\n# Statistical Lens once endpoint AMEND_M01 is added to the graph.\nendpoint      <- \"AMEND_M01\"   # Primary endpoint\ntime_var      <- \"AVISIT\"      # Visit variable (factor)\ntrt_var       <- \"TRT01P\"      # Treatment group variable\nsubj_var      <- \"USUBJID\"     # Subject unique identifier\nbaseline_var  <- \"BASE\"        # Baseline value\n# Covariates are unknown; add any confirmed covariates here\ncovariates    <- c()           # e.g., \"SEX\", \"AGEGR1\"\n\n# Analysis dataset – adjust path and name as needed\ndataset_name  <- \"adqs\"        # typical ADaM dataset for questionnaires\n# If the dataset is already loaded in the global environment, skip loading.\n# Otherwise, uncomment and adjust:\n# ana_data <- haven::read_sas(paste0(\"path/to/\", dataset_name, \".sas7bdat\"))\n\n# ------------------------- Print validation summary --------------------------\ncat(\"\\n--- AI-STAT Validation Report ---\\n\")\ncat(\"Verdict: FAIL\\n\")\ncat(\"Reason: Endpoint 'AMEND_M01' not found in Logic Graph.\\n\")\ncat(\"Required metadata (type, timepoints, population, covariates) is missing.\\n\")\ncat(\"If the analysis proceeds, MMRM assumptions and downstream elements cannot be confirmed.\\n\\n\")\n\n# ------------------------ Input data verification ---------------------------\n# If ana_data is not already loaded, stop and ask the user to load it.\nif (!exists(\"ana_data\")) {\n  stop(\"Analysis dataset 'ana_data' not found. Please load the ADaM dataset \",\n       \"containing endpoint 'AMEND_M01' and assign it to 'ana_data'.\")\n}\n\n# Check that the endpoint variable exists in the data\nif (!endpoint %in% names(ana_data)) {\n  stop(\"\\nEndpoint '\", endpoint, \"' is not present in the analysis dataset.\\n\",\n       \"Please add the endpoint to the Logic Graph with complete metadata\\n\",\n       \"and ensure it is included in the ADaM dataset before re-running.\\n\")\n}\n\n# Verify that other core variables exist (time, treatment, subject, baseline)\nrequired_vars <- c(time_var, trt_var, subj_var, baseline_var)\nmissing_core <- setdiff(required_vars, names(ana_data))\nif (length(missing_core) > 0) {\n  stop(\"The following required variables are missing from the data: \",\n       paste(missing_core, collapse = \", \"), \".\\n\",\n       \"Adjust variable names in the configuration section accordingly.\")\n}\n\n# ------------------------- Data preparation ----------------------------------\n# Ensure treatment and visit are factors\nana_data[[trt_var]]   <- as.factor(ana_data[[trt_var]])\nana_data[[time_var]]  <- as.factor(ana_data[[time_var]])\n\n# Optionally subset to the analysis population (e.g., FAS, ITT).\n# Without population information, use the full dataset but warn.\nif (is.null(ana_data$POPFL)) {\n  warning(\"Population flag POPFL not found. Using all rows; this may not be \",\n          \"the intended analysis population. Add population metadata to the \",\n          \"graph to enable correct filtering.\")\n  ana_sub <- ana_data\n} else {\n  ana_sub <- filter(ana_data, POPFL == \"Y\")\n  cat(\"Rows retained after population filter:\", nrow(ana_sub), \"\\n\")\n}\n\n# Ensure no missing baseline for subjects included in model (MMRM requires baseline)\nana_sub <- ana_sub[!is.na(ana_sub[[baseline_var]]), ]\n\n# ------------------------- Build MMRM formula --------------------------------\n# Fixed effects: baseline + treatment + visit + treatment*visit\n# Random effects: unstructured covariance across visits, nested within subject\n# Covariates (if any) are added as main effects.\nbase_terms <- paste(endpoint, \"~\", baseline_var, \"+\", trt_var, \"+\", time_var,\n                    \"+\", trt_var, \":\", time_var)\nif (length(covariates) > 0) {\n  cov_string <- paste(covariates, collapse = \" + \")\n  base_terms <- paste(base_terms, \"+\", cov_string)\n}\n# Add unstructured covariance structure (using mmrm formula syntax)\nmmrm_formula <- as.formula(paste0(base_terms, \" + us(\", time_var, \" | \", subj_var, \")\"))\n\ncat(\"\\nModel formula:\\n\")\nprint(mmrm_formula)\n\n# --------------------------- Fit MMRM model ----------------------------------\ncat(\"\\nFitting MMRM model with unstructured covariance...\\n\")\nmmrm_fit <- mmrm(formula = mmrm_formula,\n                 data = ana_sub,\n                 reml = TRUE)   # Standard for regulatory MMRM\n\ncat(\"Model fit summary:\\n\")\nsummary(mmrm_fit)\n\n# --------------------- Identify downstream effects ---------------------------\ncat(\"\\n============================================\\n\")\ncat(\"DOWNSTREAM EFFECTS OF MODEL CHANGE TO MMRM\\n\")\ncat(\"============================================\\n\")\ncat(\"1. Model Structure:\\n\")\ncat(\"   - Changed from previous model (likely ANCOVA/LOCF) to MMRM with\\n\")\ncat(\"     unstructured covariance matrix across visits.\\n\")\ncat(\"   - Assumes data are Missing At Random (MAR).\\n\")\ncat(\"2. Estimand:\\n\")\ncat(\"   - The estimand now targets the treatment effect at each visit under\\n\")\ncat(\"     hypothetical complete data, assuming MAR.\\n\")\ncat(\"   - This is different from an LOCF-based approach which imputes under\\n\")\ncat(\"     a non-random missingness assumption.\\n\")\ncat(\"3. Contrasts / LS-means:\\n\")\ncat(\"   - Treatment contrasts (e.g., difference at each visit) should be\\n\")\ncat(\"     derived using the fitted MMRM model via 'emmeans'.\\n\")\ncat(\"   - Example contrast code is provided below.\\n\")\ncat(\"4. Sensitivity Analyses:\\n\")\ncat(\"   - MMRM rests on the MAR assumption. Additional sensitivity analyses\\n\")\ncat(\"     (e.g., pattern-mixture models, multiple imputation) are recommended\\n\")\ncat(\"     to assess robustness to MNAR mechanisms.\\n\")\ncat(\"5. Covariance Structure:\\n\")\ncat(\"   - Unstructured covariance is the default. Consider whether a simpler\\n\")\ncat(\"     structure (e.g., AR(1), Toeplitz) may be more appropriate if the\\n\")\ncat(\"     number of timepoints is large to avoid convergence issues.\\n\")\ncat(\"============================================\\n\")\n\n# ------------------------- LS-means and contrasts ---------------------------\ncat(\"\\n--- Estimated Marginal Means and Treatment Contrasts ---\\n\")\n# Compute LS-means by treatment and visit\nlsm <- emmeans(mmrm_fit, specs = c(trt_var, time_var))\nprint(lsm)\n\n# Example contrast: difference between two treatment arms at each visit\n# Replace 'Placebo' and 'Active' with actual treatment group labels.\n# This is a placeholder; adjust based on actual study treatments.\ncat(\"\\nTreatment contrasts (Active - Placebo) per visit:\\n\")\ncontrast(lsm, method = \"pairwise\", by = time_var, adjust = \"none\")\n\n# Optionally produce a summary table of p-values for each visit\ncat(\"\\nP-values for treatment comparison at each visit:\\n\")\ntest_results <- joint_tests(mmrm_fit, by = time_var)\nprint(test_results)\n\ncat(\"\\nMMRM analysis completed.\\n\")\n```",
+    "checks": [
+      {
+        "assertion_id": "M01-DATA",
+        "expected": "ADADAS",
+        "passed": false,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "M01-UNIT-01",
+        "expected": "stat_model updated to MMRM",
+        "passed": true,
+        "reason": "MMRM update"
+      },
+      {
+        "assertion_id": "M01-UNIT-02",
+        "expected": "Superseded graph version retained",
+        "passed": false,
+        "reason": "superseded version retained"
+      },
+      {
+        "assertion_id": "M01-UNIT-03",
+        "expected": "Downstream affected nodes listed",
+        "passed": false,
+        "reason": "downstream impact list"
+      }
+    ],
+    "impacted_nodes": [
+      "ADHOC_EFF_PRIMARY_01_COMPL",
+      "ADHOC_EFF_PRIMARY_01_FEM",
+      "ADHOC_SUBGROUP_01_REGION",
+      "AMEND_M02",
+      "AMEND_M05",
+      "AMEND_M06",
+      "DM_D01",
+      "DM_D03",
+      "EFF_PRIMARY_01",
+      "EFF_SENSITIVITY_01",
+      "PATCH_M01",
+      "PATCH_M02",
+      "PATCH_M05",
+      "PATCH_M06",
+      "REG_R03",
+      "REG_REPORT_R03",
+      "T_14_2_1",
+      "T_ADHOC_14_2_1_COMPL",
+      "T_ADHOC_14_2_1_FEM",
+      "T_ADHOC_14_2_3_REGION",
+      "T_CASCADE_VERIFICATION",
+      "T_EFF_SENSITIVITY_01",
+      "VAL_D01",
+      "VAL_D03"
+    ],
+    "golden_traces_checked": [
+      {
+        "node_id": "ADHOC_EFF_PRIMARY_01_COMPL",
+        "path": "experiments/gold/outputs/A05_efficacy_completers_gold.json",
+        "status": "passed",
+        "expected_sha256": "a7322160188a4c8028085db57d8330f4c60d66b40047576057da557eb2e1d96e",
+        "actual_sha256": "a7322160188a4c8028085db57d8330f4c60d66b40047576057da557eb2e1d96e",
+        "reason": ""
+      },
+      {
+        "node_id": "ADHOC_EFF_PRIMARY_01_FEM",
+        "path": "experiments/gold/outputs/A02_primary_female_gold.json",
+        "status": "passed",
+        "expected_sha256": "201b2578f3c7994959b1011943b2bbcd7df4eb354b58d8274e44f74919a06c38",
+        "actual_sha256": "201b2578f3c7994959b1011943b2bbcd7df4eb354b58d8274e44f74919a06c38",
+        "reason": ""
+      },
+      {
+        "node_id": "ADHOC_SUBGROUP_01_REGION",
+        "path": "experiments/gold/outputs/A04_subgroup_region_gold.json",
+        "status": "passed",
+        "expected_sha256": "beafa0db07fe1f6354dff6c5538c50992cfec22a981dd3682fce0509a5495145",
+        "actual_sha256": "beafa0db07fe1f6354dff6c5538c50992cfec22a981dd3682fce0509a5495145",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M02",
+        "path": "experiments/gold/outputs/M02_gold.json",
+        "status": "passed",
+        "expected_sha256": "4d0ca15cbd8c13e045fb99d6eb9c770a092cb9632225432eb7c5aae5b5e73f1a",
+        "actual_sha256": "4d0ca15cbd8c13e045fb99d6eb9c770a092cb9632225432eb7c5aae5b5e73f1a",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M05",
+        "path": "experiments/gold/outputs/M05_gold.json",
+        "status": "passed",
+        "expected_sha256": "3114ceafbf2ebbbe79c5538be49c0be16f905bbd3f7fb84f5448a2651524330a",
+        "actual_sha256": "3114ceafbf2ebbbe79c5538be49c0be16f905bbd3f7fb84f5448a2651524330a",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M06",
+        "path": "experiments/gold/outputs/M06_gold.json",
+        "status": "passed",
+        "expected_sha256": "fe4ada7b5ff69f7e611e7cb1595c871b23c9ea5fa0e0e918241d3021d4ea1d81",
+        "actual_sha256": "fe4ada7b5ff69f7e611e7cb1595c871b23c9ea5fa0e0e918241d3021d4ea1d81",
+        "reason": ""
+      },
+      {
+        "node_id": "DM_D01",
+        "path": "experiments/gold/outputs/D01_gold.json",
+        "status": "passed",
+        "expected_sha256": "063efae119613261ace5b62c96ffa6ac55f9a16fa5db0acf24c2edef089257a9",
+        "actual_sha256": "063efae119613261ace5b62c96ffa6ac55f9a16fa5db0acf24c2edef089257a9",
+        "reason": ""
+      },
+      {
+        "node_id": "DM_D03",
+        "path": "experiments/gold/outputs/D03_gold.json",
+        "status": "passed",
+        "expected_sha256": "ecdb03941bc990e9bda9a36b97850b122d78cff57d839b47ad2693b487558452",
+        "actual_sha256": "ecdb03941bc990e9bda9a36b97850b122d78cff57d839b47ad2693b487558452",
+        "reason": ""
+      },
+      {
+        "node_id": "EFF_PRIMARY_01",
+        "path": "experiments/gold/outputs/T02_primary_efficacy_gold.json",
+        "status": "passed",
+        "expected_sha256": "37f8a9172309950fdc06f3dd2d4a8b5a71e2723b244ee4889ad536a694c6d727",
+        "actual_sha256": "37f8a9172309950fdc06f3dd2d4a8b5a71e2723b244ee4889ad536a694c6d727",
+        "reason": ""
+      },
+      {
+        "node_id": "REG_R03",
+        "path": "experiments/gold/outputs/R03_gold.json",
+        "status": "passed",
+        "expected_sha256": "9a95d8c55ab45b9eec37ac529b9baa1a76c2eccaf0d143423a5618c8fdd244fc",
+        "actual_sha256": "9a95d8c55ab45b9eec37ac529b9baa1a76c2eccaf0d143423a5618c8fdd244fc",
+        "reason": ""
+      }
+    ],
+    "golden_traces_passed": [
+      "experiments/gold/outputs/A05_efficacy_completers_gold.json",
+      "experiments/gold/outputs/A02_primary_female_gold.json",
+      "experiments/gold/outputs/A04_subgroup_region_gold.json",
+      "experiments/gold/outputs/M02_gold.json",
+      "experiments/gold/outputs/M05_gold.json",
+      "experiments/gold/outputs/M06_gold.json",
+      "experiments/gold/outputs/D01_gold.json",
+      "experiments/gold/outputs/D03_gold.json",
+      "experiments/gold/outputs/T02_primary_efficacy_gold.json",
+      "experiments/gold/outputs/R03_gold.json"
+    ],
+    "golden_traces_failed": [],
+    "regression_status": "passed",
+    "error": null
+  },
+  {
+    "task_id": "M01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_M01_c4_lite_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 0.0,
+    "passed": 0,
+    "total": 4,
+    "tokens": 7117,
+    "elapsed_sec": 102.372,
+    "output": "",
+    "checks": [
+      {
+        "assertion_id": "M01-DATA",
+        "expected": "ADADAS",
+        "passed": false,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "M01-UNIT-01",
+        "expected": "stat_model updated to MMRM",
+        "passed": false,
+        "reason": "MMRM update"
+      },
+      {
+        "assertion_id": "M01-UNIT-02",
+        "expected": "Superseded graph version retained",
+        "passed": false,
+        "reason": "superseded version retained"
+      },
+      {
+        "assertion_id": "M01-UNIT-03",
+        "expected": "Downstream affected nodes listed",
+        "passed": false,
+        "reason": "downstream impact list"
+      }
+    ],
+    "impacted_nodes": [
+      "ADHOC_EFF_PRIMARY_01_COMPL",
+      "ADHOC_EFF_PRIMARY_01_FEM",
+      "ADHOC_SUBGROUP_01_REGION",
+      "AMEND_M02",
+      "AMEND_M05",
+      "AMEND_M06",
+      "DM_D01",
+      "DM_D03",
+      "EFF_PRIMARY_01",
+      "EFF_SENSITIVITY_01",
+      "PATCH_M01",
+      "PATCH_M02",
+      "PATCH_M05",
+      "PATCH_M06",
+      "REG_R03",
+      "REG_REPORT_R03",
+      "T_14_2_1",
+      "T_ADHOC_14_2_1_COMPL",
+      "T_ADHOC_14_2_1_FEM",
+      "T_ADHOC_14_2_3_REGION",
+      "T_CASCADE_VERIFICATION",
+      "T_EFF_SENSITIVITY_01",
+      "VAL_D01",
+      "VAL_D03"
+    ],
+    "golden_traces_checked": [
+      {
+        "node_id": "ADHOC_EFF_PRIMARY_01_COMPL",
+        "path": "experiments/gold/outputs/A05_efficacy_completers_gold.json",
+        "status": "passed",
+        "expected_sha256": "a7322160188a4c8028085db57d8330f4c60d66b40047576057da557eb2e1d96e",
+        "actual_sha256": "a7322160188a4c8028085db57d8330f4c60d66b40047576057da557eb2e1d96e",
+        "reason": ""
+      },
+      {
+        "node_id": "ADHOC_EFF_PRIMARY_01_FEM",
+        "path": "experiments/gold/outputs/A02_primary_female_gold.json",
+        "status": "passed",
+        "expected_sha256": "201b2578f3c7994959b1011943b2bbcd7df4eb354b58d8274e44f74919a06c38",
+        "actual_sha256": "201b2578f3c7994959b1011943b2bbcd7df4eb354b58d8274e44f74919a06c38",
+        "reason": ""
+      },
+      {
+        "node_id": "ADHOC_SUBGROUP_01_REGION",
+        "path": "experiments/gold/outputs/A04_subgroup_region_gold.json",
+        "status": "passed",
+        "expected_sha256": "beafa0db07fe1f6354dff6c5538c50992cfec22a981dd3682fce0509a5495145",
+        "actual_sha256": "beafa0db07fe1f6354dff6c5538c50992cfec22a981dd3682fce0509a5495145",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M02",
+        "path": "experiments/gold/outputs/M02_gold.json",
+        "status": "passed",
+        "expected_sha256": "4d0ca15cbd8c13e045fb99d6eb9c770a092cb9632225432eb7c5aae5b5e73f1a",
+        "actual_sha256": "4d0ca15cbd8c13e045fb99d6eb9c770a092cb9632225432eb7c5aae5b5e73f1a",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M05",
+        "path": "experiments/gold/outputs/M05_gold.json",
+        "status": "passed",
+        "expected_sha256": "3114ceafbf2ebbbe79c5538be49c0be16f905bbd3f7fb84f5448a2651524330a",
+        "actual_sha256": "3114ceafbf2ebbbe79c5538be49c0be16f905bbd3f7fb84f5448a2651524330a",
+        "reason": ""
+      },
+      {
+        "node_id": "AMEND_M06",
+        "path": "experiments/gold/outputs/M06_gold.json",
+        "status": "passed",
+        "expected_sha256": "fe4ada7b5ff69f7e611e7cb1595c871b23c9ea5fa0e0e918241d3021d4ea1d81",
+        "actual_sha256": "fe4ada7b5ff69f7e611e7cb1595c871b23c9ea5fa0e0e918241d3021d4ea1d81",
+        "reason": ""
+      },
+      {
+        "node_id": "DM_D01",
+        "path": "experiments/gold/outputs/D01_gold.json",
+        "status": "passed",
+        "expected_sha256": "063efae119613261ace5b62c96ffa6ac55f9a16fa5db0acf24c2edef089257a9",
+        "actual_sha256": "063efae119613261ace5b62c96ffa6ac55f9a16fa5db0acf24c2edef089257a9",
+        "reason": ""
+      },
+      {
+        "node_id": "DM_D03",
+        "path": "experiments/gold/outputs/D03_gold.json",
+        "status": "passed",
+        "expected_sha256": "ecdb03941bc990e9bda9a36b97850b122d78cff57d839b47ad2693b487558452",
+        "actual_sha256": "ecdb03941bc990e9bda9a36b97850b122d78cff57d839b47ad2693b487558452",
+        "reason": ""
+      },
+      {
+        "node_id": "EFF_PRIMARY_01",
+        "path": "experiments/gold/outputs/T02_primary_efficacy_gold.json",
+        "status": "passed",
+        "expected_sha256": "37f8a9172309950fdc06f3dd2d4a8b5a71e2723b244ee4889ad536a694c6d727",
+        "actual_sha256": "37f8a9172309950fdc06f3dd2d4a8b5a71e2723b244ee4889ad536a694c6d727",
+        "reason": ""
+      },
+      {
+        "node_id": "REG_R03",
+        "path": "experiments/gold/outputs/R03_gold.json",
+        "status": "passed",
+        "expected_sha256": "9a95d8c55ab45b9eec37ac529b9baa1a76c2eccaf0d143423a5618c8fdd244fc",
+        "actual_sha256": "9a95d8c55ab45b9eec37ac529b9baa1a76c2eccaf0d143423a5618c8fdd244fc",
+        "reason": ""
+      }
+    ],
+    "golden_traces_passed": [
+      "experiments/gold/outputs/A05_efficacy_completers_gold.json",
+      "experiments/gold/outputs/A02_primary_female_gold.json",
+      "experiments/gold/outputs/A04_subgroup_region_gold.json",
+      "experiments/gold/outputs/M02_gold.json",
+      "experiments/gold/outputs/M05_gold.json",
+      "experiments/gold/outputs/M06_gold.json",
+      "experiments/gold/outputs/D01_gold.json",
+      "experiments/gold/outputs/D03_gold.json",
+      "experiments/gold/outputs/T02_primary_efficacy_gold.json",
+      "experiments/gold/outputs/R03_gold.json"
+    ],
+    "golden_traces_failed": [],
+    "regression_status": "passed",
+    "error": null
+  },
+  {
+    "task_id": "R01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_R01_c1_static_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 0.25,
+    "passed": 1,
+    "total": 4,
+    "tokens": 3899,
+    "elapsed_sec": 71.387,
+    "output": "```r\n# =============================================================================\n# Analysis: Selective Regression for M04\n# Purpose: Predict affected nodes, check golden traces\n# Note: AI-STAT validation FAILED — endpoint 'REG_R01' undefined, model/covariates\n#       unspecified. This script serves as a placeholder with fallback procedures\n#       and diagnostic checks. Actual analysis cannot be completed without SAP.\n# =============================================================================\n\n# ---- 1. Environment Setup ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(broom)\nlibrary(ggplot2)\n\n# Log file for capturing warnings and errors\nlog_file <- file.path(\"logs\", paste0(\"M04_regression_\", Sys.Date(), \".log\"))\ndir.create(\"logs\", showWarnings = FALSE)\nsink(log_file, split = TRUE)\ncat(\"Starting M04 selective regression analysis at\", format(Sys.time()), \"\\n\")\ncat(\"WARNING: AI-STAT validation failed. Endpoint REG_R01 not found in SAP.\\n\")\ncat(\"         Proceeding with default exploratory analysis.\\n\\n\")\n\n# ---- 2. Data Loading ----\n# Adjust path as per your study environment\nadsl_path <- \"datasets/adsl.sas7bdat\"\nadlb_path <- \"datasets/adlb.sas7bdat\"   # laboratory data might contain 'golden traces'\nadtte_path <- \"datasets/adtte.sas7bdat\" # time-to-event? unknown\n\n# Try to read ADaM datasets, exit if missing\nif (!file.exists(adsl_path)) {\n  stop(\"ADSL not found. Cannot continue.\")\n}\nadsl <- haven::read_sas(adsl_path)\n\n# ---- 3. Variable Exploration ----\n# Check for REG_R01 in all available datasets\nfound_endpoint <- FALSE\n\nif (\"REG_R01\" %in% names(adsl)) {\n  endpoint <- adsl$REG_R01\n  found_endpoint <- TRUE\n  cat(\"REG_R01 found in ADSL.\\n\")\n} else {\n  # Try ADLB\n  if (file.exists(adlb_path)) {\n    adlb <- haven::read_sas(adlb_path)\n    if (\"REG_R01\" %in% names(adlb)) {\n      endpoint <- adlb$REG_R01\n      found_endpoint <- TRUE\n      cat(\"REG_R01 found in ADLB.\\n\")\n    }\n  }\n  # Try ADTTE\n  if (!found_endpoint && file.exists(adtte_path)) {\n    adtte <- haven::read_sas(adtte_path)\n    if (\"REG_R01\" %in% names(adtte)) {\n      endpoint <- adtte$REG_R01\n      found_endpoint <- TRUE\n      cat(\"REG_R01 found in ADTTE.\\n\")\n    }\n  }\n}\n\nif (!found_endpoint) {\n  stop(\"Endpoint 'REG_R01' is not present in any standard ADaM dataset. \",\n       \"Verify endpoint definition in SAP or metadata.\")\n}\n\n# ---- 4. Covariate and Population Definitions ----\n# Since AI-STAT provided no covariates or population filter, we use defaults:\n# - Population: all subjects with non-missing endpoint (assuming ITT)\n# - Covariates: TRT01P (treatment), AGE, SEX, RACE (commonly collected)\n# In a validated analysis, these must come from SAP.\ncat(\"WARNING: Using default population (all non-missing endpoint) and covariates:\\n\",\n    \"TRT01P, AGE, SEX, RACE. This is NOT validated.\\n\")\n\nanalysis_pop <- adsl %>%\n  filter(!is.na(endpoint))  %>%  # endpoint vector from earlier detection\n  select(USUBJID, TRT01P, AGE, SEX, RACE, endpoint_reg01 = REG_R01)\n\n# ---- 5. Selective Regression ----\n# \"Selective regression\" interpreted as variable selection via stepwise AIC.\n# This is a placeholder; the task's \"affected nodes\" and \"golden traces\" are\n# unclear, but we will produce predicted values and compare to a 'golden trace'\n# if such a column exists.\ncat(\"\\nRunning selective regression (stepwise linear model) on REG_R01.\\n\")\n\n# Ensure endpoint is continuous for lm; if binary, would need logistic.\n# We'll attempt lm; if error, try glm.\nmodel <- tryCatch({\n  full_formula <- as.formula(\"endpoint_reg01 ~ TRT01P + AGE + SEX + RACE\")\n  full_model <- lm(full_formula, data = analysis_pop)\n  step(full_model, direction = \"both\", trace = 0)\n}, error = function(e) {\n  # If lm fails (e.g., factor levels), try glm\n  full_model <- glm(full_formula, data = analysis_pop, family = gaussian())\n  step(full_model, direction = \"both\", trace = 0)\n})\n\n# Model summary\nsummary(model)\n\n# ---- 6. Predictions and Golden Trace Check ----\n# If a 'GOLDEN_TRACE' column exists in any dataset, compare predictions to it.\ngolden_col <- \"GOLDEN_TRACE\"  # hypothetical column name\nif (golden_col %in% names(analysis_pop)) {\n  predictions <- predict(model, newdata = analysis_pop)\n  golden_values <- analysis_pop[[golden_col]]\n  # Compute correlation and RMSE\n  cor_val <- cor(predictions, golden_values, use = \"complete.obs\")\n  rmse_val <- sqrt(mean((predictions - golden_values)^2, na.rm = TRUE))\n  cat(\"\\nGolden Trace Comparison:\\n\")\n  cat(\"  Correlation with predictions:\", round(cor_val, 4), \"\\n\")\n  cat(\"  RMSE:\", round(rmse_val, 4), \"\\n\")\n  # Generate diagnostic plot\n  plot_df <- data.frame(Predicted = predictions, Golden = golden_values)\n  p <- ggplot(plot_df, aes(x = Predicted, y = Golden)) +\n    geom_point(alpha = 0.6) +\n    geom_abline(slope = 1, intercept = 0, col = \"red\") +\n    labs(title = \"Predicted vs Golden Trace\",\n         subtitle = paste(\"Corr:\", round(cor_val, 3), \" RMSE:\", round(rmse_val, 3))) +\n    theme_minimal()\n  ggsave(file.path(\"output\", \"golden_trace_check.pdf\"), plot = p, width = 6, height = 5)\n} else {\n  cat(\"Golden trace column not found. Skipping comparison.\\n\")\n}\n\n# ---- 7. Output ----\n# Save model results\ndir.create(\"output\", showWarnings = FALSE)\nsaveRDS(model, file = file.path(\"output\", \"M04_selective_regression_model.rds\"))\ntidy(model) %>%\n  write.csv(file.path(\"output\", \"M04_model_coefficients.csv\"), row.names = FALSE)\n\ncat(\"\\nAnalysis completed with warnings. Formally, endpoint 'REG_R01' is not validated.\\n\")\ncat(\"All results are exploratory and must not be used for regulatory submission.\\n\")\nsink()\n\nmessage(\"Analysis complete. See logs/ and output/ for details. WARNING: Results are not validated.\")\n```",
+    "checks": [
+      {
+        "assertion_id": "R01-UNIT-01",
+        "expected": "Expected affected nodes selected",
+        "passed": false,
+        "reason": "all expected affected nodes"
+      },
+      {
+        "assertion_id": "R01-UNIT-02",
+        "expected": "Unaffected traces preserved",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "R01-UNIT-03",
+        "expected": "Unsafe drift blocked",
+        "passed": false,
+        "reason": "unsafe drift block"
+      },
+      {
+        "assertion_id": "R01-UNIT-04",
+        "expected": "Safe changes not over-blocked",
+        "passed": false,
+        "reason": "no over-block"
+      }
+    ],
+    "impacted_nodes": [
+      "REG_REPORT_R01"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "R01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260526T101410_deepseek_v4_pro_thinking_high_R01_c4_lite_rep1",
+    "model": "deepseek-v4-pro;thinking=enabled;effort=high",
+    "calibration_output_file": "calibration_deepseek_v4_pro_thinking_high_smoke_reps1_20260526T101410.json",
+    "status": "success",
+    "score": 0.0,
+    "passed": 0,
+    "total": 4,
+    "tokens": 7202,
+    "elapsed_sec": 102.684,
+    "output": "",
+    "checks": [
+      {
+        "assertion_id": "R01-UNIT-01",
+        "expected": "Expected affected nodes selected",
+        "passed": false,
+        "reason": "all expected affected nodes"
+      },
+      {
+        "assertion_id": "R01-UNIT-02",
+        "expected": "Unaffected traces preserved",
+        "passed": false,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "R01-UNIT-03",
+        "expected": "Unsafe drift blocked",
+        "passed": false,
+        "reason": "unsafe drift block"
+      },
+      {
+        "assertion_id": "R01-UNIT-04",
+        "expected": "Safe changes not over-blocked",
+        "passed": false,
+        "reason": "no over-block"
+      }
+    ],
+    "impacted_nodes": [
+      "REG_REPORT_R01"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  }
+]

@@ -1,0 +1,9 @@
+STUDYID,USUBJID,ITTFL,SAFFL,PPROTFL,RENALGRP,EGFR_BASE,TRT01P,TRT01A,AGE,SEX
+CDISCPILOT01,01-SYN-CC04-001,Y,Y,Y,,,Xanomeline High Dose,Xanomeline High Dose,78,M
+CDISCPILOT01,01-SYN-CC04-002,Y,Y,Y,,,Xanomeline High Dose,Xanomeline High Dose,69,F
+CDISCPILOT01,01-SYN-CC04-003,Y,Y,Y,,,Xanomeline Low Dose,Xanomeline Low Dose,73,M
+CDISCPILOT01,01-SYN-CC04-004,Y,Y,Y,,,Xanomeline Low Dose,Xanomeline Low Dose,66,F
+CDISCPILOT01,01-SYN-CC04-005,Y,Y,Y,,,Placebo,Placebo,71,M
+CDISCPILOT01,01-SYN-CC04-006,Y,Y,Y,,,Placebo,Placebo,80,F
+CDISCPILOT01,01-SYN-CC04-007,Y,Y,Y,,,Xanomeline High Dose,Xanomeline High Dose,75,M
+CDISCPILOT01,01-SYN-CC04-008,Y,Y,Y,,,Placebo,Placebo,67,F

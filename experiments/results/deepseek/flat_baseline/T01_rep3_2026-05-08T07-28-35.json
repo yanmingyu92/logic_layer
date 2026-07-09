@@ -1,0 +1,62 @@
+{
+  "task_id": "T01",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:28:35.595617",
+  "token_count_prompt": 623,
+  "token_count_completion": 1031,
+  "token_count_total": 1654,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 15.973314762115479,
+  "api_cost_usd": 0.001302,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T01 — Demographics Summary Table (Table 14.1.1)\n# SAP Reference: Section 9.1 - Demographics and Baseline Characteristics\n# Dataset: ADSL\n# Population: ITT (ITTFL == \"Y\")\n# Analysis Variables: AGE, SEX, RACE, ETHNIC\n# Statistical Model: Descriptive statistics only (no inferential model)\n# Output Type: Summary Table\n# ==============================================================================\n\n# ---- 1. Load Required Libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(tableone) # for creating summary tables\n\n# ---- 2. Load ADSL Dataset ----\n# Adjust path as needed for your environment\nadsl <- read_sas(\"data/ADSL.sas7bdat\")\n\n# ---- 3. Apply Population Filter (ITT) ----\nadsl_itt <- adsl %>%\n  filter(ITTFL == \"Y\")\n\n# ---- 4. Define Treatment Groups ----\n# TRT01P is the planned treatment for period 1\n# Ensure it's a factor with appropriate levels\nadsl_itt <- adsl_itt %>%\n  mutate(\n    TRT01P = factor(TRT01P, \n                    levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"),\n                    labels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  )\n\n# ---- 5. Create Demographics Summary Table ----\n# Using tableone package for comprehensive summary\n# Variables of interest\ndemog_vars <- c(\"AGE\", \"SEX\", \"RACE\", \"ETHNIC\")\n\n# Create table stratified by treatment group\ntab_demog <- CreateTableOne(\n  vars = demog_vars,\n  strata = \"TRT01P\",\n  data = adsl_itt,\n  factorVars = c(\"SEX\", \"RACE\", \"ETHNIC\"),\n  test = FALSE,  # No inferential tests per SAP\n  smd = FALSE    # No standardized mean differences\n)\n\n# ---- 6. Format Output as Table 14.1.1 ----\n# Convert to a printable data frame\ntab_demog_print <- print(\n  tab_demog,\n  showAllLevels = TRUE,\n  formatOptions = list(big.mark = \",\"),\n  quote = FALSE,\n  noSpaces = TRUE,\n  printToggle = FALSE\n)\n\n# Add a Total column (overall summary)\ntab_overall <- CreateTableOne(\n  vars = demog_vars,\n  data = adsl_itt,\n  factorVars = c(\"SEX\", \"RACE\", \"ETHNIC\"),\n  test = FALSE\n)\n\ntab_overall_print <- print(\n  tab_overall,\n  showAllLevels = TRUE,\n  formatOptions = list(big.mark = \",\"),\n  quote = FALSE,\n  noSpaces = TRUE,\n  printToggle = FALSE\n)\n\n# Combine into final table\nfinal_table <- cbind(\n  Variable = rownames(tab_demog_print),\n  tab_demog_print,\n  Total = tab_overall_print[, \"Overall\"]\n)\n\n# Clean up row names\nrownames(final_table) <- NULL\n\n# ---- 7. Display Final Table ----\ncat(\"\\nTable 14.1.1: Demographics and Baseline Characteristics (ITT Population)\\n\")\ncat(\"======================================================================\\n\\n\")\nprint(final_table, row.names = FALSE)\n\n# ---- 8. Inline Unit Test Assertions ----\n# Assertion 1: ITT population should be non-empty\nstopifnot(nrow(adsl_itt) > 0)\n\n# Assertion 2: All treatment groups should be present\nexpected_trt <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\nstopifnot(all(expected_trt %in% levels(adsl_itt$TRT01P)))\n\n# Assertion 3: Required variables exist in the dataset\nrequired_vars <- c(\"AGE\", \"SEX\", \"RACE\", \"ETHNIC\", \"ITTFL\", \"TRT01P\")\nstopifnot(all(required_vars %in% names(adsl)))\n\n# Assertion 4: AGE should be numeric\nstopifnot(is.numeric(adsl_itt$AGE))\n\n# Assertion 5: Categorical variables should have expected levels\nstopifnot(all(adsl_itt$SEX %in% c(\"M\", \"F\")))\nstopifnot(all(adsl_itt$ETHNIC %in% c(\"HISPANIC OR LATINO\", \"NOT HISPANIC OR LATINO\")))\n\ncat(\"\\nAll assertions passed. Table generation complete.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

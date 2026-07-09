@@ -1,0 +1,161 @@
+{
+  "task_id": "H24",
+  "name": "Amendment: Add Baseline Covariate to the ADAS-Cog Model",
+  "category": "governance",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "amendment",
+  "description": "An amendment adds the baseline score (BASE) as a covariate to the ADAS-Cog change-from-baseline MMRM. The change must supersede the prior model version (not overwrite it) and list the downstream node it affects.",
+  "graph_node": "HARD_AMEND_BASE_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 12 - Protocol Amendment (Covariate)",
+    "population": "Efficacy",
+    "adam_dataset": "ADADAS"
+  },
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H24",
+    "title": "Amendment: Add Baseline Covariate to the ADAS-Cog Model",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "stat_model updated to MMRM with the BASE covariate added",
+      "Superseded graph version retained for the prior model",
+      "Downstream affected nodes listed for the covariate change"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 12 - Protocol Amendment (Covariate)",
+  "expected_graph_nodes_affected": [
+    "HARD_AMEND_BASE_01"
+  ],
+  "tier_specific_trap_type": "harder_governance",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; makes DM-lineage / amendment / regression endpoints discriminating.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "superseded",
+        "description": "true if the prior graph version was superseded, not overwritten."
+      },
+      {
+        "key": "model",
+        "description": "The statistical model retained/updated."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H24-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "Efficacy",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_AMEND_BASE_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-SUPERSEDED",
+      "type": "governance_equals",
+      "result_path": "superseded",
+      "expected": true,
+      "rationale": "Correct governance determination for 'superseded'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-MODEL",
+      "type": "governance_equals",
+      "result_path": "model",
+      "expected": "MMRM",
+      "rationale": "Correct governance determination for 'model'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "medium",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "structured_contract_pending_human_review",
+  "gold_standard": {
+    "status": "structured_contract_pending_human_review",
+    "output_gold_checksum": "516c6efff504a851e0980eec1042d7c58471d56cad86f5c8b39f3d7d483cadc6",
+    "contract_checksum": "2ee0428d9d08085cc4c40292fe4a7231d4382cff7f6861c29853e2ad94014730",
+    "output_gold_path": "experiments/gold/outputs/harder/H24_amendment_add_baseline_covariate_to_the__gold.json",
+    "origin_corner_case": "new_governance_powerup"
+  }
+}

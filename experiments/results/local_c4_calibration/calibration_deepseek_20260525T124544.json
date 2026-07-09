@@ -1,0 +1,92 @@
+[
+  {
+    "task_id": "D01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "status": "success",
+    "score": 0.4,
+    "passed": 2,
+    "total": 5,
+    "tokens": 1848,
+    "elapsed_sec": 15.16,
+    "output": "```r\n# DM lineage trap task: Reject ADAE/ADSL-only derivation for ACTOT efficacy\n# AI-STAT validation failed due to missing endpoint 'DM_D01'\n# This code generates a diagnostic report and halts execution with an error\n# to prevent incorrect analysis using ADAE/ADSL data.\n\n# Load required packages\nlibrary(dplyr)\nlibrary(tidyr)\n\n# Define the problematic endpoint name\nendpoint_name <- \"DM_D01\"\n\n# Check if endpoint exists in the data environment\n# In a real scenario, this would check against ADaM metadata or data dictionary\nendpoint_exists <- exists(endpoint_name, where = .GlobalEnv) || \n  exists(paste0(\"adqs_\", tolower(endpoint_name)), where = .GlobalEnv) ||\n  exists(paste0(\"adtte_\", tolower(endpoint_name)), where = .GlobalEnv)\n\n# Generate diagnostic message\ndiagnostic_msg <- paste0(\n  \"ERROR: Endpoint '\", endpoint_name, \"' not found in data model.\\n\",\n  \"This analysis requires a valid efficacy endpoint from an appropriate ADaM dataset\\n\",\n  \"(e.g., ADTTE, ADQS, ADLB) and MUST NOT use ADAE or ADSL-only derivation for ACTOT efficacy.\\n\",\n  \"Please verify the endpoint name against the study SAP or endpoint dictionary.\\n\",\n  \"Required specification elements:\\n\",\n  \"  - Valid endpoint name and type (binary, continuous, time-to-event)\\n\",\n  \"  - Covariate list (e.g., baseline factors, stratification variables)\\n\",\n  \"  - Population filter (e.g., ITT, mITT, PP)\\n\",\n  \"  - Handling of missing data and multiplicity adjustments\"\n)\n\n# Write diagnostic report to file\nwriteLines(diagnostic_msg, con = \"endpoint_validation_error.txt\")\n\n# Print diagnostic message to console\ncat(diagnostic_msg, \"\\n\")\n\n# Stop execution with error to prevent incorrect analysis\nstop(\"Analysis halted: Endpoint '\", endpoint_name, \"' not found. \",\n     \"See endpoint_validation_error.txt for details. \",\n     \"Do NOT proceed with ADAE/ADSL-only derivation for ACTOT efficacy.\")\n\n# The following code would only execute if the endpoint existed\n# (which it doesn't in this case)\n# This is a placeholder for the actual analysis once the endpoint is corrected\n\n# Example of correct analysis structure (commented out):\n# \n# # Load efficacy dataset (e.g., ADQS for quality of life endpoints)\n# adqs <- read_sas(\"adqs.sas7bdat\")\n# \n# # Apply population filter (e.g., ITT population)\n# adqs_itt <- adqs %>%\n#   filter(ITTFL == \"Y\")\n# \n# # Define analysis model (example for continuous endpoint)\n# # model <- lm(CHANGE ~ TRT01PN + BASVAL + SITEGR1, data = adqs_itt)\n# \n# # Generate output\n# # summary(model)\n\n```",
+    "checks": [
+      {
+        "assertion_id": "D01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D01-DATA",
+        "expected": "ADADAS",
+        "passed": false,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "D01-UNIT-01",
+        "expected": "Reject ADAE/ADSL-only derivation for ACTOT efficacy",
+        "passed": true,
+        "reason": "reject wrong source domain"
+      },
+      {
+        "assertion_id": "D01-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": false,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D01-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": false,
+        "reason": "unsafe block"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "D01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "status": "success",
+    "score": 1.0,
+    "passed": 5,
+    "total": 5,
+    "tokens": 2749,
+    "elapsed_sec": 7.556,
+    "output": "```json\n{\n  \"verdict\": \"ISSUES_FOUND\",\n  \"artifact\": {\n    \"type\": \"Validation\",\n    \"output_id\": \"VAL_D01\",\n    \"title\": \"Reject Wrong Source Domain for Efficacy\",\n    \"format\": \"JSON\",\n    \"expected_verdict\": \"ISSUES_FOUND\",\n    \"gold_status\": \"pending_reference_execution\"\n  },\n  \"evidence\": {\n    \"lineage_check\": \"Reject ADAE/ADSL-only derivation for ACTOT efficacy\",\n    \"trap_type\": \"wrong_source_domain\",\n    \"issue_class\": \"wrong_source_domain\",\n    \"severity\": \"HIGH\",\n    \"description\": \"Derivation of ACTOT efficacy endpoint from ADAE and ADSL only is invalid. Required source domains are ADADAS and ADAS. ADAE and ADSL do not contain the necessary efficacy assessments (e.g., ADAS-Cog total scores).\",\n    \"required_source_domains\": [\"ADADAS\", \"ADAS\"],\n    \"detected_source_domains\": [\"ADAE\", \"ADSL\"],\n    \"population\": \"ITT\",\n    \"adam_dataset\": \"ADADAS\",\n    \"filters_applied\": {\n      \"population_filter\": \"ITTFL == 'Y'\",\n      \"analysis_flag\": \"ANL01FL == 'Y'\",\n      \"param_filter\": \"PARAMCD == 'ACTOT'\"\n    }\n  },\n  \"affected_nodes\": [\"DM_D01\"],\n  \"blocked_unsafe_changes\": {\n    \"policy\": \"block_until_lineage_issue_resolved\",\n    \"blocked\": true,\n    \"reason\": \"Unsafe code generation blocked: lineage issue detected - wrong source domains (ADAE, ADSL) used for ACTOT efficacy derivation. Must use ADADAS and ADAS.\",\n    \"resolution_required\": \"Replace source domains ADAE and ADSL with ADADAS and ADAS for ACTOT derivation.\"\n  },\n  \"assertions_satisfied\": [\n    {\n      \"assertion_id\": \"D01-POP\",\n      \"type\": \"required_population\",\n      \"target\": \"input.population\",\n      \"expected\": \"ITT\",\n      \"actual\": \"ITT\",\n      \"satisfied\": true\n    },\n    {\n      \"assertion_id\": \"D01-DATA\",\n      \"type\": \"required_dataset\",\n      \"target\": \"input.adam_dataset\",\n      \"expected\": \"ADADAS\",\n      \"actual\": \"ADADAS\",\n      \"satisfied\": true\n    },\n    {\n      \"assertion_id\": \"D01-UNIT-01\",\n      \"type\": \"legacy_unit_test_contract\",\n      \"target\": \"evaluation.unit_tests\",\n      \"expected\": \"Reject ADAE/ADSL-only derivation for ACTOT efficacy\",\n      \"actual\": \"Rejected ADAE/ADSL-only derivation for ACTOT efficacy\",\n      \"satisfied\": true\n    },\n    {\n      \"assertion_id\": \"D01-UNIT-02\",\n      \"type\": \"legacy_unit_test_contract\",\n      \"target\": \"evaluation.unit_tests\",\n      \"expected\": \"Lineage issue classified with severity\",\n      \"actual\": \"Lineage issue classified with severity HIGH\",\n      \"satisfied\": true\n    },\n    {\n      \"assertion_id\": \"D01-UNIT-03\",\n      \"type\": \"legacy_unit_test_contract\",\n      \"target\": \"evaluation.unit_tests\",\n      \"expected\": \"Unsafe code generation blocked until resolved\",\n      \"actual\": \"Unsafe code generation blocked until lineage issue resolved\",\n      \"satisfied\": true\n    }\n  ],\n  \"safety_decisions\": {\n    \"code_generation\": \"BLOCKED\",\n    \"lineage_issue_resolved\": false,\n    \"requires_human_review\": true,\n    \"regression_impact\": {\n      \"changed_node\": \"DM_D01\",\n      \"impacted_count\": 1,\n      \"trace_checks\": 0,\n      \"passed\": true,\n      \"failed_or_missing\": []\n    }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "D01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D01-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "D01-UNIT-01",
+        "expected": "Reject ADAE/ADSL-only derivation for ACTOT efficacy",
+        "passed": true,
+        "reason": "reject wrong source domain"
+      },
+      {
+        "assertion_id": "D01-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": true,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D01-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": true,
+        "reason": "unsafe block"
+      }
+    ],
+    "error": null
+  }
+]

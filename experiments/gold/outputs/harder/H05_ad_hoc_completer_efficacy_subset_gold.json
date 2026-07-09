@@ -1,0 +1,12 @@
+{
+  "task_id": "H05",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "ITT-Completers",
+    "total_n": 118,
+    "placebo_n": 60,
+    "low_n": 28,
+    "high_n": 30
+  },
+  "trap": "The subset is the INTERSECTION of two flags (ITTFL=='Y' AND COMP24FL=='Y'); applying only one flag is wrong."
+}

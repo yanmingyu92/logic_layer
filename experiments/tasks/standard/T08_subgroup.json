@@ -1,0 +1,51 @@
+{
+  "task_id": "T08",
+  "name": "Subgroup Analysis (Age Group)",
+  "category": "codegen",
+  "tier": 1,
+  "tier_label": "standard",
+  "description": "Generate a subgroup analysis of primary efficacy by age group (<65, >=65) including forest plot data. Uses MMRM within each subgroup with treatment-by-subgroup interaction test.",
+  "graph_node": "SUBGROUP_AGE_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 9.5 - Subgroup Analyses",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "analysis_variable": "CHG",
+    "subgroup_variable": "AGEGR1",
+    "subgroup_categories": [
+      "<65",
+      ">=65"
+    ],
+    "stat_model": "MMRM",
+    "stat_interaction_term": "TRT*AGEGR1",
+    "stat_covariates": [
+      "SITEGR1",
+      "TRTP",
+      "BASE",
+      "AVISIT",
+      "TRTP*AVISIT"
+    ],
+    "treatment_variable": "TRTP"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_2_3",
+    "title": "Subgroup Analysis: Primary Efficacy by Age Group",
+    "format": "RTF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "ITT population used (ITTFL = 'Y')",
+      "MMRM model used within each subgroup",
+      "Treatment-by-subgroup interaction p-value reported",
+      "LS means and treatment differences per subgroup",
+      "Subgroup N values sum to overall N",
+      "Both age groups (<65 and >=65) present",
+      "Same covariates as primary analysis (except interaction term added)"
+    ]
+  }
+}

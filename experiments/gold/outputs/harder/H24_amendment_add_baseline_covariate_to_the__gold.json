@@ -1,0 +1,24 @@
+{
+  "task_id": "H24",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "Efficacy",
+      "dataset": "ADADAS",
+      "affected_nodes": [
+        "HARD_AMEND_BASE_01"
+      ],
+      "superseded": true,
+      "model": "MMRM",
+      "severity": "medium"
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_AMEND_BASE_01"
+    ],
+    "governance_contracts": [
+      "stat_model updated to MMRM with the BASE covariate added",
+      "Superseded graph version retained for the prior model",
+      "Downstream affected nodes listed for the covariate change"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "population": "ITT",
+  "subgroup_variable": "SITEGR1",
+  "n_subgroups": 11,
+  "placebo_n": 86,
+  "low_n": 84,
+  "high_n": 84,
+  "total_n": 254,
+  "diff_low_vs_pbo": -0.6429,
+  "diff_high_vs_pbo": -1.2751
+}

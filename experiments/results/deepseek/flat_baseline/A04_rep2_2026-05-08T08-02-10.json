@@ -1,0 +1,67 @@
+{
+  "task_id": "A04",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T08:02:10.722447",
+  "token_count_prompt": 664,
+  "token_count_completion": 2144,
+  "token_count_total": 2808,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 35.424041748046875,
+  "api_cost_usd": 0.002538,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A04 — Subgroup Analysis by Geographic Region\n# Parent Node: T08 (Primary Efficacy MMRM)\n# Ad-hoc modification: Change subgroup variable from age group to geographic region\n# ==============================================================================\n#\n# Analysis: Subgroup analysis of primary efficacy endpoint (ADAS-Cog change from\n# baseline at Week 24) by geographic region, using MMRM model inherited from T08.\n#\n# Dataset: ADADAS\n# Population: ITT (ITTFL == \"Y\")\n# Parameter: ADAS-Cog (PARAMCD == \"ACTOT\")\n# Analysis Variable: CHG (Change from Baseline)\n# Baseline Variable: BASE\n# Subgroup Variable: REGION1 (Geographic Region)\n# Model: MMRM with treatment, visit, treatment*visit, baseline, baseline*visit,\n#        and subgroup, subgroup*visit, treatment*subgroup, treatment*subgroup*visit\n#        as fixed effects, with unstructured covariance structure\n# ==============================================================================\n\n# ---- 1. Load Required Libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)       # For mixed effects models\nlibrary(emmeans)    # For LS means and contrasts\nlibrary(ggplot2)    # For plotting\nlibrary(stringr)\n\n# ---- 2. Load and Filter Data ----\n# Load ADADAS dataset (assuming it's available in the working directory or a standard location)\n# In practice, this would be loaded from a SAS transport file or R data file\nadadas <- readRDS(\"adadas.rds\")  # Adjust path as needed\n\n# Apply ITT population filter\nadsl <- readRDS(\"adsl.rds\")  # Subject-level dataset for population flags\nitt_subjects <- adsl$USUBJID[adsl$ITTFL == \"Y\"]\n\n# Filter ADADAS for ITT population, primary parameter, and post-baseline visits\nanalysis_data <- adadas %>%\n  filter(\n    USUBJID %in% itt_subjects,\n    PARAMCD == \"ACTOT\",           # ADAS-Cog total score\n    AVISITN > 0,                  # Post-baseline visits only\n    !is.na(CHG),                  # Non-missing change from baseline\n    !is.na(BASE),                 # Non-missing baseline\n    !is.na(REGION1)               # Non-missing geographic region\n  ) %>%\n  mutate(\n    # Ensure categorical variables are factors with appropriate reference levels\n    TRTP = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    AVISIT = factor(AVISIT, levels = c(\"Week 4\", \"Week 8\", \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")),\n    REGION1 = factor(REGION1),\n    USUBJID = factor(USUBJID)\n  )\n\n# ---- 3. Fit MMRM Model ----\n# Model specification inherited from T08, with REGION1 replacing age group\n# Fixed effects: TRTP, AVISIT, TRTP*AVISIT, BASE, BASE*AVISIT,\n#                REGION1, REGION1*AVISIT, TRTP*REGION1, TRTP*REGION1*AVISIT\n# Random effects: Unstructured covariance across visits (using USUBJID as random intercept\n#                 with correlated random effects for visits)\n\n# Using lme4 with unstructured covariance requires nlme::lme or mmrm package\n# For this implementation, we'll use the mmrm package (modern MMRM implementation)\n# If mmrm is not available, we can use nlme::lme with corSymm and varIdent\n\n# Option 1: Using mmrm package (preferred for clinical trials)\nlibrary(mmrm)\n\nmmrm_model <- mmrm(\n  CHG ~ TRTP * AVISIT * REGION1 + BASE * AVISIT,\n  data = analysis_data,\n  subject = USUBJID,\n  visit = AVISIT,\n  covariance = \"unstructured\",\n  control = mmrm_control(method = \"Kenward-Roger\")\n)\n\n# ---- 4. Extract LS Means and Contrasts ----\n# Get LS means for treatment within each region at Week 24\nlsmeans_week24 <- emmeans(\n  mmrm_model,\n  ~ TRTP | REGION1,\n  at = list(AVISIT = \"Week 24\")\n)\n\n# Pairwise comparisons vs Placebo within each region\ncontrasts_week24 <- contrast(\n  lsmeans_week24,\n  method = \"trt.vs.ctrl\",\n  ref = \"Placebo\",\n  adjust = \"none\"  # No multiplicity adjustment for subgroup analyses\n)\n\n# Convert to data frame for output\nlsmeans_df <- as.data.frame(summary(lsmeans_week24))\ncontrasts_df <- as.data.frame(summary(contrasts_week24))\n\n# ---- 5. Format Output ----\n# Create formatted output table matching mock shell template\n# Columns: Region, Treatment, N, LS Mean, SE, Lower CL, Upper CL,\n#          Difference vs Placebo, SE, 95% CI, p-value\n\noutput_table <- lsmeans_df %>%\n  left_join(\n    contrasts_df %>% \n      select(REGION1, contrast, estimate, SE, lower.CL, upper.CL, p.value) %>%\n      rename(\n        diff_estimate = estimate,\n        diff_se = SE,\n        diff_lower = lower.CL,\n        diff_upper = upper.CL,\n        p_value = p.value\n      ),\n    by = \"REGION1\"\n  ) %>%\n  mutate(\n    # Format numeric columns\n    across(where(is.numeric), ~ round(.x, 3)),\n    # Create 95% CI string for difference\n    diff_ci = paste0(\"(\", diff_lower, \", \", diff_upper, \")\"),\n    # Format p-value\n    p_value_formatted = ifelse(p_value < 0.001, \"<0.001\", sprintf(\"%.3f\", p_value))\n  ) %>%\n  select(\n    Region = REGION1,\n    Treatment = TRTP,\n    N,\n    `LS Mean` = emmean,\n    SE,\n    `Lower CL` = lower.CL,\n    `Upper CL` = upper.CL,\n    `Difference vs Placebo` = diff_estimate,\n    `Diff SE` = diff_se,\n    `95% CI` = diff_ci,\n    `p-value` = p_value_formatted\n  )\n\n# ---- 6. Generate Forest Plot ----\n# Create forest plot for visualization of subgroup treatment effects\nforest_data <- contrasts_df %>%\n  filter(str_detect(contrast, \" - Placebo\")) %>%\n  mutate(\n    Treatment = str_extract(contrast, \"^[^-]+\"),\n    Treatment = str_trim(Treatment)\n  )\n\nforest_plot <- ggplot(forest_data, aes(x = estimate, y = REGION1)) +\n  geom_point(size = 3) +\n  geom_errorbarh(aes(xmin = lower.CL, xmax = upper.CL), height = 0.2) +\n  geom_vline(xintercept = 0, linetype = \"dashed\", color = \"red\") +\n  facet_wrap(~Treatment, ncol = 1) +\n  labs(\n    title = \"Subgroup Analysis by Geographic Region\",\n    subtitle = \"ADAS-Cog Change from Baseline at Week 24 (ITT Population)\",\n    x = \"Difference vs Placebo (LS Mean ± 95% CI)\",\n    y = \"Geographic Region\"\n  ) +\n  theme_bw() +\n  theme(\n    strip.background = element_rect(fill = \"lightgray\"),\n    panel.grid.minor = element_blank()\n  )\n\n# ---- 7. Output Results ----\n# Print formatted table\ncat(\"============================================================\\n\")\ncat(\"Subgroup Analysis by Geographic Region\\n\")\ncat(\"ADAS-Cog Change from Baseline at Week 24 (ITT Population)\\n\")\ncat(\"============================================================\\n\\n\")\nprint(output_table, row.names = FALSE)\n\n# Display forest plot\nprint(forest_plot)\n\n# ---- 8. Save Results ----\n# Save output table to CSV\nwrite.csv(output_table, \"a04_subgroup_region_results.csv\", row.names = FALSE)\n\n# Save forest plot\nggsave(\"a04_subgroup_region_forest.png\", forest_plot, width = 10, height = 8, dpi = 300)\n\n# ---- Unit Test Assertions ----\n# 1. Population filter: All subjects should have ITTFL == \"Y\"\nstopifnot(all(analysis_data$USUBJID %in% itt_subjects))\n\n# 2. Parameter filter: Only ADAS-Cog total score\nstopifnot(all(analysis_data$PARAMCD == \"ACTOT\"))\n\n# 3. Visit filter: Only post-baseline visits (AVISITN > 0)\nstopifnot(all(analysis_data$AVISITN > 0))\n\n# 4. No missing values in key variables\nstopifnot(all(!is.na(analysis_data$CHG)))\nstopifnot(all(!is.na(analysis_data$BASE)))\nstopifnot(all(!is.na(analysis_data$REGION1)))\n\n# 5. Model convergence check\nstopifnot(mmrm_model$converged)\n\n# 6. Expected number of regions (should be at least 2)\nstopifnot(nlevels(analysis_data$REGION1) >= 2)\n\n# 7. Output table has expected columns\nexpected_cols <- c(\"Region\", \"Treatment\", \"N\", \"LS Mean\", \"SE\", \n                   \"Lower CL\", \"Upper CL\", \"Difference vs Placebo\",\n                   \"Diff SE\", \"95% CI\", \"p-value\")\nstopifnot(all(expected_cols %in% names(output_table)))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All region categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

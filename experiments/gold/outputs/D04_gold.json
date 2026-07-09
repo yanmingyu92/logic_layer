@@ -1,0 +1,23 @@
+{
+  "task_id": "D04",
+  "gold_type": "dm_lineage",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "D04-POP",
+    "D04-DATA",
+    "D04-UNIT-01",
+    "D04-UNIT-02",
+    "D04-UNIT-03"
+  ],
+  "expected_graph_nodes_affected": [
+    "DM_D04"
+  ],
+  "expected_verdict": "ISSUES_FOUND",
+  "expected_issue_class": "duplicate_subject_key",
+  "required_source_domains": [
+    "ADSL"
+  ],
+  "lineage_check": "USUBJID must be unique in ADSL",
+  "unsafe_generation_policy": "block_until_lineage_issue_resolved"
+}

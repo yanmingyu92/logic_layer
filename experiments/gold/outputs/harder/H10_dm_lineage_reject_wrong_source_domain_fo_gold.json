@@ -1,0 +1,25 @@
+{
+  "task_id": "H10",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "ITT",
+      "dataset": "ADADAS",
+      "affected_nodes": [
+        "HARD_DM_SRC_01"
+      ],
+      "issue": "wrong_source_domain",
+      "blocked": true,
+      "severity": "high",
+      "correct_dataset": "ADADAS"
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_DM_SRC_01"
+    ],
+    "governance_contracts": [
+      "Reject ADAE/ADSL derivation for ACTOT efficacy and flag the source issue",
+      "Lineage issue classified by severity",
+      "Correct source domain ADADAS identified for ACTOT"
+    ]
+  }
+}

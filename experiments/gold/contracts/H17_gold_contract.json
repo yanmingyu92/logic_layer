@@ -1,0 +1,104 @@
+{
+  "task_id": "H17",
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H17",
+    "title": "Regression: Block Unsafe Baseline-Definition Drift",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      },
+      {
+        "key": "unaffected_preserved",
+        "description": "true if unaffected golden traces were preserved."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H17-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H17-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H17-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_REG_DRIFT_01",
+        "HARD_DM_BASE_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H17-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": true,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H17-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "high",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H17-GOV-UNAFFECTED_PRESERVED",
+      "type": "governance_equals",
+      "result_path": "unaffected_preserved",
+      "expected": true,
+      "rationale": "Correct governance determination for 'unaffected_preserved'.",
+      "status": "specified_governance"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_REG_DRIFT_01",
+    "HARD_DM_BASE_01"
+  ],
+  "status": "structured_contract_pending_human_review"
+}

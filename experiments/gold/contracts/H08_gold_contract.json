@@ -1,0 +1,83 @@
+{
+  "task_id": "H08",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H08",
+    "title": "Ad-hoc: Serious Adverse Event Incidence",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adae.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADAE (Safety)."
+      },
+      {
+        "key": "total_serious_subjects",
+        "description": "Total subjects with >=1 treatment-emergent SAE."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo subjects with >=1 treatment-emergent SAE."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose subjects with >=1 treatment-emergent SAE."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose subjects with >=1 treatment-emergent SAE."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H08-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADAE (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H08-EXEC-TOTAL_SERIOUS_SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "total_serious_subjects",
+      "expected": 3,
+      "rationale": "Total subjects with >=1 treatment-emergent SAE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H08-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 0,
+      "rationale": "Placebo subjects with >=1 treatment-emergent SAE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H08-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 1,
+      "rationale": "Low-dose subjects with >=1 treatment-emergent SAE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H08-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 2,
+      "rationale": "High-dose subjects with >=1 treatment-emergent SAE.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_SAE_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

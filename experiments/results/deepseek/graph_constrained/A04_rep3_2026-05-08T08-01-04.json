@@ -1,0 +1,67 @@
+{
+  "task_id": "A04",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T08:01:04.053883",
+  "token_count_prompt": 877,
+  "token_count_completion": 1731,
+  "token_count_total": 2608,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 29.18646740913391,
+  "api_cost_usd": 0.002141,
+  "generated_code": "# ==============================================================================\n# Graph Node: A04 — Subgroup Analysis by Geographic Region\n# Parent Node: SUBGROUP_AGE_01 (inherited logic)\n# Delta: Changed subgroup variable from AGEGR1 to REGION1\n# ==============================================================================\n# \n# SAP Section: Ad-hoc — not in SAP\n# Population: ITT\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Analysis Variable: CHG\n# Subgroup Variable: REGION1\n# Subgroup Categories: North America, Europe, Other\n# Statistical Model: MMRM\n# Interaction Term: TRT*REGION1\n# Covariates: SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For estimated marginal means\nlibrary(broom)       # For tidy model output\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADaM dataset\nadadas <- haven::read_xpt(\"data/ADADAS.xpt\")\n\n# Apply ITT population filter\n# ITT population flag: ITTFL == \"Y\"\n# Filter for primary efficacy parameter: PARAMCD == \"ACTOT\"\n# Filter for analysis variable availability: CHG not missing\n# Filter for baseline availability: BASE not missing\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",\n    PARAMCD == \"ACTOT\",\n    !is.na(CHG),\n    !is.na(BASE),\n    !is.na(AVISIT),\n    !is.na(TRTP),\n    !is.na(SITEGR1),\n    !is.na(REGION1)  # Subgroup variable must be non-missing\n  ) %>%\n  mutate(\n    # Ensure categorical variables are factors with appropriate levels\n    TRTP = factor(TRTP),\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 4\", \"WEEK 8\", \"WEEK 12\", \"WEEK 16\", \"WEEK 20\", \"WEEK 24\")),\n    SITEGR1 = factor(SITEGR1),\n    REGION1 = factor(REGION1, levels = c(\"North America\", \"Europe\", \"Other\")),\n    USUBJID = factor(USUBJID)\n  )\n\n# Check sample sizes per subgroup\ncat(\"Sample sizes per region:\\n\")\nprint(table(analysis_data$REGION1, analysis_data$TRTP))\n\n# ------------------------------------------------------------------------------\n# 2. MMRM Model Fitting\n# ------------------------------------------------------------------------------\n# \n# Model specification (inherited from parent T08, with REGION1 replacing AGEGR1):\n#   CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT + TRTP*REGION1 + (1|USUBJID)\n#\n# Note: The interaction term TRT*REGION1 is added to the inherited model.\n# The random intercept for subject accounts for repeated measures.\n\n# Fit the MMRM model\nmmrm_model <- lmer(\n  CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT + TRTP*REGION1 + (1|USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# Model diagnostics\ncat(\"\\nModel summary:\\n\")\nprint(summary(mmrm_model))\n\n# ------------------------------------------------------------------------------\n# 3. Subgroup Analysis: Estimated Marginal Means by Region\n# ------------------------------------------------------------------------------\n# \n# For each region, estimate the treatment difference (TRTP active vs placebo)\n# at each visit, averaged over other model factors.\n\n# Define the reference grid for emmeans\n# We want estimates for each combination of TRTP, AVISIT, and REGION1\nemm_grid <- emmeans(\n  mmrm_model,\n  specs = ~ TRTP | AVISIT | REGION1,\n  adjust = \"none\"\n)\n\n# Extract pairwise comparisons (active vs placebo) within each region and visit\npairwise_comparisons <- contrast(\n  emm_grid,\n  method = \"pairwise\",\n  adjust = \"none\"  # No multiplicity adjustment for ad-hoc\n) %>%\n  summary(infer = TRUE)\n\n# Convert to tidy format\nsubgroup_results <- pairwise_comparisons %>%\n  as_tibble() %>%\n  mutate(\n    # Extract region from the grouping structure\n    REGION1 = as.character(REGION1),\n    # Format p-value\n    p_value = round(p.value, 4),\n    # Format confidence interval\n    ci_lower = round(estimate - 1.96 * SE, 2),\n    ci_upper = round(estimate + 1.96 * SE, 2),\n    # Format estimate\n    estimate = round(estimate, 2),\n    SE = round(SE, 2)\n  ) %>%\n  select(\n    REGION1,\n    AVISIT,\n    estimate,\n    SE,\n    ci_lower,\n    ci_upper,\n    p_value\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n# \n# Format results for display, matching the expected output structure\n# (similar to parent subgroup analysis but with REGION1 instead of AGEGR1)\n\nformatted_output <- subgroup_results %>%\n  mutate(\n    # Create formatted strings\n    `Treatment Difference (Active - Placebo)` = sprintf(\"%.2f (%.2f, %.2f)\", estimate, ci_lower, ci_upper),\n    `p-value` = sprintf(\"%.4f\", p_value),\n    # Reorder columns for display\n    Region = REGION1,\n    Visit = AVISIT\n  ) %>%\n  select(\n    Region,\n    Visit,\n    `Treatment Difference (Active - Placebo)`,\n    `p-value`\n  )\n\n# Print the formatted output\ncat(\"\\n\\n========================================\\n\")\ncat(\"Subgroup Analysis by Geographic Region\\n\")\ncat(\"========================================\\n\\n\")\nprint(formatted_output, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 5. Optional: Forest Plot Data Preparation\n# ------------------------------------------------------------------------------\n# \n# Prepare data for potential forest plot visualization\n\nforest_plot_data <- subgroup_results %>%\n  mutate(\n    # Create a combined label for x-axis\n    x_label = paste0(REGION1, \" - \", AVISIT),\n    # Ensure numeric for plotting\n    estimate_num = estimate,\n    lower_num = ci_lower,\n    upper_num = ci_upper\n  )\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (inline comments)\n# ------------------------------------------------------------------------------\n# \n# Test 1: Population filter applied correctly\n#   - All records should have ITTFL == \"Y\"\n#   - All records should have PARAMCD == \"ACTOT\"\n#   - No missing CHG, BASE, AVISIT, TRTP, SITEGR1, REGION1\n# \n# Test 2: Model specification\n#   - Fixed effects: SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT, TRTP*REGION1\n#   - Random effects: (1|USUBJID)\n#   - REML estimation\n# \n# Test 3: Subgroup categories\n#   - REGION1 should have exactly 3 levels: \"North America\", \"Europe\", \"Other\"\n#   - All three levels should appear in the output\n# \n# Test 4: Output structure\n#   - Columns: Region, Visit, Treatment Difference (Active - Placebo), p-value\n#   - Each region-visit combination should have exactly one row\n# \n# Test 5: Numerical checks\n#   - All estimates should be finite\n#   - All p-values should be between 0 and 1\n#   - Confidence intervals should be symmetric around estimate\n\n# ------------------------------------------------------------------------------\n# End of Analysis\n# ------------------------------------------------------------------------------",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All region categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

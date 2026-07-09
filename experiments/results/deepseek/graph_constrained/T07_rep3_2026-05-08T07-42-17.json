@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:42:17.291638",
+  "token_count_prompt": 879,
+  "token_count_completion": 1566,
+  "token_count_total": 2445,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 21.825280904769897,
+  "api_cost_usd": 0.00196,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T07 — Vital Signs Summary\n# SAP Section: Section 11.3 - Vital Signs\n# Population: SAFETY (ADSL.SAFFL == \"Y\")\n# ADaM Dataset: ADVS\n# Parameters: SYSBP, DIABP, PULSE, TEMP\n# Analysis Variables: AVAL, CHG, BASE, PARAM, AVISIT, TRTA\n# Visits: Baseline, Week 2, Week 4, Week 8, Week 12, Week 16, Week 20, Week 24\n# Statistics: n, mean, sd, median, min, max\n# Treatment Variable: TRTA\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(tableone) # for CreateTableOne (or we can compute manually)\n\n# ------------------------------------------------------------------------------\n# 1. Load ADaM datasets\n# ------------------------------------------------------------------------------\nadsl <- read_sas(\"data/adsl.sas7bdat\")\nadvs <- read_sas(\"data/advs.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 2. Apply population filter (SAFETY = SAFFL == \"Y\")\n# ------------------------------------------------------------------------------\nadsl_safety <- adsl %>%\n  filter(SAFFL == \"Y\") %>%\n  select(USUBJID, TRTA)\n\nadvs_filtered <- advs %>%\n  filter(USUBJID %in% adsl_safety$USUBJID)\n\n# ------------------------------------------------------------------------------\n# 3. Filter for parameters of interest and scheduled visits\n# ------------------------------------------------------------------------------\nparam_cds <- c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")\nvisits_of_interest <- c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 8\", \n                        \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")\n\nadvs_analysis <- advs_filtered %>%\n  filter(PARAMCD %in% param_cds,\n         AVISIT %in% visits_of_interest) %>%\n  select(USUBJID, PARAMCD, PARAM, AVISIT, AVAL, BASE, CHG, TRTA)\n\n# ------------------------------------------------------------------------------\n# 4. Merge treatment assignment from ADSL\n# ------------------------------------------------------------------------------\nadvs_analysis <- advs_analysis %>%\n  left_join(adsl_safety %>% select(USUBJID, TRTA), by = \"USUBJID\")\n\n# ------------------------------------------------------------------------------\n# 5. Compute descriptive statistics by parameter, visit, and treatment group\n# ------------------------------------------------------------------------------\n# For AVAL (actual value) at each visit\nsummary_aval <- advs_analysis %>%\n  group_by(PARAMCD, PARAM, AVISIT, TRTA) %>%\n  summarise(\n    n      = sum(!is.na(AVAL)),\n    mean   = mean(AVAL, na.rm = TRUE),\n    sd     = sd(AVAL, na.rm = TRUE),\n    median = median(AVAL, na.rm = TRUE),\n    min    = min(AVAL, na.rm = TRUE),\n    max    = max(AVAL, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  mutate(Statistic = \"AVAL\")\n\n# For CHG (change from baseline) at post-baseline visits\nsummary_chg <- advs_analysis %>%\n  filter(AVISIT != \"Baseline\") %>%\n  group_by(PARAMCD, PARAM, AVISIT, TRTA) %>%\n  summarise(\n    n      = sum(!is.na(CHG)),\n    mean   = mean(CHG, na.rm = TRUE),\n    sd     = sd(CHG, na.rm = TRUE),\n    median = median(CHG, na.rm = TRUE),\n    min    = min(CHG, na.rm = TRUE),\n    max    = max(CHG, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  mutate(Statistic = \"CHG\")\n\n# Combine both summaries\nsummary_all <- bind_rows(summary_aval, summary_chg)\n\n# ------------------------------------------------------------------------------\n# 6. Reshape to wide format for table presentation\n#    Rows: Parameter, Visit, Statistic\n#    Columns: Treatment groups (TRTA)\n# ------------------------------------------------------------------------------\nsummary_wide <- summary_all %>%\n  pivot_wider(\n    id_cols     = c(PARAMCD, PARAM, AVISIT, Statistic),\n    names_from  = TRTA,\n    values_from = c(n, mean, sd, median, min, max),\n    names_sep   = \"_\"\n  )\n\n# ------------------------------------------------------------------------------\n# 7. Format the output table\n# ------------------------------------------------------------------------------\n# Round numeric columns to 1 decimal place (except n which is integer)\nnumeric_cols <- c(\"mean\", \"sd\", \"median\", \"min\", \"max\")\nfor (col in numeric_cols) {\n  cols_to_round <- grep(paste0(\"^\", col, \"_\"), names(summary_wide), value = TRUE)\n  summary_wide <- summary_wide %>%\n    mutate(across(all_of(cols_to_round), ~ round(.x, 1)))\n}\n\n# Create a display-ready table\n# For each parameter, we show AVAL rows for all visits, and CHG rows for post-baseline visits\nsummary_display <- summary_wide %>%\n  arrange(PARAMCD, AVISIT, Statistic) %>%\n  select(PARAM, AVISIT, Statistic, everything(), -PARAMCD)\n\n# ------------------------------------------------------------------------------\n# 8. Output the table\n# ------------------------------------------------------------------------------\nprint(summary_display, n = nrow(summary_display))\n\n# ------------------------------------------------------------------------------\n# Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: All parameters present\nstopifnot(all(param_cds %in% unique(advs_analysis$PARAMCD)))\n\n# Test 2: All visits present\nstopifnot(all(visits_of_interest %in% unique(advs_analysis$AVISIT)))\n\n# Test 3: Population filter applied correctly\nstopifnot(all(advs_analysis$USUBJID %in% adsl_safety$USUBJID))\n\n# Test 4: No missing treatment assignments\nstopifnot(all(!is.na(advs_analysis$TRTA)))\n\n# Test 5: Statistics computed correctly (spot check for first group)\n# For SYSBP at Baseline in first treatment group, n should be > 0\nfirst_group <- unique(advs_analysis$TRTA)[1]\ncheck_data <- advs_analysis %>%\n  filter(PARAMCD == \"SYSBP\", AVISIT == \"Baseline\", TRTA == first_group)\nstopifnot(nrow(check_data) > 0)\nstopifnot(summary_aval %>%\n            filter(PARAMCD == \"SYSBP\", AVISIT == \"Baseline\", TRTA == first_group) %>%\n            pull(n) == sum(!is.na(check_data$AVAL)))\n\n# Test 6: CHG only for post-baseline visits\nstopifnot(all(\n  summary_chg$AVISIT != \"Baseline\"\n))\n\nmessage(\"T07: Vital Signs Summary table generated successfully.\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

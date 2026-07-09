@@ -1,0 +1,14 @@
+{
+  "task_id": "H02",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "Safety",
+    "placebo_any": 65,
+    "placebo_severe": 5,
+    "low_any": 77,
+    "low_severe": 16,
+    "high_any": 76,
+    "high_severe": 8
+  },
+  "trap": "Each subject is counted once at their worst (max) treatment-emergent severity; AE rows must be deduplicated to subjects, not summed."
+}

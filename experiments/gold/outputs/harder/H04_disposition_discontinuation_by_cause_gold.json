@@ -1,0 +1,14 @@
+{
+  "task_id": "H04",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "Safety",
+    "placebo_discon": 28,
+    "placebo_ae_discon": 8,
+    "low_discon": 59,
+    "low_ae_discon": 44,
+    "high_discon": 57,
+    "high_ae_discon": 40
+  },
+  "trap": "Overall discontinuation (DISCONFL) and AE-driven discontinuation (DSRAEFL) are distinct flags; DSRAEFL is a subset of DISCONFL."
+}

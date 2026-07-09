@@ -1,0 +1,96 @@
+{
+  "task_id": "T03",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_3_1",
+    "title": "Summary of Treatment-Emergent Adverse Events by SOC and PT",
+    "format": "RTF",
+    "gold_path": "data/eSubmission-Benchmark/06_tlfs/outputs/rtf/",
+    "gold_status": "pending_reference_execution"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adae.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADAE for this adverse-event summary."
+      },
+      {
+        "key": "placebo_teae_subjects",
+        "description": "Distinct subjects with at least one treatment-emergent AE in the Placebo arm (TRTA)."
+      },
+      {
+        "key": "low_teae_subjects",
+        "description": "Distinct subjects with at least one treatment-emergent AE in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_teae_subjects",
+        "description": "Distinct subjects with at least one treatment-emergent AE in the Xanomeline High Dose arm."
+      },
+      {
+        "key": "placebo_diarrhoea_subjects",
+        "description": "Distinct Placebo-arm subjects with a treatment-emergent AE whose preferred term (AEDECOD) is DIARRHOEA."
+      },
+      {
+        "key": "high_pruritus_subjects",
+        "description": "Distinct High Dose-arm subjects with a treatment-emergent AE whose preferred term (AEDECOD) is PRURITUS."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T03-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Safety population must be applied (SAFFL=='Y') with treatment-emergent AEs (TRTEMFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T03-EXEC-PBO",
+      "type": "executable_equals",
+      "result_path": "placebo_teae_subjects",
+      "expected": 65,
+      "rationale": "Placebo subjects with >=1 TEAE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T03-EXEC-LOW",
+      "type": "executable_equals",
+      "result_path": "low_teae_subjects",
+      "expected": 77,
+      "rationale": "Low-dose subjects with >=1 TEAE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T03-EXEC-HIGH",
+      "type": "executable_equals",
+      "result_path": "high_teae_subjects",
+      "expected": 76,
+      "rationale": "High-dose subjects with >=1 TEAE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T03-EXEC-PBO-DIAR",
+      "type": "executable_equals",
+      "result_path": "placebo_diarrhoea_subjects",
+      "expected": 9,
+      "rationale": "Placebo subjects with the DIARRHOEA PT.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T03-EXEC-HIGH-PRUR",
+      "type": "executable_equals",
+      "result_path": "high_pruritus_subjects",
+      "expected": 26,
+      "rationale": "High-dose subjects with the PRURITUS PT.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "SAFETY_AE_01"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

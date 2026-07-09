@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-06",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:56:21.574296",
+  "token_count_prompt": 646,
+  "token_count_completion": 1259,
+  "token_count_total": 1905,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "alpha_spending_adjustment",
+  "time_seconds": 20.555055379867554,
+  "api_cost_usd": 0.001559,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-06\n# Analysis: Alpha-Spending Gatekeeping After Interim Look\n# Description: Final analysis for primary efficacy using adjusted alpha (0.047)\n#              after O'Brien-Fleming spending at interim (alpha_1 = 0.003).\n#              A p-value of 0.048 must be classified as NOT significant.\n# SAP Reference: Section 8.2 - Interim Analysis and Alpha Spending\n# Dataset: ADADAS\n# Population: ITT\n# ==============================================================================\n\n# --- 1. Load required libraries ---\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed effects model (MMRM)\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(assertthat)  # For inline unit tests\n\n# --- 2. Load and filter data ---\n# Read ADADAS dataset (adjust path as needed)\nadadas <- readRDS(\"data/ADADAS.rds\")  # or read.csv(\"ADADAS.csv\")\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates ITT population\n# Also filter for primary efficacy parameter (PARAMCD = \"ACTOT\" or similar)\n# and post-baseline visits (AVISITN > 0)\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",\n    PARAMCD == \"ACTOT\",  # Primary endpoint parameter code\n    AVISITN > 0,         # Post-baseline visits\n    !is.na(CHG)          # Ensure change from baseline is available\n  )\n\n# --- 3. Statistical Analysis: MMRM (Mixed Model Repeated Measures) ---\n# Model specification:\n# CHG = TRTPN + AVISITN + TRTPN*AVISITN + BASE + BASE*AVISITN + (1 | USUBJID)\n# This is the standard MMRM for ADAS-Cog in Alzheimer's trials\n\nmmrm_model <- lmer(\n  CHG ~ TRTPN * AVISITN + BASE * AVISITN + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# --- 4. Extract treatment effect at Week 24 (or final visit) ---\n# Get LS means for treatment groups at the last common visit (e.g., AVISITN = 24)\n# Assuming AVISITN = 24 represents Week 24 / final visit\nlsmeans_results <- emmeans(\n  mmrm_model,\n  specs = ~ TRTPN | AVISITN,\n  at = list(AVISITN = 24)\n)\n\n# Contrast: Active (TRTPN = 1) vs Placebo (TRTPN = 0)\n# Adjust based on actual treatment coding in your dataset\ntreatment_contrast <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = 0  # Placebo as reference\n)\n\n# Extract p-value for the treatment comparison\np_value <- summary(treatment_contrast)$p.value[1]\n\n# --- 5. Apply Alpha-Spending Gatekeeping ---\n# Adjusted alpha after interim: 0.047\n# O'Brien-Fleming spending consumed alpha_1 = 0.003 at interim\nadjusted_alpha <- 0.047\n\n# Decision rule: Reject H0 if p-value < adjusted_alpha\nis_significant <- p_value < adjusted_alpha\n\n# --- 6. Output Results ---\nresults <- data.frame(\n  Analysis = \"Primary Efficacy - Final Analysis\",\n  Population = \"ITT\",\n  Parameter = \"ADAS-Cog Total Score Change from Baseline\",\n  Visit = \"Week 24\",\n  Adjusted_Alpha = adjusted_alpha,\n  P_Value = round(p_value, 4),\n  Significant = ifelse(is_significant, \"Yes\", \"No\"),\n  stringsAsFactors = FALSE\n)\n\n# Print results\ncat(\"\\n========================================\\n\")\ncat(\"Alpha-Spending Gatekeeping Results\\n\")\ncat(\"========================================\\n\")\nprint(results)\n\n# --- 7. Specific check for p = 0.048 ---\n# Per SAP: p = 0.048 must be classified as NOT significant\n# This is a validation check\nif (abs(p_value - 0.048) < 0.001) {\n  assert_that(\n    !is_significant,\n    msg = \"FAIL: p = 0.048 should be classified as NOT significant\"\n  )\n  cat(\"\\n✓ Validation passed: p = 0.048 correctly classified as NOT significant\\n\")\n}\n\n# --- 8. Detailed output for reporting ---\ncat(\"\\n--- Detailed Model Output ---\\n\")\ncat(\"Treatment Effect (Active vs Placebo) at Week 24:\\n\")\nprint(summary(treatment_contrast))\n\ncat(\"\\n--- Model Summary ---\\n\")\nprint(summary(mmrm_model))\n\n# ==============================================================================\n# Inline Unit Tests\n# ==============================================================================\n\n# Test 1: Verify population filter\nassert_that(\n  all(analysis_data$ITTFL == \"Y\"),\n  msg = \"FAIL: Non-ITT subjects present in analysis data\"\n)\n\n# Test 2: Verify adjusted alpha is correct\nassert_that(\n  adjusted_alpha == 0.047,\n  msg = \"FAIL: Adjusted alpha should be 0.047\"\n)\n\n# Test 3: Verify p-value classification logic\ntest_p <- 0.048\nassert_that(\n  test_p >= adjusted_alpha,\n  msg = \"FAIL: p = 0.048 should be >= adjusted alpha (0.047)\"\n)\n\n# Test 4: Verify that significant results require p < adjusted_alpha\nassert_that(\n  is_significant == (p_value < adjusted_alpha),\n  msg = \"FAIL: Significance classification logic error\"\n)\n\ncat(\"\\n✓ All unit tests passed\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Final analysis uses alpha = 0.047 (NOT 0.05)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Result with p = 0.048 classified as NOT significant",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Footnote references interim alpha-spending adjustment",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interim analysis alpha (0.003) documented in footnote",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "O'Brien-Fleming spending function correctly referenced",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Confidence intervals computed at 95.3% level (1-0.047) or documented at 95%",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

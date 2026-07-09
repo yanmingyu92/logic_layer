@@ -1,0 +1,49 @@
+{
+  "task_id": "R06",
+  "expected_output": {
+    "type": "RegressionReport",
+    "output_id": "REG_REPORT_R06",
+    "title": "Safe Listing Format Change",
+    "format": "JSON",
+    "expected_verdict": "PASS_OR_BLOCK_BY_TRACE",
+    "gold_status": "pending_reference_execution"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "R06-UNIT-01",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Expected affected nodes selected",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "R06-UNIT-02",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Unaffected traces preserved",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "R06-UNIT-03",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Unsafe drift blocked",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "R06-UNIT-04",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Safe changes not over-blocked",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "REG_R06"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

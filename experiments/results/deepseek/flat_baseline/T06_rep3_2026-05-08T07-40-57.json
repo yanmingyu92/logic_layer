@@ -1,0 +1,62 @@
+{
+  "task_id": "T06",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:40:57.926600",
+  "token_count_prompt": 621,
+  "token_count_completion": 1985,
+  "token_count_total": 2606,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 28.987032890319824,
+  "api_cost_usd": 0.002351,
+  "generated_code": "# ==============================================================================\n# T06 — Laboratory Shift Table\n# Graph Reference: endpoint_id = \"T06\"\n# SAP Reference: Section 11.4 - Laboratory Evaluations\n# Dataset: ADLBC\n# Population: SAFETY (SAFFL == \"Y\")\n# Analysis: Baseline-to-worst-post-baseline shift (Normal/Low/High)\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ---- 2. Read ADLBC dataset ----\n# Adjust path as needed\nadlbc <- read_sas(\"data/ADLBC.sas7bdat\")\n\n# ---- 3. Population filter (SAFETY) ----\nadlbc_safety <- adlbc %>%\n  filter(SAFFL == \"Y\")\n\n# ---- 4. Define analysis parameters ----\n# Key hematology and chemistry parameters (from standard CDISC pilot)\n# Hematology: HEMATOCRIT, HEMOGLOBIN, PLATELET, RBC, WBC\n# Chemistry: ALBUMIN, ALKPHOS, ALT, AST, BILI, BUN, CALCIUM, CHOLESTEROL,\n#            CREATININE, GLUCOSE, POTASSIUM, SODIUM, TOTALPROT, URATE\nparam_cd_list <- c(\n  \"HEMATOCRIT\", \"HEMOGLOBIN\", \"PLATELET\", \"RBC\", \"WBC\",\n  \"ALBUMIN\", \"ALKPHOS\", \"ALT\", \"AST\", \"BILI\", \"BUN\", \"CALCIUM\",\n  \"CHOLESTEROL\", \"CREATININE\", \"GLUCOSE\", \"POTASSIUM\", \"SODIUM\",\n  \"TOTALPROT\", \"URATE\"\n)\n\n# ---- 5. Derive baseline and worst post-baseline toxicity grades ----\n# Standard lab toxicity grading: 1=Low, 2=Normal, 3=High\n# Based on ANRIND (Analysis Reference Range Indicator):\n#   \"L\" = Low, \"N\" = Normal, \"H\" = High\n\n# Baseline value: use AVISIT == \"BASELINE\" or ADY == 0\n# Worst post-baseline: worst grade across all post-baseline visits\n#   For shift table: worst = most extreme deviation from normal\n#   Order: Low < Normal < High (or High < Normal < Low depending on direction)\n#   We'll use: Low=1, Normal=2, High=3; worst = max grade (most abnormal)\n\nadlbc_analysis <- adlbc_safety %>%\n  filter(PARAMCD %in% param_cd_list) %>%\n  mutate(\n    # Convert ANRIND to numeric grade\n    grade = case_when(\n      ANRIND == \"L\" ~ 1L,   # Low\n      ANRIND == \"N\" ~ 2L,   # Normal\n      ANRIND == \"H\" ~ 3L,   # High\n      TRUE ~ NA_integer_\n    ),\n    # Flag baseline visits (AVISIT == \"BASELINE\" or ADY == 0)\n    is_baseline = (AVISIT == \"BASELINE\" | ADY == 0)\n  ) %>%\n  filter(!is.na(grade))  # Remove records without reference range indicator\n\n# ---- 6. Extract baseline grade per subject/parameter ----\nbaseline <- adlbc_analysis %>%\n  filter(is_baseline) %>%\n  group_by(USUBJID, PARAMCD) %>%\n  # If multiple baseline records, take the first (or most common)\n  slice(1) %>%\n  ungroup() %>%\n  select(USUBJID, PARAMCD, baseline_grade = grade)\n\n# ---- 7. Extract worst post-baseline grade per subject/parameter ----\nworst_post <- adlbc_analysis %>%\n  filter(!is_baseline) %>%\n  group_by(USUBJID, PARAMCD) %>%\n  summarise(\n    worst_grade = max(grade, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\n# ---- 8. Merge baseline and worst post-baseline ----\nshift_data <- baseline %>%\n  inner_join(worst_post, by = c(\"USUBJID\", \"PARAMCD\")) %>%\n  left_join(\n    adlbc_safety %>%\n      select(USUBJID, TRT01PN, TRT01P) %>%\n      distinct(),\n    by = \"USUBJID\"\n  )\n\n# ---- 9. Create shift table for each parameter ----\n# Shift categories: Low (L), Normal (N), High (H)\ngrade_labels <- c(\"1\" = \"Low\", \"2\" = \"Normal\", \"3\" = \"High\")\n\ncreate_shift_table <- function(data, param_cd) {\n  param_data <- data %>%\n    filter(PARAMCD == param_cd) %>%\n    mutate(\n      baseline_cat = factor(baseline_grade, levels = 1:3, labels = grade_labels),\n      worst_cat = factor(worst_grade, levels = 1:3, labels = grade_labels)\n    )\n  \n  # Count by treatment group\n  trt_groups <- sort(unique(param_data$TRT01PN))\n  \n  result_list <- list()\n  \n  for (trt in trt_groups) {\n    trt_label <- unique(param_data$TRT01P[param_data$TRT01PN == trt])\n    \n    trt_data <- param_data %>%\n      filter(TRT01PN == trt)\n    \n    # Cross-tabulation\n    tbl <- table(trt_data$baseline_cat, trt_data$worst_cat, dnn = c(\"Baseline\", \"Worst\"))\n    \n    # Convert to data frame with all combinations\n    tbl_df <- as.data.frame(tbl) %>%\n      complete(Baseline = grade_labels, Worst = grade_labels, fill = list(Freq = 0))\n    \n    # Add row totals\n    tbl_df <- tbl_df %>%\n      group_by(Baseline) %>%\n      mutate(RowTotal = sum(Freq)) %>%\n      ungroup()\n    \n    # Add treatment info\n    tbl_df$TRT01PN <- trt\n    tbl_df$TRT01P <- trt_label\n    tbl_df$PARAMCD <- param_cd\n    \n    result_list[[as.character(trt)]] <- tbl_df\n  }\n  \n  bind_rows(result_list)\n}\n\n# Apply to all parameters\nall_tables <- bind_rows(lapply(param_cd_list, function(p) {\n  create_shift_table(shift_data, p)\n}))\n\n# ---- 10. Format output table ----\n# Pivot to wide format: Baseline rows, Worst columns\nfinal_table <- all_tables %>%\n  mutate(\n    Baseline = factor(Baseline, levels = grade_labels),\n    Worst = factor(Worst, levels = grade_labels)\n  ) %>%\n  arrange(PARAMCD, TRT01PN, Baseline, Worst) %>%\n  pivot_wider(\n    id_cols = c(PARAMCD, TRT01P, Baseline, RowTotal),\n    names_from = Worst,\n    values_from = Freq,\n    names_prefix = \"Worst_\"\n  ) %>%\n  rename(\n    Parameter = PARAMCD,\n    Treatment = TRT01P,\n    `Baseline Status` = Baseline,\n    `Total N` = RowTotal\n  )\n\n# ---- 11. Print final table ----\ncat(\"\\n===== T06: Laboratory Shift Table (Baseline to Worst Post-Baseline) =====\\n\")\nprint(final_table, n = nrow(final_table))\n\n# ---- 12. Unit test assertions (as comments) ----\n# Test 1: Population filter should only include SAFFL == \"Y\"\n#   assertthat::assert_that(all(adlbc_safety$SAFFL == \"Y\"))\n#\n# Test 2: All parameters in param_cd_list should be present\n#   assertthat::assert_that(all(param_cd_list %in% unique(adlbc_analysis$PARAMCD)))\n#\n# Test 3: Each subject/parameter should have exactly one baseline grade\n#   assertthat::assert_that(nrow(baseline) == n_distinct(paste(baseline$USUBJID, baseline$PARAMCD)))\n#\n# Test 4: Shift table should have 3 baseline categories x 3 worst categories = 9 rows per treatment per parameter\n#   expected_rows <- length(param_cd_list) * length(unique(shift_data$TRT01PN)) * 9\n#   assertthat::assert_that(nrow(all_tables) == expected_rows)\n#\n# Test 5: Row totals should equal sum of frequencies across worst categories\n#   all_tables %>%\n#     group_by(PARAMCD, TRT01PN, Baseline) %>%\n#     mutate(check_total = sum(Freq)) %>%\n#     filter(RowTotal != check_total) %>%\n#     nrow() %>%\n#     assertthat::assert_that(. == 0)",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Shift uses baseline (BNRIND) to worst post-baseline (not last visit)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "3x3 shift matrix (Normal/Low/High) for each parameter",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Row totals match column totals (symmetric counts)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only subjects with both baseline and post-baseline values included",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Normal range indicators used correctly (BNRIND, ANRIND)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

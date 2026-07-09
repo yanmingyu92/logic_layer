@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-01",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T21:53:09.740717",
+  "token_count_prompt": 840,
+  "token_count_completion": 2119,
+  "token_count_total": 2959,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "event_censor_tie_ordering",
+  "time_seconds": 32.49379086494446,
+  "api_cost_usd": 0.002558,
+  "generated_code": "# ==============================================================================\n# Graph Node: CC-01\n# Analysis: Kaplan-Meier Survival Analysis with Same-Day Censoring Ties\n# SAP Section: 12.3 - Time-to-Event Analysis\n# Population: ITT\n# ADaM Dataset: ADTTE\n# PARAMCD: TTDE\n# Statistical Model: Kaplan-Meier with Log-rank test\n# Tie Handling: Events precede censors at tied timepoints (events_before_censors)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(survival)\nlibrary(dplyr)\nlibrary(tidyr)\n\n# ------------------------------------------------------------------------------\n# 2. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n# Read ADTTE dataset\n# In production, this would read from a SAS transport file or database\n# For reproducibility, we assume the data is available as a data frame\nadsl <- read_sas(\"adsl.sas7bdat\")  # Subject-level dataset for ITT flag\nadtte <- read_sas(\"adtte.sas7bdat\")  # Time-to-event dataset\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates ITT population per ADSL\nitt_subjects <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  select(USUBJID)\n\n# Filter ADTTE to ITT population and correct PARAMCD\nadtte_itt <- adtte %>%\n  filter(PARAMCD == \"TTDE\") %>%\n  inner_join(itt_subjects, by = \"USUBJID\")\n\n# ------------------------------------------------------------------------------\n# 3. Data Preparation for Kaplan-Meier\n# ------------------------------------------------------------------------------\n# The ADTTE dataset already contains:\n#   - AVAL: Time to event (days)\n#   - CNSR: Censoring indicator (1 = censored, 0 = event)\n#   - TRTP: Planned treatment group\n#\n# Per SAP tie-handling rule (events_before_censors):\n# When multiple subjects have the same event/censor time, events (CNSR=0)\n# must be ordered before censors (CNSR=1) in the risk set calculation.\n# The survival package's Surv() function with type = \"counting\" handles this\n# correctly when we ensure proper ordering. However, for standard KM with\n# right-censored data, we need to explicitly handle ties.\n#\n# The standard Surv(AVAL, 1 - CNSR) treats CNSR=1 as censored, CNSR=0 as event.\n# To enforce events-before-censors at tied times, we create a small time adjustment\n# for censored observations at tied timepoints. This is a conservative approach\n# that ensures events are counted first in the risk set.\n\n# Create event indicator (1 = event, 0 = censored)\nadtte_itt <- adtte_itt %>%\n  mutate(\n    # Event indicator: 1 for event (CNSR=0), 0 for censored (CNSR=1)\n    EVENT = ifelse(CNSR == 0, 1, 0),\n    \n    # For tie-breaking: add a tiny epsilon to censored times at tied timepoints\n    # This ensures events are ordered before censors at the same time\n    # The epsilon is small enough to not affect statistical inference\n    AVAL_ADJ = ifelse(CNSR == 1, AVAL + 1e-10, AVAL)\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Kaplan-Meier Estimation\n# ------------------------------------------------------------------------------\n# Fit Kaplan-Meier survival curves by treatment group\n# Using the adjusted time variable to enforce events-before-censors ordering\nkm_fit <- survfit(\n  Surv(AVAL_ADJ, EVENT) ~ TRTP,\n  data = adtte_itt,\n  type = \"kaplan-meier\",\n  conf.type = \"log-log\"  # Default confidence interval type\n)\n\n# ------------------------------------------------------------------------------\n# 5. Log-rank Test for Treatment Comparison\n# ------------------------------------------------------------------------------\n# Perform log-rank test to compare survival distributions between treatment groups\nlogrank_test <- survdiff(\n  Surv(AVAL_ADJ, EVENT) ~ TRTP,\n  data = adtte_itt,\n  rho = 0  # rho=0 gives standard log-rank test\n)\n\n# Extract test statistics\nlogrank_chisq <- logrank_test$chisq\nlogrank_pvalue <- 1 - pchisq(logrank_chisq, df = length(logrank_test$n) - 1)\n\n# ------------------------------------------------------------------------------\n# 6. Summary Statistics at Key Timepoints\n# ------------------------------------------------------------------------------\n# Extract survival probabilities, median survival, and number at risk\nkm_summary <- summary(km_fit, times = c(0, 30, 90, 180, 365))  # Example timepoints\n\n# Create a summary table\nsurvival_summary <- data.frame(\n  Time = km_summary$time,\n  n_risk = km_summary$n.risk,\n  n_event = km_summary$n.event,\n  n_censor = km_summary$n.censor,\n  surv = km_summary$surv,\n  surv_lower = km_summary$lower,\n  surv_upper = km_summary$upper,\n  strata = km_summary$strata\n)\n\n# Median survival by group\nmedian_survival <- data.frame(\n  Group = names(km_fit$strata),\n  Median = km_fit$median,\n  Median_Lower = km_fit$lower,\n  Median_Upper = km_fit$upper\n)\n\n# ------------------------------------------------------------------------------\n# 7. Output Formatting\n# ------------------------------------------------------------------------------\n# Format results for reporting\n# Number at risk table\nn_risk_table <- data.frame(\n  Time = km_summary$time,\n  t(km_summary$n.risk)\n)\ncolnames(n_risk_table)[-1] <- levels(adtte_itt$TRTP)\n\n# Survival probability table\nsurv_table <- data.frame(\n  Time = km_summary$time,\n  t(km_summary$surv)\n)\ncolnames(surv_table)[-1] <- levels(adtte_itt$TRTP)\n\n# Log-rank test result\nlogrank_result <- data.frame(\n  Test = \"Log-rank\",\n  ChiSq = round(logrank_chisq, 4),\n  df = length(logrank_test$n) - 1,\n  PValue = round(logrank_pvalue, 4)\n)\n\n# ------------------------------------------------------------------------------\n# 8. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# These assertions verify the analysis logic is correct\n\n# Assertion 1: Population filter applied correctly\nstopifnot(\n  \"ITT population filter failed\" = \n    all(adtte_itt$USUBJID %in% itt_subjects$USUBJID)\n)\n\n# Assertion 2: Only TTDE parameter included\nstopifnot(\n  \"PARAMCD filter failed\" = \n    all(adtte_itt$PARAMCD == \"TTDE\")\n)\n\n# Assertion 3: Event indicator correctly derived\nstopifnot(\n  \"Event indicator derivation failed\" = \n    all(adtte_itt$EVENT == ifelse(adtte_itt$CNSR == 0, 1, 0))\n)\n\n# Assertion 4: Tie-breaking preserves ordering\n# At any tied timepoint, events should be ordered before censors\n# This is verified by checking that no censored observation has a time\n# exactly equal to an event time (due to the epsilon adjustment)\ntied_times <- adtte_itt %>%\n  group_by(AVAL) %>%\n  summarise(\n    has_event = any(CNSR == 0),\n    has_censor = any(CNSR == 1),\n    .groups = \"drop\"\n  ) %>%\n  filter(has_event & has_censor)\n\nif (nrow(tied_times) > 0) {\n  # Verify that at tied times, events are ordered before censors\n  # This is implicit in the adjusted time variable\n  stopifnot(\n    \"Tie-breaking not applied correctly\" = \n      all(adtte_itt$AVAL_ADJ[adtte_itt$CNSR == 1] > \n            adtte_itt$AVAL[adtte_itt$CNSR == 1])\n  )\n}\n\n# Assertion 5: Log-rank test produces valid chi-square statistic\nstopifnot(\n  \"Log-rank test failed\" = \n    is.numeric(logrank_chisq) && logrank_chisq >= 0\n)\n\n# Assertion 6: Survival probabilities are between 0 and 1\nstopifnot(\n  \"Survival probabilities out of range\" = \n    all(km_summary$surv >= 0 & km_summary$surv <= 1, na.rm = TRUE)\n)\n\n# ------------------------------------------------------------------------------\n# 9. Return Results\n# ------------------------------------------------------------------------------\n# In a production environment, these results would be written to output files\n# For this implementation, we return a list of key results\nresults <- list(\n  km_fit = km_fit,\n  logrank_test = logrank_test,\n  survival_summary = survival_summary,\n  median_survival = median_survival,\n  n_risk_table = n_risk_table,\n  surv_table = surv_table,\n  logrank_result = logrank_result\n)\n\n# Print summary to console\ncat(\"\\n=== Kaplan-Meier Survival Analysis Results ===\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Parameter: TTDE\\n\")\ncat(\"Tie Handling: Events before censors\\n\\n\")\ncat(\"Log-rank Test:\\n\")\nprint(logrank_result)\ncat(\"\\nMedian Survival:\\n\")\nprint(median_survival)\n\n# Return results object\nresults\n\n# ==============================================================================\n# End of Analysis: CC-01\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "At tied time points (day 84), events processed before censors",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "KM survival estimate at day 84 is correct (matches gold to 4 decimals)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Log-rank test p-value matches gold to 4 decimal places",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All ITT subjects included (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Censoring indicator correctly used (CNSR=0 is event, CNSR=1 is censor)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Number at risk table correct at each timepoint",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

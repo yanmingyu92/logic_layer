@@ -1,0 +1,110 @@
+{
+  "task_id": "A06",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_1_1_HIGHDOSE",
+    "title": "Summary of Demographics — Xanomeline High Dose",
+    "format": "RTF",
+    "gold_status": "pending_reference_execution"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL before the high-dose delta."
+      },
+      {
+        "key": "n",
+        "description": "Count of analysis-population subjects in the Xanomeline High Dose arm (TRT01P)."
+      },
+      {
+        "key": "age_mean",
+        "description": "Mean AGE (2 decimals) of the high-dose subgroup."
+      },
+      {
+        "key": "age_sd",
+        "description": "Standard deviation of AGE (2 decimals) of the high-dose subgroup."
+      },
+      {
+        "key": "age_median",
+        "description": "Median AGE of the high-dose subgroup."
+      },
+      {
+        "key": "sex_f",
+        "description": "Count of female (SEX=='F') subjects in the high-dose subgroup."
+      },
+      {
+        "key": "sex_m",
+        "description": "Count of male (SEX=='M') subjects in the high-dose subgroup."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A06-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "ITT population (ITTFL=='Y') applied before the high-dose delta.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A06-EXEC-N",
+      "type": "executable_equals",
+      "result_path": "n",
+      "expected": 84,
+      "rationale": "High-dose subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A06-EXEC-AGE-MEAN",
+      "type": "executable_close",
+      "result_path": "age_mean",
+      "expected": 74.38,
+      "tolerance": 0.01,
+      "rationale": "High-dose mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A06-EXEC-AGE-SD",
+      "type": "executable_close",
+      "result_path": "age_sd",
+      "expected": 7.89,
+      "tolerance": 0.01,
+      "rationale": "High-dose age SD.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A06-EXEC-AGE-MED",
+      "type": "executable_close",
+      "result_path": "age_median",
+      "expected": 76.0,
+      "tolerance": 0.01,
+      "rationale": "High-dose median age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A06-EXEC-SEX-F",
+      "type": "executable_equals",
+      "result_path": "sex_f",
+      "expected": 40,
+      "rationale": "High-dose female count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A06-EXEC-SEX-M",
+      "type": "executable_equals",
+      "result_path": "sex_m",
+      "expected": 44,
+      "rationale": "High-dose male count.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "ADHOC_DEMO_01_HIGHDOSE"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

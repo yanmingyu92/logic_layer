@@ -1,0 +1,95 @@
+{
+  "task_id": "H07",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H07",
+    "title": "Ad-hoc: As-Treated vs. As-Randomized Reconciliation",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL (Safety)."
+      },
+      {
+        "key": "discordant_planned_actual",
+        "description": "Count of subjects where TRT01P != TRT01A."
+      },
+      {
+        "key": "astreated_total_n",
+        "description": "Total subjects in the as-treated analysis."
+      },
+      {
+        "key": "placebo_astreated_n",
+        "description": "As-treated (TRT01A) Placebo count."
+      },
+      {
+        "key": "low_astreated_n",
+        "description": "As-treated (TRT01A) Low-dose count."
+      },
+      {
+        "key": "high_astreated_n",
+        "description": "As-treated (TRT01A) High-dose count."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H07-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADSL (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-DISCORDANT_PLANNED_ACTUAL",
+      "type": "executable_equals",
+      "result_path": "discordant_planned_actual",
+      "expected": 0,
+      "rationale": "Count of subjects where TRT01P != TRT01A.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-ASTREATED_TOTAL_N",
+      "type": "executable_equals",
+      "result_path": "astreated_total_n",
+      "expected": 254,
+      "rationale": "Total subjects in the as-treated analysis.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-PLACEBO_ASTREATED_N",
+      "type": "executable_equals",
+      "result_path": "placebo_astreated_n",
+      "expected": 86,
+      "rationale": "As-treated (TRT01A) Placebo count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-LOW_ASTREATED_N",
+      "type": "executable_equals",
+      "result_path": "low_astreated_n",
+      "expected": 84,
+      "rationale": "As-treated (TRT01A) Low-dose count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-HIGH_ASTREATED_N",
+      "type": "executable_equals",
+      "result_path": "high_astreated_n",
+      "expected": 84,
+      "rationale": "As-treated (TRT01A) High-dose count.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_ASTRT_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

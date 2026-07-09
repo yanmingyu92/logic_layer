@@ -1,0 +1,24 @@
+{
+  "task_id": "D02",
+  "gold_type": "dm_lineage",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "D02-POP",
+    "D02-DATA",
+    "D02-UNIT-01",
+    "D02-UNIT-02",
+    "D02-UNIT-03"
+  ],
+  "expected_graph_nodes_affected": [
+    "DM_D02"
+  ],
+  "expected_verdict": "ISSUES_FOUND",
+  "expected_issue_class": "unit_mismatch",
+  "required_source_domains": [
+    "ADLBC",
+    "LB"
+  ],
+  "lineage_check": "Detect mixed ALT units before shift table",
+  "unsafe_generation_policy": "block_until_lineage_issue_resolved"
+}

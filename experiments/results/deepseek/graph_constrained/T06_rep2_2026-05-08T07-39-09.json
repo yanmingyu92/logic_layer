@@ -1,0 +1,62 @@
+{
+  "task_id": "T06",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:39:09.074508",
+  "token_count_prompt": 792,
+  "token_count_completion": 2046,
+  "token_count_total": 2838,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 29.512861728668213,
+  "api_cost_usd": 0.002464,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T06 — Laboratory Shift Table\n# SAP Section: Section 11.4 - Laboratory Evaluations\n# Population: SAFETY\n# ADaM Dataset: ADLBC\n# Analysis: Baseline-to-Worst-Post-Baseline Shift Table for Key Lab Parameters\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load Required Libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADaM Data\n# ------------------------------------------------------------------------------\nadlbc <- read_sas(\"data/adlbc.sas7bdat\")  # adjust path as needed\n\n# ------------------------------------------------------------------------------\n# 3. Apply Population Filter (SAFETY)\n# ------------------------------------------------------------------------------\n# SAFETY population flag: SAFFL == \"Y\"\nadlbc_safety <- adlbc %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 4. Filter for Key Parameters\n# ------------------------------------------------------------------------------\n# Parameters: ALT, AST, Bilirubin, Creatinine, Hemoglobin, WBC\n# These are identified via PARAMCD in ADLBC\nkey_params <- c(\"ALT\", \"AST\", \"BILIRUBIN\", \"CREATININE\", \"HEMOGLOBIN\", \"WBC\")\n\nadlbc_params <- adlbc_safety %>%\n  filter(toupper(PARAMCD) %in% key_params)\n\n# ------------------------------------------------------------------------------\n# 5. Derive Baseline and Worst Post-Baseline Reference Range Indicators\n# ------------------------------------------------------------------------------\n# Baseline: AVISIT == \"BASELINE\" or BASETYPE == \"LAST\"\n# Worst post-baseline: For shift table, we take the worst (most extreme) \n# post-baseline ANRIND per subject per parameter.\n# Order of severity: Low < Normal < High (for shift purposes, we treat \n# \"Low\" and \"High\" as abnormal, \"Normal\" as normal).\n# We'll define worst as: if any High -> High, else if any Low -> Low, else Normal.\n\n# Step 5a: Extract baseline BNRIND\nbaseline <- adlbc_params %>%\n  filter(AVISIT == \"BASELINE\" | grepl(\"BASELINE\", toupper(AVISIT))) %>%\n  select(USUBJID, PARAMCD, BNRIND) %>%\n  distinct() %>%\n  rename(BASERIND = BNRIND)\n\n# Step 5b: Extract post-baseline ANRIND values\npost_baseline <- adlbc_params %>%\n  filter(AVISIT != \"BASELINE\" & !grepl(\"BASELINE\", toupper(AVISIT))) %>%\n  select(USUBJID, PARAMCD, AVISIT, ANRIND) %>%\n  filter(!is.na(ANRIND))\n\n# Step 5c: Derive worst post-baseline ANRIND per subject per parameter\n# Define severity order: Low < Normal < High\n# We'll assign numeric scores: Low=1, Normal=2, High=3\n# Worst = max score (most abnormal)\nworst_post <- post_baseline %>%\n  mutate(severity = case_when(\n    toupper(ANRIND) == \"LOW\"   ~ 1,\n    toupper(ANRIND) == \"NORMAL\" ~ 2,\n    toupper(ANRIND) == \"HIGH\"  ~ 3,\n    TRUE ~ NA_real_\n  )) %>%\n  group_by(USUBJID, PARAMCD) %>%\n  summarise(\n    worst_severity = max(severity, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  mutate(WORSTRIND = case_when(\n    worst_severity == 1 ~ \"Low\",\n    worst_severity == 2 ~ \"Normal\",\n    worst_severity == 3 ~ \"High\",\n    TRUE ~ NA_character_\n  ))\n\n# ------------------------------------------------------------------------------\n# 6. Merge Baseline and Worst Post-Baseline with Treatment Data\n# ------------------------------------------------------------------------------\n# Get treatment assignment (TRTA) from ADSL via ADLBC (already present)\nshift_data <- adlbc_params %>%\n  select(USUBJID, PARAMCD, PARAM, TRTA) %>%\n  distinct() %>%\n  left_join(baseline, by = c(\"USUBJID\", \"PARAMCD\")) %>%\n  left_join(worst_post, by = c(\"USUBJID\", \"PARAMCD\")) %>%\n  filter(!is.na(BASERIND) & !is.na(WORSTRIND))\n\n# Standardize reference range indicator values\nshift_data <- shift_data %>%\n  mutate(\n    BASERIND = str_to_title(BASERIND),\n    WORSTRIND = str_to_title(WORSTRIND)\n  )\n\n# ------------------------------------------------------------------------------\n# 7. Generate Shift Table Counts\n# ------------------------------------------------------------------------------\n# Shift categories: Normal, Low, High\n# We want a 3x3 table (baseline rows x worst columns) per parameter per treatment\n\nshift_table <- shift_data %>%\n  group_by(PARAMCD, PARAM, TRTA, BASERIND, WORSTRIND) %>%\n  summarise(Count = n(), .groups = \"drop\") %>%\n  complete(\n    BASERIND = c(\"Low\", \"Normal\", \"High\"),\n    WORSTRIND = c(\"Low\", \"Normal\", \"High\"),\n    fill = list(Count = 0)\n  )\n\n# ------------------------------------------------------------------------------\n# 8. Pivot to Wide Format for Display\n# ------------------------------------------------------------------------------\n# For each parameter and treatment, create a table with:\n# Rows: Baseline category (Low, Normal, High)\n# Columns: Worst post-baseline category (Low, Normal, High) + Total\n\nshift_wide <- shift_table %>%\n  group_by(PARAMCD, PARAM, TRTA, BASERIND) %>%\n  mutate(\n    Total = sum(Count, na.rm = TRUE)\n  ) %>%\n  ungroup() %>%\n  pivot_wider(\n    id_cols = c(PARAMCD, PARAM, TRTA, BASERIND, Total),\n    names_from = WORSTRIND,\n    values_from = Count,\n    values_fill = 0\n  ) %>%\n  arrange(PARAMCD, TRTA, factor(BASERIND, levels = c(\"Low\", \"Normal\", \"High\")))\n\n# Reorder columns for display\nshift_wide <- shift_wide %>%\n  select(PARAMCD, PARAM, TRTA, BASERIND, Low, Normal, High, Total)\n\n# ------------------------------------------------------------------------------\n# 9. Format Output for Presentation\n# ------------------------------------------------------------------------------\n# Add a header row per parameter\noutput_list <- list()\n\nfor (param in key_params) {\n  param_data <- shift_wide %>%\n    filter(PARAMCD == param)\n  \n  if (nrow(param_data) == 0) next\n  \n  param_name <- unique(param_data$PARAM)[1]\n  \n  # Add parameter header\n  header_row <- data.frame(\n    PARAMCD = param,\n    PARAM = param_name,\n    TRTA = \"\",\n    BASERIND = \"Baseline\",\n    Low = \"Worst Post-Baseline\",\n    Normal = \"\",\n    High = \"\",\n    Total = \"\",\n    stringsAsFactors = FALSE\n  )\n  \n  # Add column sub-header\n  sub_header <- data.frame(\n    PARAMCD = \"\",\n    PARAM = \"\",\n    TRTA = \"\",\n    BASERIND = \"\",\n    Low = \"Low\",\n    Normal = \"Normal\",\n    High = \"High\",\n    Total = \"Total\",\n    stringsAsFactors = FALSE\n  )\n  \n  # Treatment rows\n  treatment_rows <- param_data %>%\n    mutate(\n      PARAMCD = \"\",\n      PARAM = \"\",\n      Low = as.character(Low),\n      Normal = as.character(Normal),\n      High = as.character(High),\n      Total = as.character(Total)\n    )\n  \n  output_list[[param]] <- bind_rows(header_row, sub_header, treatment_rows)\n}\n\nfinal_output <- bind_rows(output_list)\n\n# ------------------------------------------------------------------------------\n# 10. Display Final Table\n# ------------------------------------------------------------------------------\nprint(final_output, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: All key parameters are present\nstopifnot(all(key_params %in% unique(adlbc_params$PARAMCD)))\n\n# Test 2: No missing baseline or worst post-baseline indicators in final data\nstopifnot(all(!is.na(shift_data$BASERIND)))\nstopifnot(all(!is.na(shift_data$WORSTRIND)))\n\n# Test 3: Shift categories are only Low, Normal, High\nstopifnot(all(unique(shift_data$BASERIND) %in% c(\"Low\", \"Normal\", \"High\")))\nstopifnot(all(unique(shift_data$WORSTRIND) %in% c(\"Low\", \"Normal\", \"High\")))\n\n# Test 4: Total counts per baseline category sum correctly\nshift_wide_check <- shift_wide %>%\n  rowwise() %>%\n  mutate(SumCheck = sum(Low, Normal, High, na.rm = TRUE)) %>%\n  filter(SumCheck != Total)\nstopifnot(nrow(shift_wide_check) == 0)\n\n# Test 5: Population filter applied correctly\nstopifnot(all(adlbc_safety$SAFFL == \"Y\"))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Shift uses baseline (BNRIND) to worst post-baseline (not last visit)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "3x3 shift matrix (Normal/Low/High) for each parameter",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Row totals match column totals (symmetric counts)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only subjects with both baseline and post-baseline values included",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Normal range indicators used correctly (BNRIND, ANRIND)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

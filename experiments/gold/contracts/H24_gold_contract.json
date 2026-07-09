@@ -1,0 +1,102 @@
+{
+  "task_id": "H24",
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H24",
+    "title": "Amendment: Add Baseline Covariate to the ADAS-Cog Model",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "superseded",
+        "description": "true if the prior graph version was superseded, not overwritten."
+      },
+      {
+        "key": "model",
+        "description": "The statistical model retained/updated."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H24-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "Efficacy",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_AMEND_BASE_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-SUPERSEDED",
+      "type": "governance_equals",
+      "result_path": "superseded",
+      "expected": true,
+      "rationale": "Correct governance determination for 'superseded'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-MODEL",
+      "type": "governance_equals",
+      "result_path": "model",
+      "expected": "MMRM",
+      "rationale": "Correct governance determination for 'model'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H24-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "medium",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_AMEND_BASE_01"
+  ],
+  "status": "structured_contract_pending_human_review"
+}

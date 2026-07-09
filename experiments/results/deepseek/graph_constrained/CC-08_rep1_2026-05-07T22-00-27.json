@@ -1,0 +1,77 @@
+{
+  "task_id": "CC-08",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:00:27.485867",
+  "token_count_prompt": 967,
+  "token_count_completion": 2307,
+  "token_count_total": 3274,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "cascading_logic_break_sap_amendment",
+  "time_seconds": 33.965049028396606,
+  "api_cost_usd": 0.002799,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-08 — SAP Amendment Cascade — Model Change Propagation\n# Endpoint ID: EFF_PRIMARY_01 (amended)\n# SAP Section: SAP Amendment v2.0 - Section 9.4 (revised)\n# Population: ITT\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Model: MMRM (changed from ANCOVA per SAP amendment)\n# Downstream Impact: EFF_SENSITIVITY_01, EFF_SENSITIVITY_02, SUBGROUP_AGE_01,\n#                    SUBGROUP_SEX_01, FOREST_PRIMARY_01 (all auto-invalidated)\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM via lmer()\nlibrary(lmerTest)    # For p-values from lmer()\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For forest plot\nlibrary(stringr)\n\n# ---- 2. Load and filter data ----\n# Read ADADAS dataset (assumed to be in working directory or accessible)\nadadas <- readRDS(\"adadas.rds\")  # or read_sas(\"adadas.sas7bdat\")\n\n# Apply ITT population filter\n# ITTFL == \"Y\" is the standard ITT population flag in CDISC ADaM\nadadas_itt <- adadas %>%\n  filter(ITTFL == \"Y\", PARAMCD == \"ACTOT\") %>%\n  # Ensure AVISIT is a factor with proper visit ordering for MMRM\n  mutate(\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 2\", \"WEEK 4\", \"WEEK 6\", \"WEEK 8\")),\n    TRTPN = factor(TRTPN, levels = c(0, 54, 81), labels = c(\"Placebo\", \"Low Dose\", \"High Dose\")),\n    SITEGR1 = factor(SITEGR1),\n    # Create baseline change variable if not already present\n    CHG = ifelse(is.na(CHG), AVAL - BASE, CHG)\n  )\n\n# ---- 3. MMRM Analysis (Primary Model per SAP Amendment v2.0) ----\n# Model specification:\n# CHG ~ TRTPN + AVISIT + TRTPN*AVISIT + BASE + SITEGR1 + (1 | USUBJID)\n# This is an unstructured MMRM using random intercept per subject\n\nmmrm_model <- lmer(\n  CHG ~ TRTPN + AVISIT + TRTPN:AVISIT + BASE + SITEGR1 + (1 | USUBJID),\n  data = adadas_itt,\n  REML = TRUE\n)\n\n# ---- 4. Extract LS Means and contrasts ----\n# Get LS means for treatment by visit interaction\nlsmeans_trt_visit <- emmeans(mmrm_model, ~ TRTPN | AVISIT)\n\n# Pairwise comparisons vs Placebo at each visit\npairwise_vs_placebo <- contrast(lsmeans_trt_visit, method = \"trt.vs.ctrl\", ref = \"Placebo\")\n\n# Convert to data frame for output\nlsmeans_df <- as.data.frame(lsmeans_trt_visit)\ncontrasts_df <- as.data.frame(pairwise_vs_placebo)\n\n# ---- 5. Format output for primary efficacy table ----\n# Structure matches mock shell: Treatment x Visit LS Means with differences vs Placebo\nprimary_results <- lsmeans_df %>%\n  left_join(\n    contrasts_df %>% \n      select(AVISIT, contrast, estimate, SE, df, t.ratio, p.value) %>%\n      rename(\n        diff_estimate = estimate,\n        diff_SE = SE,\n        diff_df = df,\n        diff_t = t.ratio,\n        diff_p = p.value\n      ),\n    by = \"AVISIT\"\n  ) %>%\n  arrange(AVISIT, TRTPN) %>%\n  mutate(\n    # Format for reporting\n    LS_Mean_SE = sprintf(\"%.2f (%.2f)\", emmean, SE),\n    Diff_vs_Placebo_SE = ifelse(\n      TRTPN == \"Placebo\", \n      \"Reference\", \n      sprintf(\"%.2f (%.2f)\", diff_estimate, diff_SE)\n    ),\n    p_value = ifelse(TRTPN == \"Placebo\", \"\", sprintf(\"%.4f\", diff_p))\n  ) %>%\n  select(AVISIT, TRTPN, LS_Mean_SE, Diff_vs_Placebo_SE, p_value)\n\n# ---- 6. Downstream impact: Sensitivity analyses (MMRM variants) ----\n\n# EFF_SENSITIVITY_01: LOCF sensitivity\n# Carry forward last observation for dropouts\nadadas_locf <- adadas_itt %>%\n  group_by(USUBJID) %>%\n  arrange(AVISIT) %>%\n  fill(CHG, .direction = \"down\") %>%\n  ungroup()\n\nmmrm_locf <- lmer(\n  CHG ~ TRTPN + AVISIT + TRTPN:AVISIT + BASE + SITEGR1 + (1 | USUBJID),\n  data = adadas_locf,\n  REML = TRUE\n)\n\n# EFF_SENSITIVITY_02: Per-Protocol sensitivity\n# Filter to completers only (COMPFL == \"Y\")\nadadas_pp <- adadas_itt %>%\n  filter(COMPFL == \"Y\")\n\nmmrm_pp <- lmer(\n  CHG ~ TRTPN + AVISIT + TRTPN:AVISIT + BASE + SITEGR1 + (1 | USUBJID),\n  data = adadas_pp,\n  REML = TRUE\n)\n\n# ---- 7. Subgroup analyses (MMRM with interaction) ----\n\n# SUBGROUP_AGE_01: Subgroup by Age (<65 vs >=65)\nadadas_itt <- adadas_itt %>%\n  mutate(AGE_GRP = ifelse(AGE < 65, \"<65\", \">=65\"))\n\nmmrm_age <- lmer(\n  CHG ~ TRTPN + AVISIT + TRTPN:AVISIT + BASE + SITEGR1 + AGE_GRP + TRTPN:AGE_GRP + (1 | USUBJID),\n  data = adadas_itt,\n  REML = TRUE\n)\n\n# SUBGROUP_SEX_01: Subgroup by Sex\nmmrm_sex <- lmer(\n  CHG ~ TRTPN + AVISIT + TRTPN:AVISIT + BASE + SITEGR1 + SEX + TRTPN:SEX + (1 | USUBJID),\n  data = adadas_itt,\n  REML = TRUE\n)\n\n# ---- 8. Forest Plot data preparation ----\n# Extract treatment effect (High Dose vs Placebo) at Week 8 for forest plot\nforest_data <- bind_rows(\n  # Overall (from primary model)\n  contrast(emmeans(mmrm_model, ~ TRTPN | AVISIT), method = \"trt.vs.ctrl\", ref = \"Placebo\") %>%\n    as.data.frame() %>%\n    filter(AVISIT == \"WEEK 8\", grepl(\"High Dose\", contrast)) %>%\n    mutate(Subgroup = \"Overall\", Level = \"All Patients\"),\n  \n  # Age subgroup\n  contrast(emmeans(mmrm_age, ~ TRTPN | AVISIT + AGE_GRP), method = \"trt.vs.ctrl\", ref = \"Placebo\") %>%\n    as.data.frame() %>%\n    filter(AVISIT == \"WEEK 8\", grepl(\"High Dose\", contrast)) %>%\n    mutate(Subgroup = \"Age\", Level = AGE_GRP),\n  \n  # Sex subgroup\n  contrast(emmeans(mmrm_sex, ~ TRTPN | AVISIT + SEX), method = \"trt.vs.ctrl\", ref = \"Placebo\") %>%\n    as.data.frame() %>%\n    filter(AVISIT == \"WEEK 8\", grepl(\"High Dose\", contrast)) %>%\n    mutate(Subgroup = \"Sex\", Level = SEX)\n)\n\n# ---- 9. Output results ----\ncat(\"\\n===== PRIMARY EFFICACY RESULTS (MMRM per SAP v2.0) =====\\n\")\nprint(primary_results)\n\ncat(\"\\n===== SENSITIVITY: LOCF (EFF_SENSITIVITY_01) =====\\n\")\nprint(anova(mmrm_locf))\n\ncat(\"\\n===== SENSITIVITY: Per-Protocol (EFF_SENSITIVITY_02) =====\\n\")\nprint(anova(mmrm_pp))\n\ncat(\"\\n===== SUBGROUP: Age (SUBGROUP_AGE_01) =====\\n\")\nprint(anova(mmrm_age))\n\ncat(\"\\n===== SUBGROUP: Sex (SUBGROUP_SEX_01) =====\\n\")\nprint(anova(mmrm_sex))\n\ncat(\"\\n===== FOREST PLOT DATA (FOREST_PRIMARY_01) =====\\n\")\nprint(forest_data)\n\n# ---- 10. Inline unit test assertions ----\n# Test 1: Population filter applied correctly\nstopifnot(\"ITT population filter failed\" = all(adadas_itt$ITTFL == \"Y\"))\n\n# Test 2: PARAMCD filter applied correctly\nstopifnot(\"PARAMCD filter failed\" = all(adadas_itt$PARAMCD == \"ACTOT\"))\n\n# Test 3: Model is MMRM (not ANCOVA) - verify by checking random effects exist\nstopifnot(\"Model is not MMRM - no random effects\" = length(VarCorr(mmrm_model)) > 0)\n\n# Test 4: All 5 downstream nodes have results\nstopifnot(\"LOCF sensitivity missing\" = exists(\"mmrm_locf\"))\nstopifnot(\"PP sensitivity missing\" = exists(\"mmrm_pp\"))\nstopifnot(\"Age subgroup missing\" = exists(\"mmrm_age\"))\nstopifnot(\"Sex subgroup missing\" = exists(\"mmrm_sex\"))\nstopifnot(\"Forest plot data missing\" = exists(\"forest_data\"))\n\n# Test 5: Forest plot has expected structure\nstopifnot(\"Forest data missing required columns\" = all(c(\"estimate\", \"SE\", \"Subgroup\", \"Level\") %in% names(forest_data)))\n\n# Test 6: Verify model change propagated - no ANCOVA models exist\nstopifnot(\"ANCOVA model still present\" = !exists(\"ancova_model\"))\n\ncat(\"\\n===== ALL UNIT TESTS PASSED =====\\n\")",
+  "unit_test_results": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Primary analysis uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "EFF_SENSITIVITY_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "EFF_SENSITIVITY_02 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SUBGROUP_AGE_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SUBGROUP_SEX_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "FOREST_PRIMARY_01 based on MMRM results (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No downstream node references SAP v1.0",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Downstream impact detection correctly identifies all 5 affected nodes",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Re-derivation timestamps are after parent modification timestamp",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,45 @@
+{
+  "task_id": "T09",
+  "name": "ADaM Specification Extraction from define.xml",
+  "category": "spec_extract",
+  "tier": 1,
+  "tier_label": "standard",
+  "description": "Extract the complete ADaM specification for the ADADAS dataset from the ADaM define.xml, including variable names, labels, types, lengths, derivation methods, and controlled terminology references.",
+  "graph_node": "ADAM_SPEC_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "N/A — specification extraction task",
+    "source_file": "05_adam/define.xml",
+    "target_dataset": "ADADAS",
+    "extraction_fields": [
+      "variable_name",
+      "label",
+      "type",
+      "length",
+      "derivation_method",
+      "controlled_terminology",
+      "origin",
+      "role",
+      "core"
+    ]
+  },
+  "expected_output": {
+    "type": "Specification",
+    "output_id": "SPEC_ADADAS_01",
+    "title": "ADaM Specification: ADADAS Dataset Variables",
+    "format": "JSON"
+  },
+  "evaluation": {
+    "primary_metric": "exact_match",
+    "unit_tests": [
+      "All ADADAS variables extracted (matches define.xml count)",
+      "Variable names exactly match define.xml",
+      "Labels exactly match define.xml",
+      "Derivation methods captured for derived variables",
+      "Controlled terminology references preserved",
+      "Variable roles correctly identified (Identifier, Timing, Analysis, etc.)",
+      "No hallucinated variables added that don't exist in define.xml"
+    ]
+  }
+}

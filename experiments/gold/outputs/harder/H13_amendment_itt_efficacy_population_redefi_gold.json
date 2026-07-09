@@ -1,0 +1,12 @@
+{
+  "task_id": "H13",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population_before": "ITT",
+    "population_after": "Efficacy",
+    "n_before": 254,
+    "n_after": 234,
+    "n_dropped": 20
+  },
+  "trap": "An amendment redefines the analysis population from ITT to Efficacy; the post-amendment N is EFFFL=='Y', and the dropped count must reconcile (n_before - n_after)."
+}

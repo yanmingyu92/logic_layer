@@ -1,0 +1,62 @@
+{
+  "task_id": "T01",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T21:50:57.313786",
+  "token_count_prompt": 623,
+  "token_count_completion": 911,
+  "token_count_total": 1534,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 14.945431470870972,
+  "api_cost_usd": 0.00117,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T01 — Demographics Summary Table (Table 14.1.1)\n# SAP Section: 9.1 - Demographics and Baseline Characteristics\n# Dataset: ADSL\n# Population: ITT (ITTFL == \"Y\")\n# Output: Summary table of age, sex, race, ethnicity by treatment group\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)      # for reading .sas7bdat files\nlibrary(tableone)   # for CreateTableOne\nlibrary(knitr)      # for kable formatting\n\n# ---- 2. Load ADSL dataset ----\n# Adjust path as needed for your environment\nadsl <- read_sas(\"data/raw/CDISCPILOT01/adsl.sas7bdat\")\n\n# ---- 3. Apply ITT population filter ----\nadsl_itt <- adsl %>%\n  filter(ITTFL == \"Y\")\n\n# ---- 4. Define variables for demographics table ----\n# Categorical variables\ncat_vars <- c(\"SEX\", \"RACE\", \"ETHNIC\")\n\n# Continuous variables\ncont_vars <- c(\"AGE\")\n\n# Treatment grouping variable\ngroup_var <- \"TRT01P\"\n\n# ---- 5. Create summary table using tableone ----\n# This produces stratified summary statistics by treatment group\ntab_demo <- CreateTableOne(\n  vars = c(cont_vars, cat_vars),\n  strata = group_var,\n  data = adsl_itt,\n  factorVars = cat_vars,\n  includeNA = FALSE,\n  test = FALSE,          # No hypothesis testing for demographics summary\n  smd = FALSE            # No standardized mean difference for this table\n)\n\n# ---- 6. Convert to a printable data frame ----\ntab_demo_print <- print(\n  tab_demo,\n  showAllLevels = TRUE,\n  nonnormal = NULL,\n  catDigits = 1,\n  contDigits = 1,\n  pvalue = FALSE,\n  quote = FALSE,\n  noSpaces = TRUE,\n  printToggle = FALSE\n)\n\n# ---- 7. Format as a clean data frame for output ----\n# Extract the matrix and convert to data frame\ndemo_df <- as.data.frame(tab_demo_print, stringsAsFactors = FALSE)\n\n# Add a column for variable names (first column)\ndemo_df <- cbind(Variable = rownames(demo_df), demo_df)\nrownames(demo_df) <- NULL\n\n# Rename columns for clarity\ncolnames(demo_df)[1] <- \"Characteristic\"\ncolnames(demo_df)[2] <- \"Level\"\n\n# ---- 8. Output the table ----\n# Print to console with kable for clean formatting\nkable(demo_df, caption = \"Table 14.1.1: Demographics and Baseline Characteristics (ITT Population)\")\n\n# ---- 9. (Optional) Save to CSV ----\n# write.csv(demo_df, \"output/tables/t01_demographics_summary.csv\", row.names = FALSE)\n\n# ==============================================================================\n# Unit Test Assertions (as comments)\n# ==============================================================================\n# 1. Population filter: nrow(adsl_itt) should equal sum(adsl$ITTFL == \"Y\")\n#    assertthat::assert_that(nrow(adsl_itt) == sum(adsl$ITTFL == \"Y\"))\n#\n# 2. All treatment groups present: length(unique(adsl_itt$TRT01P)) >= 3\n#    assertthat::assert_that(length(unique(adsl_itt$TRT01P)) >= 3)\n#\n# 3. No missing values in key variables after filtering:\n#    assertthat::assert_that(all(!is.na(adsl_itt$AGE)))\n#    assertthat::assert_that(all(!is.na(adsl_itt$SEX)))\n#\n# 4. Output table has expected structure:\n#    assertthat::assert_that(\"Characteristic\" %in% colnames(demo_df))\n#    assertthat::assert_that(ncol(demo_df) == length(unique(adsl_itt$TRT01P)) + 2)\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

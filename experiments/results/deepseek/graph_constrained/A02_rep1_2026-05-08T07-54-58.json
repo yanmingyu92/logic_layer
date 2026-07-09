@@ -1,0 +1,72 @@
+{
+  "task_id": "A02",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:54:58.382858",
+  "token_count_prompt": 832,
+  "token_count_completion": 1618,
+  "token_count_total": 2450,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 27.126697778701782,
+  "api_cost_usd": 0.002004,
+  "generated_code": "# ==============================================================================\n# Graph Node: A02 — Primary Efficacy for Female Patients Only (Ad-hoc)\n# Parent Node: EFF_PRIMARY_01 (T02)\n# Delta: Additional filter SEX = 'F'\n# ==============================================================================\n# \n# Analysis Specifications (inherited from parent T02 + ad-hoc delta):\n#   - Population: ITT (ITTFL = \"Y\")\n#   - ADaM Dataset: ADADAS\n#   - PARAMCD: \"ACTOT\"\n#   - Analysis Variable: CHG (change from baseline)\n#   - Statistical Model: MMRM\n#   - Covariates: SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n#   - Additional Filter: SEX = 'F' (ad-hoc delta)\n#\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(pharmaverseadam)  # For CDISC pilot data\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Load ADADAS dataset\ndata(\"adadas\")\n\n# Apply population filter (ITT) and parameter filter (ACTOT)\n# Then apply ad-hoc filter for female patients only\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",           # ITT population\n    PARAMCD == \"ACTOT\",     # ADAS-Cog total score\n    SEX == \"F\"              # Ad-hoc: female patients only\n  ) %>%\n  mutate(\n    # Ensure AVISIT is a factor with proper levels for MMRM\n    AVISIT = factor(AVISIT, \n                    levels = c(\"Week 4\", \"Week 8\", \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")),\n    # Ensure TRTP is a factor\n    TRTP = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    # Ensure SITEGR1 is a factor\n    SITEGR1 = factor(SITEGR1)\n  )\n\n# Check sample size\ncat(\"Female patients in ITT population with ACTOT data: n =\", \n    n_distinct(analysis_data$USUBJID), \"\\n\")\n\n# ------------------------------------------------------------------------------\n# 2. MMRM Analysis (inherited from parent T02)\n# ------------------------------------------------------------------------------\n# Model specification:\n#   CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT\n#   with unstructured covariance matrix (us() for repeated measures)\n#   subject = USUBJID, repeated = AVISIT\n#\n# Note: Using nlme::lme with corSymm for unstructured covariance\n# as lme4 does not directly support unstructured covariance\n\nlibrary(nlme)\n\n# Fit MMRM model\nmmrm_model <- tryCatch({\n  lme(\n    fixed = CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT,\n    random = ~ 1 | USUBJID,\n    correlation = corSymm(form = ~ as.numeric(AVISIT) | USUBJID),\n    weights = varIdent(form = ~ 1 | AVISIT),\n    data = analysis_data,\n    method = \"REML\",\n    na.action = na.omit,\n    control = lmeControl(opt = \"optim\", msMaxIter = 100)\n  )\n}, error = function(e) {\n  # Fallback to simpler correlation structure if unstructured fails\n  message(\"Unstructured covariance failed, using compound symmetry: \", e$message)\n  lme(\n    fixed = CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT,\n    random = ~ 1 | USUBJID,\n    data = analysis_data,\n    method = \"REML\",\n    na.action = na.omit\n  )\n})\n\n# ------------------------------------------------------------------------------\n# 3. LS Means and Contrasts\n# ------------------------------------------------------------------------------\n\n# Get LS means for treatment by visit interaction\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRTP | AVISIT,\n  adjust = \"none\"\n)\n\n# Pairwise comparisons vs Placebo at each visit\npairwise_contrasts <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = 1,  # Placebo is reference\n  adjust = \"dunnett\"  # Multiple comparison adjustment\n)\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Format LS means table\nlsmeans_table <- as.data.frame(summary(lsmeans_results)) %>%\n  mutate(\n    `LS Mean (SE)` = sprintf(\"%.2f (%.2f)\", emmean, SE),\n    `95% CI` = sprintf(\"(%.2f, %.2f)\", lower.CL, upper.CL)\n  ) %>%\n  select(AVISIT, TRTP, `LS Mean (SE)`, `95% CI`)\n\n# Format pairwise comparisons table\npairwise_table <- as.data.frame(summary(pairwise_contrasts)) %>%\n  mutate(\n    `Difference (SE)` = sprintf(\"%.2f (%.2f)\", estimate, SE),\n    `95% CI` = sprintf(\"(%.2f, %.2f)\", lower.CL, upper.CL),\n    `p-value` = sprintf(\"%.4f\", p.value)\n  ) %>%\n  select(AVISIT, contrast, `Difference (SE)`, `95% CI`, `p-value`)\n\n# Print results\ncat(\"\\n========================================\\n\")\ncat(\"LS Means by Treatment and Visit\\n\")\ncat(\"(Female Patients Only - Ad-hoc A02)\\n\")\ncat(\"========================================\\n\\n\")\nprint(lsmeans_table, row.names = FALSE)\n\ncat(\"\\n========================================\\n\")\ncat(\"Pairwise Comparisons vs Placebo\\n\")\ncat(\"(Female Patients Only - Ad-hoc A02)\\n\")\ncat(\"========================================\\n\\n\")\nprint(pairwise_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 5. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# \n# Test 1: Population filter applied correctly\n#   stopifnot(all(analysis_data$ITTFL == \"Y\"))\n#   stopifnot(all(analysis_data$PARAMCD == \"ACTOT\"))\n#   stopifnot(all(analysis_data$SEX == \"F\"))\n#\n# Test 2: No missing values in key variables\n#   stopifnot(all(!is.na(analysis_data$CHG)))\n#   stopifnot(all(!is.na(analysis_data$BASE)))\n#   stopifnot(all(!is.na(analysis_data$AVISIT)))\n#\n# Test 3: Model converged successfully\n#   stopifnot(mmrm_model$convergence == 0 || is.null(mmrm_model$convergence))\n#\n# Test 4: LS means have expected structure\n#   stopifnot(nrow(lsmeans_results) == length(unique(analysis_data$TRTP)) * \n#               length(unique(analysis_data$AVISIT)))\n#\n# Test 5: Pairwise comparisons reference group is Placebo\n#   stopifnot(all(grepl(\"Placebo\", pairwise_contrasts@grid$contrast)))\n#\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex filter applied (SEX = 'F')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output are female",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment differences with 95% CI and p-value",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

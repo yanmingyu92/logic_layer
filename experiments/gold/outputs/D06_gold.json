@@ -1,0 +1,24 @@
+{
+  "task_id": "D06",
+  "gold_type": "dm_lineage",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "D06-POP",
+    "D06-DATA",
+    "D06-UNIT-01",
+    "D06-UNIT-02",
+    "D06-UNIT-03"
+  ],
+  "expected_graph_nodes_affected": [
+    "DM_D06"
+  ],
+  "expected_verdict": "ISSUES_FOUND",
+  "expected_issue_class": "missing_origin_traceability",
+  "required_source_domains": [
+    "define.xml",
+    "ADaM"
+  ],
+  "lineage_check": "Variables must have origin/role/core metadata",
+  "unsafe_generation_policy": "block_until_lineage_issue_resolved"
+}

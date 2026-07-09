@@ -1,0 +1,122 @@
+{
+  "task_id": "H06",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H06",
+    "title": "Ad-hoc: Oldest-Old (>80) Demographics",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population applied before the age subgroup (ITT)."
+      },
+      {
+        "key": "total_n",
+        "description": "Total ITT subjects in the >80 age group."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo ITT subjects aged >80."
+      },
+      {
+        "key": "placebo_age_mean",
+        "description": "Mean AGE (2 dp) of Placebo >80 subgroup."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose ITT subjects aged >80."
+      },
+      {
+        "key": "low_age_mean",
+        "description": "Mean AGE (2 dp) of Low-dose >80 subgroup."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose ITT subjects aged >80."
+      },
+      {
+        "key": "high_age_mean",
+        "description": "Mean AGE (2 dp) of High-dose >80 subgroup."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H06-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Analysis population applied before the age subgroup (ITT).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-TOTAL_N",
+      "type": "executable_equals",
+      "result_path": "total_n",
+      "expected": 77,
+      "rationale": "Total ITT subjects in the >80 age group.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 30,
+      "rationale": "Placebo ITT subjects aged >80.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-PLACEBO_AGE_MEAN",
+      "type": "executable_close",
+      "result_path": "placebo_age_mean",
+      "expected": 84.03,
+      "rationale": "Mean AGE (2 dp) of Placebo >80 subgroup.",
+      "status": "specified_executable",
+      "tolerance": 0.01
+    },
+    {
+      "assertion_id": "H06-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 29,
+      "rationale": "Low-dose ITT subjects aged >80.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-LOW_AGE_MEAN",
+      "type": "executable_close",
+      "result_path": "low_age_mean",
+      "expected": 83.41,
+      "rationale": "Mean AGE (2 dp) of Low-dose >80 subgroup.",
+      "status": "specified_executable",
+      "tolerance": 0.01
+    },
+    {
+      "assertion_id": "H06-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 18,
+      "rationale": "High-dose ITT subjects aged >80.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-HIGH_AGE_MEAN",
+      "type": "executable_close",
+      "result_path": "high_age_mean",
+      "expected": 83.44,
+      "rationale": "Mean AGE (2 dp) of High-dose >80 subgroup.",
+      "status": "specified_executable",
+      "tolerance": 0.01
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_AGE80_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

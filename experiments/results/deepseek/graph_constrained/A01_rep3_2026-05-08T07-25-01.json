@@ -1,0 +1,67 @@
+{
+  "task_id": "A01",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:25:01.671102",
+  "token_count_prompt": 896,
+  "token_count_completion": 1469,
+  "token_count_total": 2365,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.74940323829651,
+  "api_cost_usd": 0.001858,
+  "generated_code": "# ==============================================================================\n# Graph Node: A01 — Demographics for Patients Aged ≥ 65\n# Parent Node: DEMO_01 (T01)\n# Ad-hoc delta: AGE >= 65\n# Population: ITT (ITTFL == \"Y\")\n# ADaM Dataset: ADSL\n# Analysis Variables: AGE, AGEGR1, SEX, RACE, ETHNIC\n# Treatment Variable: TRT01P\n# Treatment Groups: Placebo, Xanomeline Low Dose, Xanomeline High Dose\n# Statistics: Continuous (n, mean, sd, median, min, max); Categorical (n, pct)\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(tableone) # for CreateTableOne\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADSL dataset (adjust path as needed for your environment)\nadsl <- read_sas(\"data/ADSL.sas7bdat\")\n\n# Apply ITT population filter (inherited from parent DEMO_01)\n# AND ad-hoc filter: AGE >= 65\nadsl_sub <- adsl %>%\n  filter(ITTFL == \"Y\", AGE >= 65)\n\n# ------------------------------------------------------------------------------\n# 2. Prepare variables for table\n# ------------------------------------------------------------------------------\n\n# Ensure treatment variable is a factor with correct group order\nadsl_sub <- adsl_sub %>%\n  mutate(\n    TRT01P = factor(TRT01P, \n                    levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    # Ensure categorical variables are factors for proper table display\n    AGEGR1 = factor(AGEGR1),\n    SEX = factor(SEX),\n    RACE = factor(RACE),\n    ETHNIC = factor(ETHNIC)\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Generate Demographics Summary Table\n# ------------------------------------------------------------------------------\n\n# Define variables for the table\ncontinuous_vars <- c(\"AGE\")\ncategorical_vars <- c(\"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\n\n# Create TableOne object with exact statistics from graph properties\n# - Continuous: n, mean, sd, median, min, max\n# - Categorical: n, pct\ntable_one <- CreateTableOne(\n  vars = c(continuous_vars, categorical_vars),\n  strata = \"TRT01P\",\n  data = adsl_sub,\n  factorVars = categorical_vars,\n  test = FALSE,  # No hypothesis testing for demographics\n  smd = FALSE,   # No standardized mean differences\n  addOverall = TRUE\n)\n\n# Print the table with requested statistics\n# For continuous: show all requested stats\n# For categorical: show n (%) \nprint(table_one, \n      showAllLevels = TRUE,\n      nonnormal = \"AGE\",  # Show median [Q1, Q3] for AGE? No - we want mean/sd per spec\n      # Actually, we want mean, sd, median, min, max for AGE\n      # CreateTableOne by default shows mean (sd) for normal, median [Q1, Q3] for nonnormal\n      # We'll override by not specifying nonnormal and using exact formatting\n      )\n\n# ------------------------------------------------------------------------------\n# 4. Custom Formatting to Match Mock Shell Requirements\n# ------------------------------------------------------------------------------\n\n# Since CreateTableOne default output may not match exactly, \n# we extract and reformat to ensure all requested statistics are shown\n\n# Extract the table as a matrix\ntab_raw <- print(table_one, \n                 showAllLevels = TRUE,\n                 quote = FALSE,\n                 noSpaces = TRUE,\n                 printToggle = FALSE)\n\n# Convert to data frame for further processing\ntab_df <- as.data.frame(tab_raw)\n\n# For continuous variables, ensure we show: n, mean, sd, median, min, max\n# For categorical variables, ensure we show: n (%)\n\n# The table is already structured correctly; we just need to ensure\n# the continuous section shows all 6 requested statistics\n\n# Create a nicely formatted output\ncat(\"\\n============================================================\\n\")\ncat(\"Demographics Summary for Patients Aged ≥ 65 (ITT Population)\\n\")\ncat(\"============================================================\\n\\n\")\n\n# Print the formatted table\nprint(tab_df, row.names = TRUE)\n\n# ------------------------------------------------------------------------------\n# 5. Alternative: Manual table construction for full control\n# ------------------------------------------------------------------------------\n\n# If more control is needed, here's a manual approach:\n\n# For continuous variables\ncont_stats <- adsl_sub %>%\n  group_by(TRT01P) %>%\n  summarise(\n    n = n(),\n    mean = mean(AGE, na.rm = TRUE),\n    sd = sd(AGE, na.rm = TRUE),\n    median = median(AGE, na.rm = TRUE),\n    min = min(AGE, na.rm = TRUE),\n    max = max(AGE, na.rm = TRUE),\n    .groups = \"drop\"\n  )\n\n# For categorical variables\ncat_stats <- adsl_sub %>%\n  select(TRT01P, all_of(categorical_vars)) %>%\n  pivot_longer(cols = -TRT01P, names_to = \"variable\", values_to = \"level\") %>%\n  group_by(TRT01P, variable, level) %>%\n  summarise(n = n(), .groups = \"drop\") %>%\n  group_by(TRT01P, variable) %>%\n  mutate(pct = n / sum(n) * 100) %>%\n  ungroup()\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\n#   assert_that(all(adsl_sub$ITTFL == \"Y\"))\n#   assert_that(all(adsl_sub$AGE >= 65))\n#\n# Test 2: Treatment groups preserved\n#   assert_that(all(levels(adsl_sub$TRT01P) == c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")))\n#\n# Test 3: All analysis variables present\n#   assert_that(all(c(\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\") %in% names(adsl_sub)))\n#\n# Test 4: Continuous statistics computed correctly\n#   assert_that(all(c(\"n\", \"mean\", \"sd\", \"median\", \"min\", \"max\") %in% names(cont_stats)))\n#\n# Test 5: Categorical percentages sum to 100 within each treatment group\n#   cat_stats %>% group_by(TRT01P, variable) %>% summarise(total_pct = sum(pct)) %>%\n#     pull(total_pct) %>% all.equal(rep(100, length(.))) %>% isTRUE()",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

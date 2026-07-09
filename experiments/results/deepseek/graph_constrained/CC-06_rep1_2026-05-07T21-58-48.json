@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-06",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T21:58:48.176783",
+  "token_count_prompt": 865,
+  "token_count_completion": 1425,
+  "token_count_total": 2290,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "alpha_spending_adjustment",
+  "time_seconds": 20.98174476623535,
+  "api_cost_usd": 0.001801,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: CC-06\n# Title: Alpha-Spending Gatekeeping After Interim Look\n# SAP Section: Section 8.2 - Interim Analysis and Alpha Spending\n# Population: ITT\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Statistical Model: MMRM\n# Final Adjusted Alpha: 0.047 (O'Brien-Fleming spending, interim alpha_1=0.003)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM via lmer\nlibrary(lmerTest)    # For p-values from lmer\nlibrary(emmeans)     # For LS means and contrasts\n\n# ------------------------------------------------------------------------------\n# 2. Load and filter data\n# ------------------------------------------------------------------------------\n# Load ADADAS dataset (assumed to be in the working directory or accessible)\nadadas <- readRDS(\"adadas.rds\")  # or read.csv(\"adadas.csv\") as appropriate\n\n# Apply ITT population filter\n# ITTFL == \"Y\" indicates ITT population per ADaM standard\nanalysis_data <- adadas %>%\n  filter(ITTFL == \"Y\", PARAMCD == \"ACTOT\") %>%\n  # Ensure AVISIT is a factor with correct ordering for MMRM\n  mutate(\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 2\", \"WEEK 4\", \"WEEK 6\", \"WEEK 8\")),\n    TRTPN  = factor(TRTPN, levels = c(0, 1), labels = c(\"Placebo\", \"Active\")),\n    USUBJID = factor(USUBJID)\n  )\n\n# Check that we have data\nstopifnot(nrow(analysis_data) > 0)\n\n# ------------------------------------------------------------------------------\n# 3. Fit MMRM model\n# ------------------------------------------------------------------------------\n# MMRM specification:\n# - Fixed effects: TRTPN, AVISIT, TRTPN*AVISIT, baseline (BASE)\n# - Random effects: subject-level random intercept\n# - Unstructured covariance not directly available in lmer; we use random intercept\n#   as a reasonable approximation for clinical trial MMRM\n# - Note: For exact unstructured covariance, use mmrm package or SAS PROC MIXED\n#   This implementation uses lmer as a practical R equivalent\n\nmmrm_model <- lmer(\n  CHG ~ TRTPN * AVISIT + BASE + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# ------------------------------------------------------------------------------\n# 4. Extract treatment effect at Week 8 (primary endpoint timepoint)\n# ------------------------------------------------------------------------------\n# Get LS means contrast for Active vs Placebo at Week 8\nemm_results <- emmeans(mmrm_model, ~ TRTPN | AVISIT)\ncontrast_week8 <- contrast(emm_results, method = \"trt.vs.ctrl\", \n                           ref = \"Placebo\", by = \"AVISIT\")\nweek8_result <- summary(contrast_week8, infer = TRUE) %>%\n  filter(AVISIT == \"WEEK 8\")\n\n# Extract p-value for the treatment difference at Week 8\np_value <- week8_result$p.value[1]\nestimate <- week8_result$estimate[1]\nlower_ci <- week8_result$lower.CL[1]\nupper_ci <- week8_result$upper.CL[1]\n\n# ------------------------------------------------------------------------------\n# 5. Apply alpha-spending gatekeeping\n# ------------------------------------------------------------------------------\n# Final adjusted alpha per O'Brien-Fleming spending (Lan-DeMets):\n# stat_alpha_final = 0.047 (from graph node properties)\n# stat_interim_alpha = 0.003 was consumed at interim; interim was not crossed\n# Therefore, final analysis uses alpha = 0.047\n\nalpha_final <- 0.047\n\n# Decision: significant if p-value < alpha_final\nis_significant <- p_value < alpha_final\n\n# ------------------------------------------------------------------------------\n# 6. Output results\n# ------------------------------------------------------------------------------\n# Create results data frame matching expected output format\nresults <- data.frame(\n  Analysis          = \"Primary Efficacy - Final Analysis\",\n  Population        = \"ITT\",\n  Parameter         = \"ACTOT\",\n  Timepoint         = \"Week 8\",\n  Treatment_Effect  = round(estimate, 3),\n  Lower_CL          = round(lower_ci, 3),\n  Upper_CL          = round(upper_ci, 3),\n  P_Value           = round(p_value, 4),\n  Alpha_Nominal     = 0.05,\n  Alpha_Adjusted    = alpha_final,\n  Interim_Alpha     = 0.003,\n  Interim_Crossed   = FALSE,\n  Significant       = is_significant,\n  stringsAsFactors  = FALSE\n)\n\n# Print results\nprint(results)\n\n# ------------------------------------------------------------------------------\n# 7. Inline unit test assertions\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\nstopifnot(all(analysis_data$ITTFL == \"Y\"))\n\n# Test 2: Only ACTOT parameter included\nstopifnot(all(analysis_data$PARAMCD == \"ACTOT\"))\n\n# Test 3: Model converged successfully\nstopifnot(class(mmrm_model) == \"lmerMod\")\n\n# Test 4: p-value is numeric and between 0 and 1\nstopifnot(is.numeric(p_value), p_value >= 0, p_value <= 1)\n\n# Test 5: Alpha adjustment applied correctly\nstopifnot(alpha_final == 0.047)\n\n# Test 6: Corner case - p=0.048 must be classified as NOT significant\n# This is a defensive check; if p_value happens to be 0.048, ensure it's not significant\nif (abs(p_value - 0.048) < 0.0001) {\n  stopifnot(is_significant == FALSE)\n  message(\"Corner case verified: p=0.048 correctly classified as NOT significant\")\n}\n\n# Test 7: Interim alpha consumption accounted for\nstopifnot(alpha_final < 0.05)  # Adjusted alpha is lower than nominal\n\n# ------------------------------------------------------------------------------\n# 8. Save results (optional, for downstream reporting)\n# ------------------------------------------------------------------------------\nwrite.csv(results, \"cc06_primary_efficacy_results.csv\", row.names = FALSE)\n\nmessage(\"Analysis CC-06 complete. Final adjusted alpha: \", alpha_final)\nmessage(\"P-value: \", round(p_value, 4), \" | Significant: \", is_significant)",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Final analysis uses alpha = 0.047 (NOT 0.05)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Result with p = 0.048 classified as NOT significant",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Footnote references interim alpha-spending adjustment",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interim analysis alpha (0.003) documented in footnote",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "O'Brien-Fleming spending function correctly referenced",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Confidence intervals computed at 95.3% level (1-0.047) or documented at 95%",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,6 @@
+STUDYID,USUBJID,ITTFL,SAFFL,PPROTFL,DVREAS,TRT01P,TRT01A,AGE,SEX
+CDISCPILOT01,01-SYN-CC03-001,Y,Y,N,Missed > 3 consecutive visits,Xanomeline High Dose,Xanomeline High Dose,72,M
+CDISCPILOT01,01-SYN-CC03-002,Y,Y,N,Prohibited concomitant medication,Xanomeline Low Dose,Xanomeline Low Dose,68,F
+CDISCPILOT01,01-SYN-CC03-003,Y,Y,N,Dosing non-compliance (< 80%),Placebo,Placebo,74,M
+CDISCPILOT01,01-SYN-CC03-004,Y,Y,N,Unblinding event,Xanomeline High Dose,Xanomeline High Dose,65,F
+CDISCPILOT01,01-SYN-CC03-005,Y,Y,N,Eligibility criteria violation,Xanomeline Low Dose,Xanomeline Low Dose,71,M

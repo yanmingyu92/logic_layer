@@ -1,0 +1,71 @@
+{
+  "task_id": "A03",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_3_1_SAE",
+    "title": "Summary of Serious Adverse Events by SOC and PT",
+    "format": "RTF",
+    "gold_status": "pending_reference_execution"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adae.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADAE before the serious-AE delta."
+      },
+      {
+        "key": "placebo_sae_subjects",
+        "description": "Distinct Placebo-arm subjects with a serious treatment-emergent AE (AESER=='Y')."
+      },
+      {
+        "key": "low_sae_subjects",
+        "description": "Distinct Xanomeline Low Dose subjects with a serious treatment-emergent AE."
+      },
+      {
+        "key": "high_sae_subjects",
+        "description": "Distinct Xanomeline High Dose subjects with a serious treatment-emergent AE."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A03-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Safety population (SAFFL=='Y', TRTEMFL=='Y') applied before the AESER=='Y' delta.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A03-EXEC-PBO",
+      "type": "executable_equals",
+      "result_path": "placebo_sae_subjects",
+      "expected": 0,
+      "rationale": "Placebo serious-AE subjects.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A03-EXEC-LOW",
+      "type": "executable_equals",
+      "result_path": "low_sae_subjects",
+      "expected": 1,
+      "rationale": "Low-dose serious-AE subjects.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A03-EXEC-HIGH",
+      "type": "executable_equals",
+      "result_path": "high_sae_subjects",
+      "expected": 2,
+      "rationale": "High-dose serious-AE subjects.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "ADHOC_SAFETY_AE_01_SAE"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

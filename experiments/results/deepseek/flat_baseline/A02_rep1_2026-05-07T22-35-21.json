@@ -1,0 +1,72 @@
+{
+  "task_id": "A02",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:35:21.588250",
+  "token_count_prompt": 663,
+  "token_count_completion": 1475,
+  "token_count_total": 2138,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.920589208602905,
+  "api_cost_usd": 0.001802,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A02 (Ad-hoc)\n# Parent: T02 (Primary Efficacy Analysis - ADAS-Cog)\n# Description: Primary efficacy analysis (ADAS-Cog) for female patients only\n# Population: ITT (FASFL == \"Y\")\n# Dataset: ADADAS\n# PARAMCD: ADASCOG (ADAS-Cog total score)\n# Analysis Variable: CHG (Change from baseline)\n# Statistical Model: MMRM (Mixed Model Repeated Measures) - inherited from T02\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)\nlibrary(lmerTest)\nlibrary(emmeans)\nlibrary(ggplot2)\n\n# ==============================================================================\n# 1. Data Loading and Filtering\n# ==============================================================================\n\n# Read ADADAS dataset\nadadas <- read_sas(\"adadas.sas7bdat\")  # or read.csv(\"adadas.csv\")\n\n# Apply ITT population filter and female patients only\n# ITT population: FASFL == \"Y\"\n# Female patients: SEX == \"F\"\nadadas_female <- adadas %>%\n  filter(FASFL == \"Y\", SEX == \"F\") %>%\n  filter(PARAMCD == \"ADASCOG\") %>%\n  filter(!is.na(CHG))  # Remove missing change from baseline\n\n# ==============================================================================\n# 2. Statistical Analysis - MMRM Model\n# ==============================================================================\n\n# MMRM model specification (inherited from T02):\n# - Dependent variable: CHG (change from baseline)\n# - Fixed effects: TRTP (treatment), AVISIT (visit), TRTP*AVISIT interaction\n# - Covariates: BASE (baseline value)\n# - Random effects: Subject (USUBJID) with unstructured covariance\n# - Repeated: AVISIT within subject\n\n# Fit MMRM using lmer with unstructured covariance\n# Note: For unstructured covariance, we use lmer with random slopes per visit\n# This approximates the unstructured covariance structure\nmmrm_model <- lmer(CHG ~ TRTP * AVISIT + BASE + (AVISIT | USUBJID),\n                   data = adadas_female,\n                   REML = TRUE,\n                   control = lmerControl(optimizer = \"bobyqa\"))\n\n# ==============================================================================\n# 3. Model Diagnostics and Results\n# ==============================================================================\n\n# Summary of the model\nmodel_summary <- summary(mmrm_model)\n\n# LS-means for treatment by visit\nlsmeans_results <- emmeans(mmrm_model, \n                           ~ TRTP | AVISIT,\n                           lmer.df = \"satterthwaite\")\n\n# Pairwise comparisons (active vs placebo) at each visit\npairwise_comparisons <- contrast(lsmeans_results,\n                                 method = \"trt.vs.ctrl\",\n                                 ref = \"Placebo\",\n                                 adjust = \"none\")  # No multiplicity adjustment per SAP\n\n# ==============================================================================\n# 4. Output Formatting\n# ==============================================================================\n\n# Create formatted results table\nresults_table <- as.data.frame(summary(lsmeans_results)) %>%\n  mutate(\n    `LS Mean (SE)` = sprintf(\"%.2f (%.2f)\", emmean, SE),\n    `95% CI` = sprintf(\"(%.2f, %.2f)\", lower.CL, upper.CL)\n  ) %>%\n  select(AVISIT, TRTP, `LS Mean (SE)`, `95% CI`)\n\n# Add pairwise comparison results\npairwise_df <- as.data.frame(summary(pairwise_comparisons)) %>%\n  mutate(\n    `Difference (SE)` = sprintf(\"%.2f (%.2f)\", estimate, SE),\n    `95% CI` = sprintf(\"(%.2f, %.2f)\", lower.CL, upper.CL),\n    `p-value` = sprintf(\"%.4f\", p.value)\n  ) %>%\n  select(AVISIT, contrast, `Difference (SE)`, `95% CI`, `p-value`)\n\n# ==============================================================================\n# 5. Visualization (optional but helpful)\n# ==============================================================================\n\n# Create LS-means plot\nlsmeans_plot <- ggplot(as.data.frame(lsmeans_results), \n                       aes(x = AVISIT, y = emmean, color = TRTP, group = TRTP)) +\n  geom_line() +\n  geom_point() +\n  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.2) +\n  labs(title = \"ADAS-Cog Change from Baseline - Female Patients (ITT)\",\n       x = \"Visit\",\n       y = \"LS Mean Change from Baseline (SE)\",\n       color = \"Treatment\") +\n  theme_minimal()\n\n# ==============================================================================\n# 6. Output Results\n# ==============================================================================\n\n# Print results\ncat(\"========================================\\n\")\ncat(\"A02: Primary Efficacy - Female Patients\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"Model: MMRM with unstructured covariance\\n\")\ncat(\"Population: ITT (Female only)\\n\")\ncat(\"Parameter: ADAS-Cog Total Score (CHG)\\n\\n\")\n\ncat(\"--- LS-Means by Treatment and Visit ---\\n\")\nprint(results_table)\n\ncat(\"\\n--- Pairwise Comparisons (Active vs Placebo) ---\\n\")\nprint(pairwise_df)\n\ncat(\"\\n--- Model Summary ---\\n\")\nprint(model_summary)\n\n# ==============================================================================\n# Unit Test Assertions (as comments)\n# ==============================================================================\n# Test 1: Population filter applied correctly\n# assert_that(all(adadas_female$FASFL == \"Y\"))\n# assert_that(all(adadas_female$SEX == \"F\"))\n# assert_that(all(adadas_female$PARAMCD == \"ADASCOG\"))\n\n# Test 2: Model convergence\n# assert_that(all(mmrm_model@optinfo$conv$opt == 0))\n\n# Test 3: Expected number of treatment groups\n# assert_that(length(unique(adadas_female$TRTP)) >= 2)\n\n# Test 4: LS-means are within plausible range for ADAS-Cog (0-70)\n# assert_that(all(lsmeans_results$emmean >= -70 & lsmeans_results$emmean <= 70))\n\n# Test 5: Degrees of freedom are positive\n# assert_that(all(summary(lsmeans_results)$df > 0))\n\n# ==============================================================================\n# Save results to file (optional)\n# ==============================================================================\n# write.csv(results_table, \"a02_female_efficacy_lsmeans.csv\", row.names = FALSE)\n# write.csv(pairwise_df, \"a02_female_efficacy_pairwise.csv\", row.names = FALSE)\n# ggsave(\"a02_female_efficacy_plot.png\", lsmeans_plot, width = 8, height = 6)",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex filter applied (SEX = 'F')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output are female",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment differences with 95% CI and p-value",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

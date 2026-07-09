@@ -1,0 +1,72 @@
+{
+  "task_id": "A05",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T08:04:47.629917",
+  "token_count_prompt": 672,
+  "token_count_completion": 1801,
+  "token_count_total": 2473,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 30.05627679824829,
+  "api_cost_usd": 0.002163,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A05 (Ad-hoc)\n# Parent Node: T02 (Primary Efficacy - MMRM)\n# Description: Primary efficacy analysis for study completers only (Week 24 completers)\n# Dataset: ADADAS\n# Population: ITT (ITTFL == \"Y\")\n# Statistical Model: MMRM (Mixed Model Repeated Measures) - inherited from T02\n# Analysis Variable: CHG (Change from Baseline)\n# Parameter: PARAMCD == \"ACTOT\" (ADAS-Cog Total Score)\n# Completer Definition: Subjects who completed through Week 24 (AVISITN == 24)\n# ==============================================================================\n\n# ---- 1. Load Required Libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(lmerTest)    # For p-values in mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(haven)       # For reading SAS datasets\n\n# ---- 2. Load ADaM Dataset ----\n# Read ADADAS dataset\nadadas <- read_sas(\"data/ADADAS.sas7bdat\")\n\n# ---- 3. Apply Population Filter (ITT) ----\nadadas_itt <- adadas %>%\n  filter(ITTFL == \"Y\")\n\n# ---- 4. Apply Completer Filter (Week 24 completers) ----\n# Identify subjects who have a non-missing CHG value at Week 24 (AVISITN == 24)\ncompleters <- adadas_itt %>%\n  filter(AVISITN == 24, !is.na(CHG)) %>%\n  distinct(USUBJID) %>%\n  pull(USUBJID)\n\nadadas_completers <- adadas_itt %>%\n  filter(USUBJID %in% completers)\n\n# ---- 5. Filter for Analysis Parameter and Visits ----\n# Select ADAS-Cog Total Score (ACTOT) and post-baseline visits up to Week 24\nadadas_analysis <- adadas_completers %>%\n  filter(\n    PARAMCD == \"ACTOT\",\n    AVISITN %in% c(0, 2, 4, 8, 12, 16, 20, 24),  # Include baseline and post-baseline visits\n    !is.na(CHG)  # Ensure change from baseline is available\n  )\n\n# ---- 6. Prepare Data for MMRM ----\n# Ensure categorical variables are factors\nadadas_analysis <- adadas_analysis %>%\n  mutate(\n    USUBJID = as.factor(USUBJID),\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 2\", \"WEEK 4\", \"WEEK 8\", \"WEEK 12\", \n                                        \"WEEK 16\", \"WEEK 20\", \"WEEK 24\")),\n    TRTPN = as.factor(TRTPN),\n    TRTP = as.factor(TRTP),\n    SITEGR1 = as.factor(SITEGR1)\n  )\n\n# ---- 7. Fit MMRM Model ----\n# Model: CHG = TRTP + AVISIT + TRTP*AVISIT + BASE + SITEGR1 + BASE*AVISIT\n# With unstructured covariance matrix (us() | USUBJID)\n# Note: Using lme4 with unstructured covariance requires special handling\n# For simplicity, we use a compound symmetry structure as approximation\n# In production, use SAS PROC MIXED or mmrm package for unstructured\n\nmmrm_model <- lmer(\n  CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SITEGR1 + BASE:AVISIT + \n    (1 | USUBJID),\n  data = adadas_analysis,\n  REML = TRUE\n)\n\n# ---- 8. Compute LS Means and Contrasts ----\n# Get LS means for each treatment group at each visit\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRTP | AVISIT,\n  adjust = \"none\"\n)\n\n# Pairwise comparisons (active vs placebo) at each visit\npairwise_contrasts <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = 1,  # Assuming placebo is the first level\n  adjust = \"none\"\n)\n\n# ---- 9. Format Output ----\n# Extract LS means table\nlsmeans_df <- as.data.frame(summary(lsmeans_results))\nlsmeans_df <- lsmeans_df %>%\n  mutate(\n    `LS Mean (SE)` = paste0(\n      sprintf(\"%.2f\", emmean), \n      \" (\", sprintf(\"%.2f\", SE), \")\"\n    ),\n    `95% CI` = paste0(\n      \"[\", sprintf(\"%.2f\", lower.CL), \", \", sprintf(\"%.2f\", upper.CL), \"]\"\n    )\n  ) %>%\n  select(AVISIT, TRTP, `LS Mean (SE)`, `95% CI`)\n\n# Extract pairwise comparison table\npairwise_df <- as.data.frame(summary(pairwise_contrasts))\npairwise_df <- pairwise_df %>%\n  mutate(\n    `Difference (SE)` = paste0(\n      sprintf(\"%.2f\", estimate), \n      \" (\", sprintf(\"%.2f\", SE), \")\"\n    ),\n    `95% CI` = paste0(\n      \"[\", sprintf(\"%.2f\", lower.CL), \", \", sprintf(\"%.2f\", upper.CL), \"]\"\n    ),\n    `p-value` = sprintf(\"%.4f\", p.value)\n  ) %>%\n  select(AVISIT, contrast, `Difference (SE)`, `95% CI`, `p-value`)\n\n# ---- 10. Print Results ----\ncat(\"========================================\\n\")\ncat(\"A05: Primary Efficacy - Study Completers\\n\")\ncat(\"Population: ITT (Completers through Week 24)\\n\")\ncat(\"Parameter: ADAS-Cog Total Score (ACTOT)\\n\")\ncat(\"Model: MMRM\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"--- LS Means by Treatment and Visit ---\\n\")\nprint(lsmeans_df, row.names = FALSE)\n\ncat(\"\\n--- Pairwise Comparisons (Active vs Placebo) ---\\n\")\nprint(pairwise_df, row.names = FALSE)\n\n# ---- 11. Unit Test Assertions (as comments) ----\n# Test 1: Population filter applied correctly\n# assert_that(all(adadas_analysis$ITTFL == \"Y\"))\n\n# Test 2: Completer filter applied correctly\n# assert_that(all(unique(adadas_analysis$USUBJID) %in% completers))\n\n# Test 3: Only ACTOT parameter included\n# assert_that(all(adadas_analysis$PARAMCD == \"ACTOT\"))\n\n# Test 4: Only post-baseline visits included (AVISITN > 0)\n# assert_that(all(adadas_analysis$AVISITN[adadas_analysis$AVISITN != 0] > 0))\n\n# Test 5: Model converged successfully\n# assert_that(isTRUE(attributes(mmrm_model)$optinfo$conv$opt == 0))\n\n# Test 6: LS means have expected structure\n# assert_that(nrow(lsmeans_df) == length(unique(adadas_analysis$TRTP)) * \n#               length(unique(adadas_analysis$AVISIT)))\n\n# Test 7: Pairwise comparisons have expected structure\n# assert_that(nrow(pairwise_df) == (length(unique(adadas_analysis$TRTP)) - 1) * \n#               length(unique(adadas_analysis$AVISIT)))\n\n# Test 8: No missing values in key analysis variables\n# assert_that(all(!is.na(adadas_analysis$CHG)))\n# assert_that(all(!is.na(adadas_analysis$BASE)))\n\n# Test 9: Completer count is less than or equal to ITT count\n# assert_that(length(completers) <= n_distinct(adadas_itt$USUBJID))\n\n# Test 10: All visits have at least one observation per treatment group\n# assert_that(all(table(adadas_analysis$AVISIT, adadas_analysis$TRTP) > 0))",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N per group ≤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

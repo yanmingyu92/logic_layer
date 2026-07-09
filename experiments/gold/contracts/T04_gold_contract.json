@@ -1,0 +1,143 @@
+{
+  "task_id": "T04",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_1_2",
+    "title": "Summary of Subject Disposition",
+    "format": "RTF",
+    "gold_status": "pending_reference_execution"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "placebo_total",
+        "description": "Total randomized subjects in the Placebo arm (TRT01P)."
+      },
+      {
+        "key": "low_total",
+        "description": "Total randomized subjects in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_total",
+        "description": "Total randomized subjects in the Xanomeline High Dose arm."
+      },
+      {
+        "key": "placebo_completed",
+        "description": "Placebo-arm subjects who completed the study (EOSSTT=='COMPLETED')."
+      },
+      {
+        "key": "low_completed",
+        "description": "Low Dose-arm subjects who completed the study (EOSSTT=='COMPLETED')."
+      },
+      {
+        "key": "high_completed",
+        "description": "High Dose-arm subjects who completed the study (EOSSTT=='COMPLETED')."
+      },
+      {
+        "key": "placebo_discontinued",
+        "description": "Placebo-arm subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "low_discontinued",
+        "description": "Low Dose-arm subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "high_discontinued",
+        "description": "High Dose-arm subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "low_ae_discontinued",
+        "description": "Low Dose-arm subjects who discontinued with discontinuation reason (DCDECOD) of ADVERSE EVENT."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T04-EXEC-PBO-TOT",
+      "type": "executable_equals",
+      "result_path": "placebo_total",
+      "expected": 86,
+      "rationale": "Placebo randomized total.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-TOT",
+      "type": "executable_equals",
+      "result_path": "low_total",
+      "expected": 84,
+      "rationale": "Low-dose randomized total.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-HIGH-TOT",
+      "type": "executable_equals",
+      "result_path": "high_total",
+      "expected": 84,
+      "rationale": "High-dose randomized total.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-PBO-COMP",
+      "type": "executable_equals",
+      "result_path": "placebo_completed",
+      "expected": 58,
+      "rationale": "Placebo completers.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-COMP",
+      "type": "executable_equals",
+      "result_path": "low_completed",
+      "expected": 25,
+      "rationale": "Low-dose completers.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-HIGH-COMP",
+      "type": "executable_equals",
+      "result_path": "high_completed",
+      "expected": 27,
+      "rationale": "High-dose completers.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-PBO-DISC",
+      "type": "executable_equals",
+      "result_path": "placebo_discontinued",
+      "expected": 28,
+      "rationale": "Placebo discontinuations.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-DISC",
+      "type": "executable_equals",
+      "result_path": "low_discontinued",
+      "expected": 59,
+      "rationale": "Low-dose discontinuations.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-HIGH-DISC",
+      "type": "executable_equals",
+      "result_path": "high_discontinued",
+      "expected": 57,
+      "rationale": "High-dose discontinuations.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-AE",
+      "type": "executable_equals",
+      "result_path": "low_ae_discontinued",
+      "expected": 44,
+      "rationale": "Low-dose discontinuations due to adverse event.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "DISP_01"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

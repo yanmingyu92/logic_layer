@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:31:08.094918",
+  "token_count_prompt": 629,
+  "token_count_completion": 1219,
+  "token_count_total": 1848,
+  "logic_consistency_score": 0.7142857142857143,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 18.603639602661133,
+  "api_cost_usd": 0.001511,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T07 — Vital Signs Summary\n# SAP Section: 11.3 - Vital Signs\n# Dataset: ADVS\n# Population: SAFETY\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(assertthat)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADVS dataset\nadvs <- read_sas(\"data/advs.sas7bdat\")\n\n# Apply SAFETY population filter (SAFFL == \"Y\")\nadvs_safety <- advs %>%\n  filter(SAFFL == \"Y\")\n\n# Define vital sign parameters of interest\nparam_codes <- c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")\n\n# Filter for selected parameters and baseline/post-baseline records\nadvs_analysis <- advs_safety %>%\n  filter(PARAMCD %in% param_codes) %>%\n  filter(ANL01FL == \"Y\")  # Analysis flag for valid records\n\n# ------------------------------------------------------------------------------\n# 2. Data Preparation for Summary\n# ------------------------------------------------------------------------------\n\n# Create analysis dataset with baseline and post-baseline values\n# AVAL contains the analysis value (post-baseline)\n# BASE contains the baseline value\nadvs_summary <- advs_analysis %>%\n  mutate(\n    # Create visit label for display\n    VISIT_LABEL = case_when(\n      VISITNUM == 0 ~ \"Baseline\",\n      VISITNUM == 2 ~ \"Week 2\",\n      VISITNUM == 4 ~ \"Week 4\",\n      VISITNUM == 6 ~ \"Week 6\",\n      VISITNUM == 8 ~ \"Week 8\",\n      VISITNUM == 12 ~ \"Week 12\",\n      VISITNUM == 16 ~ \"Week 16\",\n      VISITNUM == 20 ~ \"Week 20\",\n      VISITNUM == 24 ~ \"Week 24\",\n      TRUE ~ as.character(VISIT)\n    ),\n    # Use AVAL for post-baseline, BASE for baseline\n    ANALYSIS_VALUE = ifelse(VISITNUM == 0, BASE, AVAL),\n    TIME_POINT = ifelse(VISITNUM == 0, \"Baseline\", \"Post-Baseline\")\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Descriptive Statistics Calculation\n# ------------------------------------------------------------------------------\n\n# Calculate descriptive statistics by parameter, visit, and treatment group\nvital_summary <- advs_summary %>%\n  group_by(PARAMCD, PARAM, VISITNUM, VISIT_LABEL, TRT01P, TRT01PN) %>%\n  summarise(\n    N = n(),\n    MEAN = mean(ANALYSIS_VALUE, na.rm = TRUE),\n    SD = sd(ANALYSIS_VALUE, na.rm = TRUE),\n    MEDIAN = median(ANALYSIS_VALUE, na.rm = TRUE),\n    MIN = min(ANALYSIS_VALUE, na.rm = TRUE),\n    MAX = max(ANALYSIS_VALUE, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  arrange(PARAMCD, VISITNUM, TRT01PN)\n\n# ------------------------------------------------------------------------------\n# 4. Format Output for Display\n# ------------------------------------------------------------------------------\n\n# Create formatted statistics\nvital_formatted <- vital_summary %>%\n  mutate(\n    # Format statistics with appropriate decimal places\n    N_FMT = as.character(N),\n    MEAN_FMT = sprintf(\"%.1f\", MEAN),\n    SD_FMT = sprintf(\"%.1f\", SD),\n    MEDIAN_FMT = sprintf(\"%.1f\", MEDIAN),\n    MIN_FMT = sprintf(\"%.1f\", MIN),\n    MAX_FMT = sprintf(\"%.1f\", MAX),\n    # Combine into display string\n    STAT_DISPLAY = paste0(\n      N_FMT, \"\\n\",\n      MEAN_FMT, \" (\", SD_FMT, \")\\n\",\n      MEDIAN_FMT, \"\\n\",\n      MIN_FMT, \", \", MAX_FMT\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Pivot to Wide Format for Table Display\n# ------------------------------------------------------------------------------\n\n# Create wide format with treatment groups as columns\nvital_wide <- vital_formatted %>%\n  select(PARAM, VISIT_LABEL, TRT01P, STAT_DISPLAY) %>%\n  pivot_wider(\n    id_cols = c(PARAM, VISIT_LABEL),\n    names_from = TRT01P,\n    values_from = STAT_DISPLAY\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Unit Test Assertions\n# ------------------------------------------------------------------------------\n\n# Assert that we have data for all 4 parameters\nassert_that(\n  all(param_codes %in% unique(advs_analysis$PARAMCD)),\n  msg = \"Missing one or more required vital sign parameters\"\n)\n\n# Assert that we have at least 2 treatment groups\nassert_that(\n  length(unique(advs_analysis$TRT01P)) >= 2,\n  msg = \"Expected at least 2 treatment groups\"\n)\n\n# Assert that all records have non-missing analysis values\nassert_that(\n  all(!is.na(advs_analysis$ANALYSIS_VALUE)),\n  msg = \"Missing analysis values detected\"\n)\n\n# Assert that summary statistics are calculated correctly\nassert_that(\n  nrow(vital_summary) > 0,\n  msg = \"No summary statistics generated\"\n)\n\n# ------------------------------------------------------------------------------\n# 7. Output the Final Table\n# ------------------------------------------------------------------------------\n\n# Print the formatted table\nprint(vital_wide, n = Inf)\n\n# Return the final dataset for further processing if needed\nvital_wide",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 5,
+    "failed": 2,
+    "pass_rate": 0.7142857142857143,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

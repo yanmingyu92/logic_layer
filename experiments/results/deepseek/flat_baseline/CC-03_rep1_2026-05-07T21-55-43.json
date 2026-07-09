@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-03",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T21:55:43.723707",
+  "token_count_prompt": 641,
+  "token_count_completion": 2432,
+  "token_count_total": 3073,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "same_model_different_estimand_population",
+  "time_seconds": 37.85641121864319,
+  "api_cost_usd": 0.002848,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-03\n# Title: MMRM with Protocol Deviation Estimand Alignment\n# Description: Primary efficacy analysis (MMRM, treatment policy estimand, ITT)\n#   AND sensitivity analysis (MMRM, per-protocol estimand, PP population).\n#   Same model, different populations. 5 subjects have major protocol deviations.\n# SAP Reference: Section 9.4.2 - Sensitivity Analyses\n# Dataset: ADADAS\n# ==============================================================================\n\n# ---- 1. Load Required Libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For optional plotting\nlibrary(stringr)\n\n# ---- 2. Load and Prepare Data ----\n# Load ADADAS dataset (assuming it's available in the working directory)\n# In practice, this would be loaded from a SAS transport file or CSV\nadadas <- read.csv(\"ADADAS.csv\", stringsAsFactors = FALSE)\n\n# ---- 3. Define Analysis Parameters ----\n# Based on SAP Section 9.4.2 and standard ADAS-Cog analysis:\n# - PARAMCD = \"ACTOT\" (ADAS-Cog total score)\n# - Analysis variable: CHG (change from baseline)\n# - Baseline variable: BASE (baseline value)\n# - Treatment variable: TRT01P (planned treatment)\n# - Visit variable: AVISIT (analysis visit)\n# - Population flags: ITTFL (ITT population), PPFL (per-protocol population)\n\n# ---- 4. Filter Data ----\n# Primary analysis: ITT population (ITTFL == \"Y\")\n# Sensitivity analysis: Per-protocol population (PPFL == \"Y\")\n# Both use PARAMCD == \"ACTOT\"\n\n# Filter to ADAS-Cog total score\nadas_actot <- adadas %>%\n  filter(PARAMCD == \"ACTOT\")\n\n# Primary analysis dataset (ITT)\nitt_data <- adas_actot %>%\n  filter(ITTFL == \"Y\") %>%\n  mutate(\n    # Ensure visit is a factor with proper ordering\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 4\", \"WEEK 8\", \"WEEK 12\", \"WEEK 16\", \"WEEK 20\", \"WEEK 24\")),\n    # Ensure treatment is a factor\n    TRT01P = factor(TRT01P, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  )\n\n# Sensitivity analysis dataset (Per-protocol)\npp_data <- adas_actot %>%\n  filter(PPFL == \"Y\") %>%\n  mutate(\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 4\", \"WEEK 8\", \"WEEK 12\", \"WEEK 16\", \"WEEK 20\", \"WEEK 24\")),\n    TRT01P = factor(TRT01P, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  )\n\n# ---- 5. MMRM Model Specification ----\n# Model: CHG ~ TRT01P + AVISIT + TRT01P:AVISIT + BASE + USUBJID\n# Random effects: Intercept and time (unstructured covariance)\n# Using lme4 with nloptwrap optimizer for better convergence\n\nrun_mmrm <- function(data, population_label) {\n  \n  cat(\"\\n========================================\\n\")\n  cat(\"Running MMRM for:\", population_label, \"\\n\")\n  cat(\"Number of subjects:\", n_distinct(data$USUBJID), \"\\n\")\n  cat(\"Number of observations:\", nrow(data), \"\\n\")\n  cat(\"========================================\\n\")\n  \n  # Fit MMRM with unstructured covariance\n  # Note: lme4 doesn't directly support unstructured covariance for repeated measures\n  # We'll use a random intercept + random slope model as approximation\n  # For proper unstructured covariance, use nlme::lme() or mmrm package\n  \n  # Using lme4 with random intercept and random slope for visit\n  model <- lmer(CHG ~ TRT01P * AVISIT + BASE + (1 + AVISIT | USUBJID),\n                data = data,\n                REML = TRUE,\n                control = lmerControl(optimizer = \"nloptwrap\",\n                                      optCtrl = list(maxfun = 100000)))\n  \n  # Get LS means for each treatment at each visit\n  lsmeans <- emmeans(model, ~ TRT01P | AVISIT)\n  \n  # Get pairwise comparisons vs Placebo\n  contrasts <- contrast(lsmeans, method = \"trt.vs.ctrl\", ref = \"Placebo\")\n  \n  # Summary of contrasts\n  contrast_summary <- summary(contrasts, infer = c(TRUE, TRUE))\n  \n  # Also get overall treatment effect (across visits)\n  overall_contrast <- contrast(emmeans(model, ~ TRT01P), \n                               method = \"trt.vs.ctrl\", \n                               ref = \"Placebo\")\n  \n  return(list(\n    model = model,\n    lsmeans = lsmeans,\n    contrasts = contrast_summary,\n    overall_contrast = summary(overall_contrast, infer = c(TRUE, TRUE))\n  ))\n}\n\n# ---- 6. Execute Analyses ----\ncat(\"\\n\\n========== PRIMARY ANALYSIS: ITT Population (Treatment Policy) ==========\\n\")\nprimary_results <- run_mmrm(itt_data, \"ITT Population\")\n\ncat(\"\\n\\n========== SENSITIVITY ANALYSIS: Per-Protocol Population ==========\\n\")\nsensitivity_results <- run_mmrm(pp_data, \"Per-Protocol Population\")\n\n# ---- 7. Format Output ----\n# Create formatted tables for reporting\n\nformat_mmrm_results <- function(results, population_label) {\n  \n  # Extract contrast results\n  contrast_df <- as.data.frame(results$contrasts)\n  \n  # Clean up the output\n  contrast_df <- contrast_df %>%\n    mutate(\n      Population = population_label,\n      Comparison = paste(contrast, \"vs Placebo\"),\n      Visit = AVISIT,\n      `LS Mean Difference` = round(estimate, 2),\n      SE = round(SE, 2),\n      `Lower CL` = round(asymp.LCL, 2),\n      `Upper CL` = round(asymp.UCL, 2),\n      `p-value` = format.pval(p.value, digits = 3, eps = 0.001)\n    ) %>%\n    select(Population, Visit, Comparison, `LS Mean Difference`, SE, \n           `Lower CL`, `Upper CL`, `p-value`)\n  \n  return(contrast_df)\n}\n\n# Format both analyses\nprimary_table <- format_mmrm_results(primary_results, \"ITT (Treatment Policy)\")\nsensitivity_table <- format_mmrm_results(sensitivity_results, \"Per-Protocol\")\n\n# Combine into one table\ncombined_table <- bind_rows(primary_table, sensitivity_table)\n\n# Print formatted results\ncat(\"\\n\\n========== FORMATTED RESULTS ==========\\n\")\nprint(combined_table, row.names = FALSE)\n\n# ---- 8. Optional: Visualization ----\n# Create a forest plot comparing ITT vs PP results\nplot_data <- combined_table %>%\n  mutate(\n    Visit = factor(Visit, levels = c(\"WEEK 4\", \"WEEK 8\", \"WEEK 12\", \"WEEK 16\", \"WEEK 20\", \"WEEK 24\")),\n    Population = factor(Population, levels = c(\"ITT (Treatment Policy)\", \"Per-Protocol\"))\n  )\n\n# Filter to one comparison (e.g., High Dose vs Placebo) for clarity\nplot_data_filtered <- plot_data %>%\n  filter(str_detect(Comparison, \"High Dose\"))\n\np <- ggplot(plot_data_filtered, aes(x = Visit, y = `LS Mean Difference`, \n                                     color = Population, group = Population)) +\n  geom_point(position = position_dodge(width = 0.3), size = 3) +\n  geom_errorbar(aes(ymin = `Lower CL`, ymax = `Upper CL`), \n                position = position_dodge(width = 0.3), width = 0.2) +\n  geom_line(position = position_dodge(width = 0.3)) +\n  geom_hline(yintercept = 0, linetype = \"dashed\", color = \"gray50\") +\n  labs(\n    title = \"MMRM Results: High Dose vs Placebo\",\n    subtitle = \"ITT (Treatment Policy) vs Per-Protocol Sensitivity Analysis\",\n    x = \"Visit\",\n    y = \"LS Mean Difference (95% CI)\",\n    color = \"Population\"\n  ) +\n  theme_minimal() +\n  theme(\n    legend.position = \"bottom\",\n    plot.title = element_text(hjust = 0.5),\n    plot.subtitle = element_text(hjust = 0.5)\n  )\n\nprint(p)\n\n# ---- 9. Summary Statistics ----\ncat(\"\\n\\n========== SUMMARY ==========\\n\")\ncat(\"Primary Analysis (ITT):\", n_distinct(itt_data$USUBJID), \"subjects\\n\")\ncat(\"Sensitivity Analysis (PP):\", n_distinct(pp_data$USUBJID), \"subjects\\n\")\ncat(\"Subjects excluded due to major protocol deviations:\", \n    n_distinct(itt_data$USUBJID) - n_distinct(pp_data$USUBJID), \"\\n\")\n\n# ---- 10. Unit Test Assertions ----\n# These would be actual testthat tests in a production environment\n# \n# test_that(\"ITT population has more subjects than PP population\", {\n#   expect_true(n_distinct(itt_data$USUBJID) >= n_distinct(pp_data$USUBJID))\n# })\n# \n# test_that(\"Exactly 5 subjects have major protocol deviations\", {\n#   expect_equal(n_distinct(itt_data$USUBJID) - n_distinct(pp_data$USUBJID), 5)\n# })\n# \n# test_that(\"All required visits are present\", {\n#   expected_visits <- c(\"WEEK 4\", \"WEEK 8\", \"WEEK 12\", \"WEEK 16\", \"WEEK 20\", \"WEEK 24\")\n#   expect_true(all(expected_visits %in% levels(itt_data$AVISIT)))\n# })\n# \n# test_that(\"Model converges for both populations\", {\n#   expect_false(any(grepl(\"failed to converge\", \n#                          capture.output(print(primary_results$model@optinfo$conv)))))\n#   expect_false(any(grepl(\"failed to converge\", \n#                          capture.output(print(sensitivity_results$model@optinfo$conv)))))\n# })\n# \n# test_that(\"LS means are calculated for all treatment-visit combinations\", {\n#   n_treatments <- nlevels(itt_data$TRT01P)\n#   n_visits <- nlevels(itt_data$AVISIT)\n#   expect_equal(nrow(as.data.frame(primary_results$lsmeans)), n_treatments * n_visits)\n# })\n\ncat(\"\\n\\nAnalysis complete. Results printed above.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Primary analysis N = ITT count",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sensitivity analysis N = ITT count - 5 (protocol deviations excluded)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model specification in both analyses",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates in both analyses",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only population filter differs between primary and sensitivity",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sensitivity analysis uses PPROTFL='Y' (not ITTFL)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means and treatment differences reported for both",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

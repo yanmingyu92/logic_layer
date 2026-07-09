@@ -1,0 +1,83 @@
+{
+  "task_id": "H13",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H13",
+    "title": "Amendment: ITT -> Efficacy Population Redefinition",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population_before",
+        "description": "Pre-amendment population label (ITT)."
+      },
+      {
+        "key": "population_after",
+        "description": "Post-amendment population label (Efficacy)."
+      },
+      {
+        "key": "n_before",
+        "description": "Subjects under ITT (ITTFL=='Y')."
+      },
+      {
+        "key": "n_after",
+        "description": "Subjects under Efficacy (EFFFL=='Y')."
+      },
+      {
+        "key": "n_dropped",
+        "description": "Subjects removed by the redefinition (n_before - n_after)."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H13-EXEC-POPULATION_BEFORE",
+      "type": "executable_equals",
+      "result_path": "population_before",
+      "expected": "ITT",
+      "rationale": "Pre-amendment population label (ITT).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H13-EXEC-POPULATION_AFTER",
+      "type": "executable_equals",
+      "result_path": "population_after",
+      "expected": "Efficacy",
+      "rationale": "Post-amendment population label (Efficacy).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H13-EXEC-N_BEFORE",
+      "type": "executable_equals",
+      "result_path": "n_before",
+      "expected": 254,
+      "rationale": "Subjects under ITT (ITTFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H13-EXEC-N_AFTER",
+      "type": "executable_equals",
+      "result_path": "n_after",
+      "expected": 234,
+      "rationale": "Subjects under Efficacy (EFFFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H13-EXEC-N_DROPPED",
+      "type": "executable_equals",
+      "result_path": "n_dropped",
+      "expected": 20,
+      "rationale": "Subjects removed by the redefinition (n_before - n_after).",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_AMEND_POP_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

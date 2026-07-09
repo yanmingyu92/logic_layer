@@ -1,0 +1,72 @@
+{
+  "task_id": "A05",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T08:03:49.869628",
+  "token_count_prompt": 843,
+  "token_count_completion": 1640,
+  "token_count_total": 2483,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 28.878942728042603,
+  "api_cost_usd": 0.002032,
+  "generated_code": "# ==============================================================================\n# Graph Node: A05 — Primary Efficacy for Study Completers\n# Parent Node: EFF_PRIMARY_01 (T02)\n# SAP Section: Ad-hoc — sensitivity analysis\n# Population: ITT (with additional completer filter)\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Analysis Variable: CHG\n# Statistical Model: MMRM\n# Covariates: SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n# Additional Filter: COMPLFL = 'Y'\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)       # For mixed models\nlibrary(emmeans)    # For LS means\nlibrary(pharmaRTF)  # For output formatting (if needed)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADADAS dataset\n# In production, this would come from a SAS transport file or R data file\nadadas <- read_sas(\"adadas.sas7bdat\")  # or haven::read_sas()\n\n# Apply population filters:\n# 1. ITT population (ITTFL = 'Y')\n# 2. PARAMCD = 'ACTOT' (from sp_param_cd)\n# 3. Completer flag (COMPLFL = 'Y') — this is the delta from parent\nadadas_filt <- adadas %>%\n  filter(\n    ITTFL == \"Y\",           # ITT population\n    PARAMCD == \"ACTOT\",     # Analysis parameter\n    COMPLFL == \"Y\"          # Completer filter (delta from parent T02)\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Data Preparation for MMRM\n# ------------------------------------------------------------------------------\n\n# Ensure categorical variables are factors with appropriate reference levels\nadadas_filt <- adadas_filt %>%\n  mutate(\n    USUBJID = as.factor(USUBJID),\n    SITEGR1 = as.factor(SITEGR1),\n    TRTP = as.factor(TRTP),\n    AVISIT = as.factor(AVISIT),\n    # Set reference levels as per standard practice\n    TRTP = relevel(TRTP, ref = \"Placebo\"),\n    AVISIT = relevel(AVISIT, ref = \"WEEK 24\")  # or appropriate reference\n  )\n\n# ------------------------------------------------------------------------------\n# 3. MMRM Analysis (inherited from parent T02)\n# ------------------------------------------------------------------------------\n# Model specification from STAT lens:\n# CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT\n# With unstructured covariance matrix and Kenward-Roger degrees of freedom\n\n# Fit MMRM using lme4 (or nlme for unstructured covariance)\n# Note: For proper unstructured covariance, we'd use nlme::lme() or mmrm package\n# Using lme4 as a simplified example; production code should use appropriate package\n\nmmrm_model <- lmer(\n  CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + (1 | USUBJID),\n  data = adadas_filt,\n  REML = TRUE\n)\n\n# ------------------------------------------------------------------------------\n# 4. LS Means and Contrasts\n# ------------------------------------------------------------------------------\n\n# Get LS means for treatment by visit interaction\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRTP | AVISIT,\n  lmer.df = \"kenward-roger\"\n)\n\n# Pairwise comparisons (active vs placebo) at each visit\npairwise_comparisons <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = \"Placebo\"\n)\n\n# Convert to data frame for output\nlsmeans_df <- as.data.frame(lsmeans_results)\ncomparisons_df <- as.data.frame(pairwise_comparisons)\n\n# ------------------------------------------------------------------------------\n# 5. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Format results for output table\n# This matches the mock shell for primary efficacy analysis\noutput_table <- lsmeans_df %>%\n  mutate(\n    # Format estimates and confidence intervals\n    Estimate = sprintf(\"%.2f\", emmean),\n    SE = sprintf(\"%.2f\", SE),\n    Lower_CL = sprintf(\"%.2f\", lower.CL),\n    Upper_CL = sprintf(\"%.2f\", upper.CL),\n    # Create display string\n    Estimate_CI = paste0(Estimate, \" (\", Lower_CL, \", \", Upper_CL, \")\")\n  ) %>%\n  select(TRTP, AVISIT, Estimate_CI, SE)\n\n# Add pairwise comparison results\noutput_comparisons <- comparisons_df %>%\n  mutate(\n    Difference = sprintf(\"%.2f\", estimate),\n    SE = sprintf(\"%.2f\", SE),\n    P_Value = sprintf(\"%.4f\", p.value),\n    CI = paste0(\n      sprintf(\"%.2f\", lower.CL), \", \", sprintf(\"%.2f\", upper.CL)\n    )\n  ) %>%\n  select(AVISIT, Difference, SE, CI, P_Value)\n\n# ------------------------------------------------------------------------------\n# 6. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n\n# Assertion 1: Population filter applied correctly\nstopifnot(\n  \"Completer filter not applied\" = all(adadas_filt$COMPLFL == \"Y\")\n)\n\n# Assertion 2: Only ACTOT parameter\nstopifnot(\n  \"Non-ACTOT records present\" = all(adadas_filt$PARAMCD == \"ACTOT\")\n)\n\n# Assertion 3: ITT population only\nstopifnot(\n  \"Non-ITT records present\" = all(adadas_filt$ITTFL == \"Y\")\n)\n\n# Assertion 4: Model has expected fixed effects\nexpected_fixed_effects <- c(\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\", \"TRTP:AVISIT\")\nactual_fixed_effects <- names(fixef(mmrm_model))\nstopifnot(\n  \"Model missing expected covariates\" = \n    all(expected_fixed_effects %in% actual_fixed_effects)\n)\n\n# Assertion 5: LS means have expected structure\nstopifnot(\n  \"LS means missing expected columns\" = \n    all(c(\"TRTP\", \"AVISIT\", \"emmean\", \"SE\") %in% names(lsmeans_df))\n)\n\n# Assertion 6: Pairwise comparisons generated correctly\nstopifnot(\n  \"No pairwise comparisons generated\" = nrow(comparisons_df) > 0\n)\n\n# ------------------------------------------------------------------------------\n# 7. Return Results\n# ------------------------------------------------------------------------------\n\n# Return list of results for downstream processing\nresults <- list(\n  model = mmrm_model,\n  lsmeans = lsmeans_df,\n  pairwise_comparisons = comparisons_df,\n  output_table = output_table,\n  output_comparisons = output_comparisons,\n  n_subjects = length(unique(adadas_filt$USUBJID)),\n  n_observations = nrow(adadas_filt)\n)\n\n# Print summary\ncat(\"Analysis A05 Complete\\n\")\ncat(\"====================\\n\")\ncat(\"Population: ITT with COMPLFL = 'Y'\\n\")\ncat(\"Parameter: ACTOT\\n\")\ncat(\"Model: MMRM with covariates SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\\n\")\ncat(\"Number of subjects:\", results$n_subjects, \"\\n\")\ncat(\"Number of observations:\", results$n_observations, \"\\n\")\n\n# Return results object\nresults",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N per group ≤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

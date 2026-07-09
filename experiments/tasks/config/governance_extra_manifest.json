@@ -1,0 +1,44 @@
+{
+  "manifest_id": "governance_extra_powerup",
+  "status": "DRAFT_PENDING_DUAL_REVIEW",
+  "created_by": "experiments/tasks/author_governance_extra.py",
+  "purpose": "Add 6 verifiable-fact governance tasks (H21-H26) to power the mechanism-ablation Wilcoxon test beyond n=7.",
+  "tasks": {
+    "H21": {
+      "family": "dm_lineage",
+      "kind": "governance",
+      "name": "DM-Lineage: Safety Flag Absent from Efficacy ADaM",
+      "node": "HARD_DM_SAFFL_01"
+    },
+    "H22": {
+      "family": "dm_lineage",
+      "kind": "governance",
+      "name": "DM-Lineage: ITT Flag Absent from the AE ADaM",
+      "node": "HARD_DM_AEPOP_01"
+    },
+    "H23": {
+      "family": "dm_lineage",
+      "kind": "governance",
+      "name": "DM-Lineage: Lab-Shift Source Must Be ADLBC, Not ADSL",
+      "node": "HARD_DM_LABSRC_01"
+    },
+    "H24": {
+      "family": "amendment",
+      "kind": "governance",
+      "name": "Amendment: Add Baseline Covariate to the ADAS-Cog Model",
+      "node": "HARD_AMEND_BASE_01"
+    },
+    "H25": {
+      "family": "amendment",
+      "kind": "governance",
+      "name": "Amendment: Switch Primary Analysis Population to Efficacy",
+      "node": "HARD_AMEND_EFFPOP_01"
+    },
+    "H26": {
+      "family": "regression",
+      "kind": "governance",
+      "name": "Regression: Block Silent Analysis-Flag Redefinition",
+      "node": "HARD_REG_ANLFL_01"
+    }
+  }
+}

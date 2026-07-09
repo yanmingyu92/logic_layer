@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:30:42.026750",
+  "token_count_prompt": 879,
+  "token_count_completion": 1755,
+  "token_count_total": 2634,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 26.066152095794678,
+  "api_cost_usd": 0.002168,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T07 — Vital Signs Summary\n# SAP Section: Section 11.3 - Vital Signs\n# Population: SAFETY (ADSL.SAFFL == \"Y\")\n# ADaM Dataset: ADVS\n# Parameters: SYSBP, DIABP, PULSE, TEMP\n# Analysis Variables: AVAL, CHG, BASE, PARAM, AVISIT, TRTA\n# Visits: Baseline, Week 2, Week 4, Week 8, Week 12, Week 16, Week 20, Week 24\n# Statistics: n, mean, sd, median, min, max\n# Treatment Variable: TRTA\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(tableone) # for CreateTableOne (or we can compute manually)\n\n# ------------------------------------------------------------------------------\n# 1. Load ADaM datasets\n# ------------------------------------------------------------------------------\nadsl <- read_sas(\"data/adsl.sas7bdat\")\nadvs <- read_sas(\"data/advs.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 2. Apply population filter (SAFETY population)\n# ------------------------------------------------------------------------------\nadsl_safety <- adsl %>%\n  filter(SAFFL == \"Y\") %>%\n  select(USUBJID, TRTA)\n\nadvs_filtered <- advs %>%\n  filter(PARAMCD %in% c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")) %>%\n  filter(AVISIT %in% c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 8\", \n                       \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")) %>%\n  inner_join(adsl_safety, by = \"USUBJID\")\n\n# ------------------------------------------------------------------------------\n# 3. Derive analysis variables (AVAL, CHG, BASE already present in ADVS)\n#    We'll use AVAL for absolute values and CHG for change from baseline.\n#    For baseline summary, we use BASE (or AVAL at Baseline visit).\n# ------------------------------------------------------------------------------\n# Ensure AVISIT is a factor with correct order for display\nadvs_filtered <- advs_filtered %>%\n  mutate(\n    AVISIT = factor(AVISIT, levels = c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 8\",\n                                       \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")),\n    PARAM = factor(PARAM, levels = c(\"Systolic Blood Pressure\",\n                                     \"Diastolic Blood Pressure\",\n                                     \"Pulse Rate\",\n                                     \"Temperature\"))\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Compute descriptive statistics by treatment, parameter, and visit\n# ------------------------------------------------------------------------------\n# For baseline: use AVAL (or BASE) — both should be same at baseline\n# For post-baseline: use AVAL for absolute values, CHG for change from baseline\n# We'll produce two panels: one for absolute values (AVAL) and one for change (CHG)\n\ncompute_stats <- function(data, value_var) {\n  data %>%\n    group_by(TRTA, PARAM, AVISIT) %>%\n    summarise(\n      n     = sum(!is.na(.data[[value_var]])),\n      mean  = mean(.data[[value_var]], na.rm = TRUE),\n      sd    = sd(.data[[value_var]], na.rm = TRUE),\n      median = median(.data[[value_var]], na.rm = TRUE),\n      min   = min(.data[[value_var]], na.rm = TRUE),\n      max   = max(.data[[value_var]], na.rm = TRUE),\n      .groups = \"drop\"\n    ) %>%\n    mutate(Statistic = value_var)\n}\n\n# Absolute values (AVAL)\nstats_aval <- compute_stats(advs_filtered, \"AVAL\")\n\n# Change from baseline (CHG) — only for post-baseline visits\nstats_chg <- advs_filtered %>%\n  filter(AVISIT != \"Baseline\") %>%\n  compute_stats(\"CHG\")\n\n# Combine both\nstats_combined <- bind_rows(stats_aval, stats_chg)\n\n# ------------------------------------------------------------------------------\n# 5. Reshape to wide format for table display\n#    Rows: Parameter | Visit | Statistic\n#    Columns: Treatment groups (Placebo, Xanomeline High, Xanomeline Low)\n# ------------------------------------------------------------------------------\n# First, create a display label for each statistic\nstats_combined <- stats_combined %>%\n  mutate(\n    Display = case_when(\n      Statistic == \"AVAL\" & AVISIT == \"Baseline\" ~ \"Baseline\",\n      Statistic == \"AVAL\" & AVISIT != \"Baseline\" ~ paste0(\"Week \", gsub(\"Week \", \"\", AVISIT)),\n      Statistic == \"CHG\"  ~ paste0(\"Change from Baseline (\", AVISIT, \")\"),\n      TRUE ~ as.character(AVISIT)\n    )\n  )\n\n# Pivot wider: each row is Parameter + Visit + Statistic, columns are treatments\ntable_wide <- stats_combined %>%\n  mutate(\n    # Create a combined label for row\n    RowLabel = paste0(PARAM, \" | \", Display)\n  ) %>%\n  select(RowLabel, TRTA, n, mean, sd, median, min, max) %>%\n  pivot_longer(cols = c(n, mean, sd, median, min, max), \n               names_to = \"StatName\", \n               values_to = \"Value\") %>%\n  mutate(\n    # Format values: n as integer, others with 1 decimal\n    ValueFormatted = case_when(\n      StatName == \"n\" ~ sprintf(\"%d\", round(Value)),\n      TRUE ~ sprintf(\"%.1f\", Value)\n    ),\n    # Combine stat name and value for display\n    DisplayCell = paste0(StatName, \" = \", ValueFormatted)\n  ) %>%\n  select(RowLabel, TRTA, DisplayCell) %>%\n  group_by(RowLabel, TRTA) %>%\n  summarise(DisplayText = paste(DisplayCell, collapse = \"; \"), .groups = \"drop\") %>%\n  pivot_wider(names_from = TRTA, values_from = DisplayText)\n\n# ------------------------------------------------------------------------------\n# 6. Output the table (print to console; in production would write to RTF/PDF)\n# ------------------------------------------------------------------------------\ncat(\"\\n=== Vital Signs Summary Table (T07) ===\\n\")\nprint(table_wide, n = Inf)\n\n# ------------------------------------------------------------------------------\n# 7. Inline unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Population filter should only include SAFFL == \"Y\"\n# stopifnot(all(adsl_safety$SAFFL == \"Y\"))\n\n# Unit Test 2: Only the 4 specified PARAMCDs should be present\n# stopifnot(all(unique(advs_filtered$PARAMCD) %in% c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")))\n\n# Unit Test 3: Only the 8 specified visits should be present\n# stopifnot(all(levels(advs_filtered$AVISIT) == c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 8\",\n#                                                  \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")))\n\n# Unit Test 4: n should be integer and non-negative\n# stopifnot(all(stats_combined$n >= 0))\n\n# Unit Test 5: For baseline, AVAL and BASE should be identical\n# baseline_check <- advs_filtered %>% filter(AVISIT == \"Baseline\") %>% \n#   mutate(check = AVAL == BASE)\n# stopifnot(all(baseline_check$check, na.rm = TRUE))\n\n# Unit Test 6: Change from baseline should only exist for post-baseline visits\n# stopifnot(all(stats_chg$AVISIT != \"Baseline\"))\n\ncat(\"\\n=== T07 Vital Signs Summary Complete ===\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

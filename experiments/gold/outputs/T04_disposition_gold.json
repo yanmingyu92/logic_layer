@@ -1,0 +1,123 @@
+{
+  "by_treatment": {
+    "Placebo": {
+      "total": 86,
+      "completed": {
+        "n": 58,
+        "pct": 67.4
+      },
+      "discontinued": {
+        "n": 28,
+        "pct": 32.6
+      },
+      "reasons": {
+        "WITHDRAWAL BY SUBJECT": {
+          "n": 9,
+          "pct": 10.5
+        },
+        "ADVERSE EVENT": {
+          "n": 8,
+          "pct": 9.3
+        },
+        "LACK OF EFFICACY": {
+          "n": 3,
+          "pct": 3.5
+        },
+        "STUDY TERMINATED BY SPONSOR": {
+          "n": 2,
+          "pct": 2.3
+        },
+        "PROTOCOL VIOLATION": {
+          "n": 2,
+          "pct": 2.3
+        },
+        "DEATH": {
+          "n": 2,
+          "pct": 2.3
+        },
+        "LOST TO FOLLOW-UP": {
+          "n": 1,
+          "pct": 1.2
+        },
+        "PHYSICIAN DECISION": {
+          "n": 1,
+          "pct": 1.2
+        }
+      }
+    },
+    "Xanomeline Low Dose": {
+      "total": 84,
+      "completed": {
+        "n": 25,
+        "pct": 29.8
+      },
+      "discontinued": {
+        "n": 59,
+        "pct": 70.2
+      },
+      "reasons": {
+        "ADVERSE EVENT": {
+          "n": 44,
+          "pct": 52.4
+        },
+        "WITHDRAWAL BY SUBJECT": {
+          "n": 10,
+          "pct": 11.9
+        },
+        "STUDY TERMINATED BY SPONSOR": {
+          "n": 2,
+          "pct": 2.4
+        },
+        "DEATH": {
+          "n": 1,
+          "pct": 1.2
+        },
+        "PROTOCOL VIOLATION": {
+          "n": 1,
+          "pct": 1.2
+        },
+        "LOST TO FOLLOW-UP": {
+          "n": 1,
+          "pct": 1.2
+        }
+      }
+    },
+    "Xanomeline High Dose": {
+      "total": 84,
+      "completed": {
+        "n": 27,
+        "pct": 32.1
+      },
+      "discontinued": {
+        "n": 57,
+        "pct": 67.9
+      },
+      "reasons": {
+        "ADVERSE EVENT": {
+          "n": 40,
+          "pct": 47.6
+        },
+        "WITHDRAWAL BY SUBJECT": {
+          "n": 8,
+          "pct": 9.5
+        },
+        "PROTOCOL VIOLATION": {
+          "n": 3,
+          "pct": 3.6
+        },
+        "STUDY TERMINATED BY SPONSOR": {
+          "n": 3,
+          "pct": 3.6
+        },
+        "PHYSICIAN DECISION": {
+          "n": 2,
+          "pct": 2.4
+        },
+        "LACK OF EFFICACY": {
+          "n": 1,
+          "pct": 1.2
+        }
+      }
+    }
+  }
+}

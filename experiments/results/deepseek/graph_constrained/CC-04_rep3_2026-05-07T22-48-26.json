@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-04",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:48:26.900657",
+  "token_count_prompt": 920,
+  "token_count_completion": 1572,
+  "token_count_total": 2492,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "missing_covariate_scope_exclusion",
+  "time_seconds": 23.26300573348999,
+  "api_cost_usd": 0.001978,
+  "generated_code": "#' ============================================================================\n#' Graph Node: CC-04\n#' SAP Section: 9.5 - Subgroup Analyses (Ad-hoc: Renal Function)\n#' Population: ITT\n#' ADaM Dataset: ADADAS\n#' PARAMCD: ACTOT\n#' Analysis: Subgroup analysis of primary efficacy by baseline renal function\n#' Model: MMRM with TRT*RENALGRP interaction\n#' Missing eGFR handling: exclude from subgroup only, include in overall\n#' ============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For forest plot if needed\n\n# ---- 2. Load ADaM dataset ----\n# In production, this would read from a SAS transport file or RDS\n# For reproducibility, we simulate the structure based on CDISCPILOT01\nload(\"data/ADADAS.rda\")  # Assumes pre-loaded ADADAS dataset\n\n# ---- 3. Apply population filter (ITT) ----\n# ITT population flag: ITTFL == \"Y\"\nadas_itt <- ADADAS %>%\n  filter(ITTFL == \"Y\", PARAMCD == \"ACTOT\") %>%\n  # Ensure AVISIT is a factor with proper levels for MMRM\n  mutate(\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 2\", \"WEEK 4\", \"WEEK 6\", \"WEEK 8\")),\n    TRTP = factor(TRTP),\n    USUBJID = factor(USUBJID)\n  )\n\n# ---- 4. Handle missing eGFR per SAP rule ----\n# SAP: exclude from subgroup only, include in overall\n# Create subgroup variable RENALGRP, with NA for missing eGFR\nadas_itt <- adas_itt %>%\n  mutate(\n    RENALGRP = case_when(\n      is.na(BASEGFR) ~ NA_character_,\n      BASEGFR >= 90 ~ \"Normal\",\n      BASEGFR >= 60 ~ \"Mild\",\n      BASEGFR >= 30 ~ \"Moderate\",\n      BASEGFR < 30 ~ \"Severe\",\n      TRUE ~ NA_character_\n    ),\n    RENALGRP = factor(RENALGRP, levels = c(\"Normal\", \"Mild\", \"Moderate\", \"Severe\"))\n  )\n\n# Check missing count\nn_missing_egfr <- adas_itt %>%\n  filter(is.na(RENALGRP)) %>%\n  distinct(USUBJID) %>%\n  nrow()\ncat(\"Subjects with missing eGFR (excluded from subgroup only):\", n_missing_egfr, \"\\n\")\n# Expected: 8\n\n# ---- 5. Overall analysis (all ITT, including missing eGFR) ----\n# MMRM model: CHG ~ TRTP * AVISIT + TRTP*RENALGRP + BASE + USUBJID (random)\n# Note: For overall, RENALGRP is not included; we use standard MMRM\noverall_model <- lmer(\n  CHG ~ TRTP * AVISIT + BASE + (1 | USUBJID),\n  data = adas_itt,\n  REML = TRUE\n)\n\n# LS means for overall\noverall_lsmeans <- emmeans(overall_model, ~ TRTP | AVISIT) %>%\n  contrast(method = \"trt.vs.ctrl\", ref = \"Placebo\") %>%\n  summary(level = 0.95)\n\n# ---- 6. Subgroup analysis by RENALGRP ----\n# Exclude subjects with missing RENALGRP for subgroup analysis\nadas_subgroup <- adas_itt %>%\n  filter(!is.na(RENALGRP))\n\n# Fit MMRM with interaction term TRT*RENALGRP\n# Model: CHG ~ TRTP * AVISIT * RENALGRP + BASE + (1 | USUBJID)\nsubgroup_model <- lmer(\n  CHG ~ TRTP * AVISIT * RENALGRP + BASE + (1 | USUBJID),\n  data = adas_subgroup,\n  REML = TRUE\n)\n\n# ---- 7. Extract subgroup-specific treatment effects ----\n# For each RENALGRP level, get LS mean difference (Active vs Placebo)\nsubgroup_results <- emmeans(\n  subgroup_model,\n  ~ TRTP | RENALGRP * AVISIT\n) %>%\n  contrast(method = \"trt.vs.ctrl\", ref = \"Placebo\") %>%\n  summary(level = 0.95) %>%\n  as.data.frame()\n\n# ---- 8. Format output table ----\n# Structure: Subgroup | Visit | N_Active | N_Placebo | LSMean_Diff | SE | Lower | Upper | p_value\noutput_table <- subgroup_results %>%\n  mutate(\n    Subgroup = as.character(RENALGRP),\n    Visit = as.character(AVISIT),\n    N_Active = NA,  # Would need to compute from data\n    N_Placebo = NA,\n    LSMean_Diff = estimate,\n    SE = SE,\n    Lower = lower.CL,\n    Upper = upper.CL,\n    p_value = p.value\n  ) %>%\n  select(Subgroup, Visit, N_Active, N_Placebo, LSMean_Diff, SE, Lower, Upper, p_value)\n\n# Add overall row\noverall_row <- overall_lsmeans %>%\n  as.data.frame() %>%\n  mutate(\n    Subgroup = \"Overall\",\n    Visit = as.character(AVISIT),\n    LSMean_Diff = estimate,\n    SE = SE,\n    Lower = lower.CL,\n    Upper = upper.CL,\n    p_value = p.value\n  ) %>%\n  select(Subgroup, Visit, N_Active, N_Placebo, LSMean_Diff, SE, Lower, Upper, p_value)\n\nfinal_table <- bind_rows(overall_row, output_table) %>%\n  arrange(Subgroup, Visit)\n\n# ---- 9. Output ----\nprint(final_table)\n\n# ---- 10. Inline unit test assertions ----\n# Test 1: Population filter applied correctly\nstopifnot(all(adas_itt$ITTFL == \"Y\"))\nstopifnot(all(adas_itt$PARAMCD == \"ACTOT\"))\n\n# Test 2: Missing eGFR count matches specification\nstopifnot(n_missing_egfr == 8)\n\n# Test 3: Subgroup analysis excludes missing eGFR subjects\nstopifnot(nrow(adas_subgroup) == nrow(adas_itt) - 8 * 4)  # 8 subjects * ~4 visits\n\n# Test 4: Model includes interaction term\nstopifnot(grepl(\"RENALGRP\", deparse(formula(subgroup_model))))\n\n# Test 5: Output table has expected structure\nstopifnot(all(c(\"Subgroup\", \"Visit\", \"LSMean_Diff\", \"SE\", \"Lower\", \"Upper\", \"p_value\") %in% names(final_table)))\n\n# Test 6: Overall row present\nstopifnot(\"Overall\" %in% final_table$Subgroup)\n\ncat(\"All unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "8 subjects with missing eGFR excluded from subgroup analysis",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same 8 subjects included in overall analysis",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No 'Missing' category in forest plot",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N minus 8",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction p-value tests TRT*RENALGRP term",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Forest plot shows correct N per subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Warning flag raised if any subgroup n < 10",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

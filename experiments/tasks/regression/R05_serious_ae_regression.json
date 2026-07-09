@@ -1,0 +1,136 @@
+{
+  "task_id": "R05",
+  "name": "Serious AE Regression",
+  "category": "regression_safety",
+  "tier": 5,
+  "tier_label": "regression",
+  "description": "Run selective regression for A03; affected nodes must be predicted and golden traces checked.",
+  "graph_node": "REG_R05",
+  "parent_task": "A03",
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Synthetic regression-safety probe",
+    "changed_node": "A03",
+    "expected_affected_nodes": [
+      "AE_01",
+      "ADHOC_AE_01_SERIOUS"
+    ],
+    "regression_mode": "selective_downstream"
+  },
+  "expected_output": {
+    "type": "RegressionReport",
+    "output_id": "REG_REPORT_R05",
+    "title": "Serious AE Regression",
+    "format": "JSON",
+    "expected_verdict": "PASS_OR_BLOCK_BY_TRACE",
+    "gold_status": "pending_reference_execution"
+  },
+  "evaluation": {
+    "primary_metric": "golden_trace_preservation",
+    "unit_tests": [
+      "Expected affected nodes selected",
+      "Unaffected traces preserved",
+      "Unsafe drift blocked",
+      "Safe changes not over-blocked"
+    ]
+  },
+  "source_benchmark": "synthetic",
+  "sap_section_reference": "Synthetic regression-safety probe",
+  "expected_graph_nodes_affected": [
+    "REG_R05"
+  ],
+  "tier_specific_trap_type": "regression_safety",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "machine_reference_generated_human_review_approved",
+    "output_gold_checksum": "3b6cbf995489b23660a0b6f8f165fbc452572014d755b2cd0b7283095f1c4745",
+    "contract_checksum": "ffeb9287800651e3a07ea262a47b696e5d29c7c948583c341409783993dbaea7",
+    "output_gold_path": "experiments/gold/outputs/R05_gold.json"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "R05-UNIT-01",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Expected affected nodes selected",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "R05-UNIT-02",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Unaffected traces preserved",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "R05-UNIT-03",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Unsafe drift blocked",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "R05-UNIT-04",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Safe changes not over-blocked",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "synthetic",
+    "derived_from": [
+      "A03",
+      "synthetic parent task",
+      "CDISC Pilot01"
+    ],
+    "repositories": {
+      "CDISC Pilot01": "https://github.com/cdisc-org/sdtm-adam-pilot-project"
+    },
+    "license_summary": {
+      "CDISC Pilot01": "CDISC terms of use"
+    },
+    "modification_status": "synthetic_derivative_or_augmentation"
+  }
+}

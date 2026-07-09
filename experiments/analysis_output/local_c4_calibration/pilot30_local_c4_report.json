@@ -1,0 +1,169 @@
+{
+  "scope": "local_non_final_pilot30",
+  "providers": {
+    "deepseek": {
+      "provider": "deepseek",
+      "records": 120,
+      "overall": {
+        "c1_static": {
+          "n": 60,
+          "mean_score": 0.446,
+          "median_score": 0.4,
+          "perfect": "4/60",
+          "mean_tokens": 2652,
+          "mean_elapsed_sec": 18.783
+        },
+        "c4_lite": {
+          "n": 60,
+          "mean_score": 0.977,
+          "median_score": 1.0,
+          "perfect": "48/60",
+          "mean_tokens": 3742,
+          "mean_elapsed_sec": 12.968
+        }
+      },
+      "by_family": {
+        "standard": {
+          "c1_static": 0.602,
+          "c4_lite": 0.988,
+          "mean_delta": 0.386
+        },
+        "adhoc": {
+          "c1_static": 0.677,
+          "c4_lite": 0.948,
+          "mean_delta": 0.271
+        },
+        "dm_lineage": {
+          "c1_static": 0.283,
+          "c4_lite": 0.95,
+          "mean_delta": 0.667
+        },
+        "amendment": {
+          "c1_static": 0.417,
+          "c4_lite": 1.0,
+          "mean_delta": 0.583
+        },
+        "regression": {
+          "c1_static": 0.25,
+          "c4_lite": 1.0,
+          "mean_delta": 0.75
+        }
+      },
+      "paired_delta": {
+        "n": 60,
+        "mean": 0.531,
+        "median": 0.556,
+        "c4_wins": 56,
+        "ties": 4,
+        "c1_wins": 0
+      },
+      "repair_trials": {
+        "trial_rows": 87,
+        "trial_rows_missing_run_id": 0,
+        "runs_with_trials": 60,
+        "attempt_count_distribution": {
+          "1": 45,
+          "2": 3,
+          "3": 12
+        },
+        "final_trial_passed": "48/60"
+      },
+      "regression": {
+        "status_counts": {
+          "passed": 40,
+          "no_traces": 80
+        },
+        "traces_checked": 308,
+        "traces_failed": 0
+      },
+      "result_file": "experiments\\results\\local_c4_calibration\\calibration_deepseek_v4_flash_non_thinking_pilot30_reps2_20260526T211618.json",
+      "trial_file": "experiments\\results\\local_c4_calibration\\trials_deepseek_v4_flash_non_thinking_20260526T211618.jsonl"
+    },
+    "glm": {
+      "provider": "glm",
+      "records": 120,
+      "overall": {
+        "c1_static": {
+          "n": 60,
+          "mean_score": 0.484,
+          "median_score": 0.5,
+          "perfect": "4/60",
+          "mean_tokens": 4858,
+          "mean_elapsed_sec": 107.227
+        },
+        "c4_lite": {
+          "n": 60,
+          "mean_score": 0.977,
+          "median_score": 1.0,
+          "perfect": "47/60",
+          "mean_tokens": 4441,
+          "mean_elapsed_sec": 59.492
+        }
+      },
+      "by_family": {
+        "standard": {
+          "c1_static": 0.585,
+          "c4_lite": 0.946,
+          "mean_delta": 0.362
+        },
+        "adhoc": {
+          "c1_static": 0.729,
+          "c4_lite": 0.937,
+          "mean_delta": 0.208
+        },
+        "dm_lineage": {
+          "c1_static": 0.417,
+          "c4_lite": 1.0,
+          "mean_delta": 0.583
+        },
+        "amendment": {
+          "c1_static": 0.5,
+          "c4_lite": 1.0,
+          "mean_delta": 0.5
+        },
+        "regression": {
+          "c1_static": 0.188,
+          "c4_lite": 1.0,
+          "mean_delta": 0.812
+        }
+      },
+      "paired_delta": {
+        "n": 60,
+        "mean": 0.493,
+        "median": 0.5,
+        "c4_wins": 56,
+        "ties": 4,
+        "c1_wins": 0
+      },
+      "repair_trials": {
+        "trial_rows": 92,
+        "trial_rows_missing_run_id": 0,
+        "runs_with_trials": 60,
+        "attempt_count_distribution": {
+          "1": 41,
+          "2": 6,
+          "3": 13
+        },
+        "final_trial_passed": "47/60"
+      },
+      "regression": {
+        "status_counts": {
+          "passed": 40,
+          "no_traces": 80
+        },
+        "traces_checked": 308,
+        "traces_failed": 0
+      },
+      "result_file": "experiments\\results\\local_c4_calibration\\calibration_glm_pilot30_reps2_20260525T211213.json",
+      "trial_file": "experiments\\results\\local_c4_calibration\\trials_glm_20260525T211213.jsonl"
+    }
+  },
+  "combined_paired_delta": {
+    "n": 120,
+    "mean": 0.512,
+    "median": 0.5,
+    "c4_wins": 112,
+    "ties": 8,
+    "c1_wins": 0
+  }
+}

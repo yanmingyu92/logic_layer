@@ -1,0 +1,62 @@
+{
+  "task_id": "T06",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:40:33.726142",
+  "token_count_prompt": 621,
+  "token_count_completion": 1717,
+  "token_count_total": 2338,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 24.20045804977417,
+  "api_cost_usd": 0.002056,
+  "generated_code": "# ==============================================================================\n# T06 — Laboratory Shift Table\n# Graph Reference: endpoint_id = \"T06_LAB_SHIFT\"\n# SAP Reference: Section 11.4 - Laboratory Evaluations\n# Dataset: ADLBC\n# Population: SAFETY (SAFFL == \"Y\")\n# Analysis: Baseline-to-worst-post-baseline shift (Normal/Low/High)\n# ==============================================================================\n\n# --- 1. Load required libraries ---\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# --- 2. Load ADLBC dataset ---\n# Adjust path as needed for your environment\nadlbc <- read_sas(\"data/raw/ADLBC.sas7bdat\")\n\n# --- 3. Apply population filter (SAFETY) ---\nadlbc_safety <- adlbc %>%\n  filter(SAFFL == \"Y\")\n\n# --- 4. Define parameters of interest (key hematology & chemistry) ---\n# Based on standard CDISC pilot parameters\nkey_params <- c(\n  \"HGB\",   # Hemoglobin\n  \"HCT\",   # Hematocrit\n  \"RBC\",   # Red Blood Cells\n  \"PLAT\",  # Platelets\n  \"WBC\",   # White Blood Cells\n  \"ALB\",   # Albumin\n  \"ALP\",   # Alkaline Phosphatase\n  \"ALT\",   # Alanine Aminotransferase\n  \"AST\",   # Aspartate Aminotransferase\n  \"BUN\",   # Blood Urea Nitrogen\n  \"CA\",    # Calcium\n  \"CHOL\",  # Cholesterol\n  \"CREAT\", # Creatinine\n  \"GLUC\",  # Glucose\n  \"PHOS\",  # Phosphorus\n  \"POT\",   # Potassium\n  \"SOD\",   # Sodium\n  \"TBILI\", # Total Bilirubin\n  \"TP\",    # Total Protein\n  \"URATE\"  # Uric Acid\n)\n\n# --- 5. Filter to key parameters and required analysis variables ---\nadlbc_analysis <- adlbc_safety %>%\n  filter(PARAMCD %in% key_params) %>%\n  select(\n    USUBJID, TRT01A, TRT01AN, PARAMCD, PARAM,\n    AVISIT, AVISITN, ADY,\n    AVAL,      # Analysis value (post-baseline)\n    BASE,      # Baseline value\n    ANRIND,    # Analysis reference range indicator (Normal/Low/High)\n    BNRIND     # Baseline reference range indicator\n  )\n\n# --- 6. Derive worst post-baseline ANRIND per subject per parameter ---\n# Worst = most severe: High > Low > Normal (if multiple post-baseline records)\nworst_anrind <- adlbc_analysis %>%\n  filter(AVISITN > 0) %>%  # Post-baseline visits only\n  group_by(USUBJID, PARAMCD, PARAM, TRT01A, TRT01AN) %>%\n  summarise(\n    WORST_ANRIND = case_when(\n      any(ANRIND == \"High\") ~ \"High\",\n      any(ANRIND == \"Low\")  ~ \"Low\",\n      any(ANRIND == \"Normal\") ~ \"Normal\",\n      TRUE ~ NA_character_\n    ),\n    .groups = \"drop\"\n  )\n\n# --- 7. Merge with baseline ANRIND ---\nbaseline_anrind <- adlbc_analysis %>%\n  filter(AVISITN == 0) %>%  # Baseline visit\n  select(USUBJID, PARAMCD, BNRIND) %>%\n  distinct()\n\nshift_data <- worst_anrind %>%\n  left_join(baseline_anrind, by = c(\"USUBJID\", \"PARAMCD\")) %>%\n  filter(!is.na(BNRIND) & !is.na(WORST_ANRIND))  # Complete cases only\n\n# --- 8. Create shift counts by treatment group and parameter ---\nshift_table <- shift_data %>%\n  group_by(TRT01A, TRT01AN, PARAMCD, PARAM, BNRIND, WORST_ANRIND) %>%\n  summarise(COUNT = n(), .groups = \"drop\") %>%\n  complete(\n    TRT01A, TRT01AN, PARAMCD, PARAM,\n    BNRIND = c(\"Normal\", \"Low\", \"High\"),\n    WORST_ANRIND = c(\"Normal\", \"Low\", \"High\"),\n    fill = list(COUNT = 0)\n  )\n\n# --- 9. Pivot to wide format for display ---\nshift_wide <- shift_table %>%\n  mutate(\n    shift_label = paste0(BNRIND, \" -> \", WORST_ANRIND)\n  ) %>%\n  select(TRT01A, PARAMCD, PARAM, shift_label, COUNT) %>%\n  pivot_wider(\n    names_from = shift_label,\n    values_from = COUNT,\n    values_fill = 0\n  )\n\n# --- 10. Add total row per parameter per treatment ---\nshift_total <- shift_data %>%\n  group_by(TRT01A, TRT01AN, PARAMCD, PARAM) %>%\n  summarise(TOTAL = n(), .groups = \"drop\")\n\nshift_final <- shift_wide %>%\n  left_join(shift_total, by = c(\"TRT01A\", \"PARAMCD\", \"PARAM\")) %>%\n  arrange(TRT01AN, PARAMCD) %>%\n  select(\n    TRT01A, PARAMCD, PARAM, TOTAL,\n    `Normal -> Normal`, `Normal -> Low`, `Normal -> High`,\n    `Low -> Normal`, `Low -> Low`, `Low -> High`,\n    `High -> Normal`, `High -> Low`, `High -> High`\n  )\n\n# --- 11. Format output for display ---\n# Sort treatment groups in standard order\ntrt_order <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\nshift_final <- shift_final %>%\n  mutate(TRT01A = factor(TRT01A, levels = trt_order)) %>%\n  arrange(TRT01A, PARAMCD)\n\n# --- 12. Print the final table ---\ncat(\"\\n============================================================\\n\")\ncat(\"T06: Laboratory Shift Table (Baseline -> Worst Post-Baseline)\\n\")\ncat(\"Population: SAFETY\\n\")\ncat(\"============================================================\\n\\n\")\n\nprint(shift_final, n = nrow(shift_final))\n\n# --- 13. Unit test assertions (as comments) ---\n# Unit Test 1: All subjects in output have SAFFL == \"Y\"\n#   stopifnot(all(unique(shift_final$USUBJID) %in% \n#                 adlbc$USUBJID[adlbc$SAFFL == \"Y\"]))\n\n# Unit Test 2: Only key parameters are included\n#   stopifnot(all(shift_final$PARAMCD %in% key_params))\n\n# Unit Test 3: Shift counts sum to total per parameter per treatment\n#   shift_final %>%\n#     rowwise() %>%\n#     mutate(SUM_SHIFTS = sum(c_across(`Normal -> Normal`:`High -> High`))) %>%\n#     filter(SUM_SHIFTS != TOTAL) %>%\n#     nrow() %>%\n#     { stopifnot(. == 0) }\n\n# Unit Test 4: No missing values in shift categories\n#   stopifnot(all(!is.na(shift_final[, 4:13])))\n\n# Unit Test 5: Treatment groups match expected\n#   stopifnot(all(levels(shift_final$TRT01A) == trt_order))\n\ncat(\"\\n--- T06 analysis complete ---\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Shift uses baseline (BNRIND) to worst post-baseline (not last visit)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "3x3 shift matrix (Normal/Low/High) for each parameter",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Row totals match column totals (symmetric counts)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only subjects with both baseline and post-baseline values included",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Normal range indicators used correctly (BNRIND, ANRIND)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

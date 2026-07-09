@@ -1,0 +1,95 @@
+{
+  "task_id": "H01",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H01",
+    "title": "Time-to-Event Endpoint: Events vs. Censored",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adtte.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADTTE (Safety)."
+      },
+      {
+        "key": "total_events",
+        "description": "Total subjects with an event (CNSR==0) across all arms."
+      },
+      {
+        "key": "total_censored",
+        "description": "Total censored subjects (CNSR==1) across all arms."
+      },
+      {
+        "key": "placebo_events",
+        "description": "Event count (CNSR==0) in the Placebo arm (TRTP)."
+      },
+      {
+        "key": "low_events",
+        "description": "Event count in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_events",
+        "description": "Event count in the Xanomeline High Dose arm."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H01-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADTTE (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H01-EXEC-TOTAL_EVENTS",
+      "type": "executable_equals",
+      "result_path": "total_events",
+      "expected": 152,
+      "rationale": "Total subjects with an event (CNSR==0) across all arms.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H01-EXEC-TOTAL_CENSORED",
+      "type": "executable_equals",
+      "result_path": "total_censored",
+      "expected": 102,
+      "rationale": "Total censored subjects (CNSR==1) across all arms.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H01-EXEC-PLACEBO_EVENTS",
+      "type": "executable_equals",
+      "result_path": "placebo_events",
+      "expected": 29,
+      "rationale": "Event count (CNSR==0) in the Placebo arm (TRTP).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H01-EXEC-LOW_EVENTS",
+      "type": "executable_equals",
+      "result_path": "low_events",
+      "expected": 62,
+      "rationale": "Event count in the Xanomeline Low Dose arm.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H01-EXEC-HIGH_EVENTS",
+      "type": "executable_equals",
+      "result_path": "high_events",
+      "expected": 61,
+      "rationale": "Event count in the Xanomeline High Dose arm.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_TTE_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

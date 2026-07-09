@@ -1,0 +1,72 @@
+{
+  "task_id": "A02",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:56:45.884052",
+  "token_count_prompt": 663,
+  "token_count_completion": 1376,
+  "token_count_total": 2039,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 23.358672380447388,
+  "api_cost_usd": 0.001693,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A02 (Ad-hoc)\n# Parent: T02 (Primary Efficacy Analysis - ADAS-Cog)\n# Description: Primary efficacy analysis (ADAS-Cog) for female patients only\n# Population: ITT (FAS)\n# Dataset: ADADAS\n# PARAMCD: ADASCOG (ADAS-Cog total score)\n# Analysis Variable: CHG (Change from baseline)\n# Statistical Model: MMRM (Mixed Model Repeated Measures) - inherited from T02\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(lmerTest)    # For p-values in mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For diagnostic plots (optional)\n\n# ---- 2. Load and filter data ----\n# Load ADADAS dataset\nadadas <- read_sas(\"data/adadas.sas7bdat\")  # Adjust path as needed\n\n# Apply ITT population filter (FASFL == \"Y\")\n# Filter for female patients only (SEX == \"F\")\n# Filter for ADAS-Cog parameter (PARAMCD == \"ADASCOG\")\n# Filter for post-baseline visits (AVISITN > 0)\n# Keep only analysis variables needed\nadadas_female <- adadas %>%\n  filter(\n    FASFL == \"Y\",           # ITT/FAS population\n    SEX == \"F\",             # Female patients only\n    PARAMCD == \"ADASCOG\",   # ADAS-Cog total score\n    AVISITN > 0,            # Post-baseline visits\n    !is.na(CHG)             # Non-missing change from baseline\n  ) %>%\n  select(\n    USUBJID, SITEID, TRT01PN, TRT01P, AVISITN, AVISIT,\n    BASE, CHG, ADY\n  )\n\n# ---- 3. MMRM Analysis (inherited from T02) ----\n# Model specification:\n# CHG ~ TRT01PN * AVISITN + BASE + (1 | SITEID) + (1 | USUBJID)\n# This is a standard MMRM for longitudinal clinical trial data\n\n# Fit the MMRM model\nmmrm_model <- lmer(\n  CHG ~ TRT01PN * factor(AVISITN) + BASE + (1 | SITEID) + (1 | USUBJID),\n  data = adadas_female,\n  REML = TRUE\n)\n\n# ---- 4. Extract LS Means and contrasts ----\n# Get LS means for each treatment group at each visit\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRT01PN | AVISITN,\n  lmer.df = \"satterthwaite\"\n)\n\n# Pairwise comparisons (active vs placebo) at each visit\npairwise_comparisons <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = 1,  # Assuming TRT01PN = 0 is placebo\n  adjust = \"none\"  # No multiplicity adjustment for primary analysis\n)\n\n# Convert to data frame for output\nlsmeans_df <- as.data.frame(lsmeans_results)\ncomparisons_df <- as.data.frame(pairwise_comparisons)\n\n# ---- 5. Format output ----\n# Create formatted output table matching mock shell template\noutput_table <- lsmeans_df %>%\n  left_join(\n    comparisons_df %>% \n      select(AVISITN, contrast, estimate, SE, df, t.ratio, p.value),\n    by = \"AVISITN\",\n    suffix = c(\"_lsmean\", \"_diff\")\n  ) %>%\n  mutate(\n    # Round numeric values\n    lsmean_est = round(emmean, 2),\n    lsmean_se = round(SE, 2),\n    diff_est = round(estimate, 2),\n    diff_se = round(SE, 2),\n    p_value = format.pval(p.value, digits = 3, eps = 0.001)\n  ) %>%\n  select(\n    Visit = AVISITN,\n    Treatment = TRT01PN,\n    LS_Mean = lsmean_est,\n    LS_Mean_SE = lsmean_se,\n    Diff_vs_Placebo = diff_est,\n    Diff_SE = diff_se,\n    P_Value = p_value\n  )\n\n# Print results\ncat(\"========================================\\n\")\ncat(\"A02: Primary Efficacy - Female Patients\\n\")\ncat(\"========================================\\n\")\ncat(\"Model: MMRM (CHG ~ TRT01PN * AVISITN + BASE + (1|SITEID) + (1|USUBJID))\\n\")\ncat(\"Population: ITT (FAS), Female only\\n\")\ncat(\"Parameter: ADAS-Cog (ADASCOG)\\n\")\ncat(\"========================================\\n\\n\")\n\nprint(output_table, row.names = FALSE)\n\n# ---- 6. Model diagnostics (optional) ----\n# Residual plot\n# plot(mmrm_model)\n\n# ---- Unit Test Assertions ----\n# 1. Population filter: Only female patients (SEX == \"F\")\n#    assert_that(all(adadas_female$SEX == \"F\"))\n# 2. ITT population: All patients have FASFL == \"Y\"\n#    assert_that(all(adadas_female$FASFL == \"Y\"))\n# 3. Parameter: Only ADAS-Cog records\n#    assert_that(all(adadas_female$PARAMCD == \"ADASCOG\"))\n# 4. Post-baseline: All visits have AVISITN > 0\n#    assert_that(all(adadas_female$AVISITN > 0))\n# 5. Model convergence: Model should converge without warnings\n#    assert_that(length(mmrm_model@optinfo$conv$lme4$messages) == 0)\n# 6. Degrees of freedom: Should be positive for all estimates\n#    assert_that(all(comparisons_df$df > 0))\n# 7. Output structure: Should have expected columns\n#    assert_that(all(c(\"Visit\", \"Treatment\", \"LS_Mean\", \"P_Value\") %in% names(output_table)))",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex filter applied (SEX = 'F')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output are female",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment differences with 95% CI and p-value",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,132 @@
+{
+  "task_id": "H03",
+  "name": "Laboratory: Post-Baseline Abnormality Incidence",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "standard",
+  "description": "Laboratory: Post-Baseline Abnormality Incidence. Harder-stratum trap: Count each subject once if they had any post-baseline (AVISITN>0) abnormal result (ANRIND not Normal); baseline records are excluded and subjects are deduplicated across params and visits.",
+  "graph_node": "HARD_LAB_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 9.7 - Laboratory Evaluations",
+    "population": "Safety",
+    "adam_dataset": "ADLBC"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H03",
+    "title": "Laboratory: Post-Baseline Abnormality Incidence",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "executable_assertion_score",
+    "unit_tests": [
+      "Analysis population label applied to ADLBC (Safety).",
+      "Placebo subjects with >=1 post-baseline abnormal chemistry result.",
+      "Low-dose subjects with >=1 post-baseline abnormal chemistry result.",
+      "High-dose subjects with >=1 post-baseline abnormal chemistry result."
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.7 - Laboratory Evaluations",
+  "expected_graph_nodes_affected": [
+    "HARD_LAB_01"
+  ],
+  "tier_specific_trap_type": "harder_executable",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; breaks the C4-lite ceiling via subtle population/dedup/baseline logic.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set",
+    "gold values reference-executed from frozen CDISC Pilot-01 ADaM data"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adlbc.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADLBC (Safety)."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo subjects with >=1 post-baseline abnormal chemistry result."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose subjects with >=1 post-baseline abnormal chemistry result."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose subjects with >=1 post-baseline abnormal chemistry result."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H03-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADLBC (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H03-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 13,
+      "rationale": "Placebo subjects with >=1 post-baseline abnormal chemistry result.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H03-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 16,
+      "rationale": "Low-dose subjects with >=1 post-baseline abnormal chemistry result.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H03-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 18,
+      "rationale": "High-dose subjects with >=1 post-baseline abnormal chemistry result.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "reference_execution_generated_pending_human_review",
+  "gold_standard": {
+    "status": "reference_execution_generated_pending_human_review",
+    "output_gold_checksum": "23f1c97df4face15e170acd256d74ed12741bf0d2235591e50940c140643c177",
+    "contract_checksum": "2b9525a8a9847fa9ae05dd9fba2da7fd1693e5624e197ea74a2c432c8c6a8ddd",
+    "output_gold_path": "experiments/gold/outputs/harder/H03_laboratory_post_baseline_abnormality_inc_gold.json",
+    "origin_corner_case": "CC04_subgroup_missing_covariate (lab variant)"
+  }
+}

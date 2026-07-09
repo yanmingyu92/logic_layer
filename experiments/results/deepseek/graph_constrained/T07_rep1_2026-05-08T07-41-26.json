@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:41:26.914663",
+  "token_count_prompt": 879,
+  "token_count_completion": 2235,
+  "token_count_total": 3114,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 30.92283821105957,
+  "api_cost_usd": 0.002696,
+  "generated_code": "# ==============================================================================\n# Vital Signs Summary Table (T07)\n# Graph Node: T07_Vital_Signs_Summary\n# SAP Section: Section 11.3 - Vital Signs\n# Population: SAFETY (SAFFL == \"Y\")\n# ADaM Dataset: ADVS\n# Parameters: SYSBP, DIABP, PULSE, TEMP\n# Visits: Baseline, Week 2, Week 4, Week 8, Week 12, Week 16, Week 20, Week 24\n# Statistics: n, mean, sd, median, min, max\n# Treatment Variable: TRTA\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(assertthat)\n\n# ------------------------------------------------------------------------------\n# 1. Load ADVS dataset\n# ------------------------------------------------------------------------------\n# In production, the path would be configured. For reproducibility, we assume\n# the dataset is in the current working directory or a standard location.\nadvs <- read_sas(\"ADVS.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 2. Apply population filter (SAFETY population)\n# ------------------------------------------------------------------------------\nadvs_safety <- advs %>%\n  filter(SAFFL == \"Y\")\n\n# Assertion: ensure we have data after filtering\nassert_that(nrow(advs_safety) > 0, msg = \"No subjects in SAFETY population\")\n\n# ------------------------------------------------------------------------------\n# 3. Filter for parameters of interest\n# ------------------------------------------------------------------------------\nparam_cds <- c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")\nadvs_params <- advs_safety %>%\n  filter(PARAMCD %in% param_cds)\n\n# Assertion: ensure all parameters are present\nassert_that(\n  all(param_cds %in% unique(advs_params$PARAMCD)),\n  msg = \"Not all required PARAMCD values found in data\"\n)\n\n# ------------------------------------------------------------------------------\n# 4. Filter for visits of interest\n# ------------------------------------------------------------------------------\nvisits_of_interest <- c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 8\", \n                        \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")\n\nadvs_visits <- advs_params %>%\n  filter(AVISIT %in% visits_of_interest)\n\n# Assertion: ensure all visits are present\nassert_that(\n  all(visits_of_interest %in% unique(advs_visits$AVISIT)),\n  msg = \"Not all required AVISIT values found in data\"\n)\n\n# ------------------------------------------------------------------------------\n# 5. Derive analysis variables\n#    - AVAL: analysis value (post-baseline)\n#    - BASE: baseline value\n#    - CHG: change from baseline (AVAL - BASE)\n#    Note: ADVS already contains BASE and CHG, but we ensure they are present.\n# ------------------------------------------------------------------------------\n# Check that required variables exist\nrequired_vars <- c(\"USUBJID\", \"TRTA\", \"PARAM\", \"PARAMCD\", \"AVISIT\", \n                   \"AVAL\", \"BASE\", \"CHG\")\nmissing_vars <- setdiff(required_vars, names(advs_visits))\nassert_that(length(missing_vars) == 0, \n            msg = paste(\"Missing required variables:\", \n                        paste(missing_vars, collapse = \", \")))\n\n# ------------------------------------------------------------------------------\n# 6. Compute descriptive statistics by treatment, parameter, and visit\n# ------------------------------------------------------------------------------\n# For each combination of TRTA, PARAMCD, PARAM, and AVISIT, compute:\n#   n, mean, sd, median, min, max for AVAL (and separately for CHG if needed)\n# The specification asks for AVAL at each visit (including Baseline).\n# We'll compute for AVAL (the actual measurement) and CHG (change from baseline).\n# Note: At Baseline, CHG is typically 0 or missing; we include it for completeness.\n\ncompute_stats <- function(df, value_col) {\n  df %>%\n    group_by(TRTA, PARAMCD, PARAM, AVISIT) %>%\n    summarise(\n      n = sum(!is.na(.data[[value_col]])),\n      mean = mean(.data[[value_col]], na.rm = TRUE),\n      sd = sd(.data[[value_col]], na.rm = TRUE),\n      median = median(.data[[value_col]], na.rm = TRUE),\n      min = min(.data[[value_col]], na.rm = TRUE),\n      max = max(.data[[value_col]], na.rm = TRUE),\n      .groups = \"drop\"\n    ) %>%\n    mutate(stat_type = value_col)\n}\n\n# Compute for AVAL (actual values)\nstats_aval <- compute_stats(advs_visits, \"AVAL\")\n\n# Compute for CHG (change from baseline)\nstats_chg <- compute_stats(advs_visits, \"CHG\")\n\n# Combine both sets of statistics\nstats_combined <- bind_rows(stats_aval, stats_chg)\n\n# ------------------------------------------------------------------------------\n# 7. Reshape to wide format for table display\n#    The mock shell expects: Parameter | Visit | Treatment | n | Mean (SD) | Median | Min | Max\n#    We'll create a display-ready dataset.\n# ------------------------------------------------------------------------------\n# First, create a display label for mean (SD)\nstats_display <- stats_combined %>%\n  mutate(\n    mean_sd = paste0(sprintf(\"%.1f\", mean), \" (\", sprintf(\"%.1f\", sd), \")\"),\n    min_max = paste0(sprintf(\"%.1f\", min), \", \", sprintf(\"%.1f\", max))\n  )\n\n# For the final table, we want rows like:\n# Parameter\n#   Visit\n#     TRTA: n, Mean (SD), Median, Min, Max\n# We'll create a hierarchical structure.\n\n# Create a sorting order for visits\nvisit_order <- data.frame(\n  AVISIT = visits_of_interest,\n  visit_num = seq_along(visits_of_interest),\n  stringsAsFactors = FALSE\n)\n\n# Create a sorting order for parameters\nparam_order <- data.frame(\n  PARAMCD = param_cds,\n  param_num = seq_along(param_cds),\n  stringsAsFactors = FALSE\n)\n\n# Join ordering and sort\nstats_final <- stats_display %>%\n  left_join(visit_order, by = \"AVISIT\") %>%\n  left_join(param_order, by = \"PARAMCD\") %>%\n  arrange(param_num, visit_num, TRTA, stat_type)\n\n# ------------------------------------------------------------------------------\n# 8. Format the final table\n# ------------------------------------------------------------------------------\n# For each parameter, we'll create a section with:\n#   - Parameter name as a header row\n#   - For each visit:\n#       - Visit name as a sub-header\n#       - For each treatment group:\n#           - n, Mean (SD), Median, Min, Max\n# We'll create a flat table with indentation for display.\n\n# Create the formatted table\nformatted_table <- stats_final %>%\n  mutate(\n    # Create a display row label\n    row_label = case_when(\n      stat_type == \"AVAL\" ~ paste0(\"  \", AVISIT, \" (Actual Value)\"),\n      stat_type == \"CHG\"  ~ paste0(\"  \", AVISIT, \" (Change from Baseline)\")\n    ),\n    # Format statistics\n    display = paste0(\n      \"n=\", n, \n      \" | Mean (SD): \", mean_sd,\n      \" | Median: \", sprintf(\"%.1f\", median),\n      \" | Min, Max: \", min_max\n    )\n  ) %>%\n  select(PARAM, TRTA, row_label, display) %>%\n  arrange(PARAM, TRTA, row_label)\n\n# ------------------------------------------------------------------------------\n# 9. Output the table (print to console; in production, write to RTF/PDF)\n# ------------------------------------------------------------------------------\ncat(\"============================================================\\n\")\ncat(\"Vital Signs Summary (T07)\\n\")\ncat(\"Population: SAFETY\\n\")\ncat(\"============================================================\\n\\n\")\n\n# Print by parameter\nfor (param in unique(formatted_table$PARAM)) {\n  cat(param, \"\\n\")\n  cat(rep(\"-\", nchar(param)), \"\\n\", sep = \"\")\n  \n  param_data <- formatted_table %>% filter(PARAM == param)\n  \n  for (trt in unique(param_data$TRTA)) {\n    cat(\"  Treatment: \", trt, \"\\n\", sep = \"\")\n    \n    trt_data <- param_data %>% filter(TRTA == trt)\n    for (i in seq_len(nrow(trt_data))) {\n      cat(\"    \", trt_data$row_label[i], \": \", trt_data$display[i], \"\\n\", sep = \"\")\n    }\n    cat(\"\\n\")\n  }\n}\n\n# ------------------------------------------------------------------------------\n# 10. Unit test assertions (inline)\n# ------------------------------------------------------------------------------\n# Test 1: All parameters present\ntestthat::expect_true(all(param_cds %in% unique(advs_visits$PARAMCD)))\n\n# Test 2: All visits present\ntestthat::expect_true(all(visits_of_interest %in% unique(advs_visits$AVISIT)))\n\n# Test 3: No missing statistics for AVAL\ntestthat::expect_true(\n  all(!is.na(stats_aval$n) & !is.na(stats_aval$mean) & !is.na(stats_aval$sd) &\n        !is.na(stats_aval$median) & !is.na(stats_aval$min) & !is.na(stats_aval$max))\n)\n\n# Test 4: Number of rows in stats_aval should be:\n#   4 parameters * 8 visits * number of treatment groups\nexpected_treatments <- length(unique(advs_visits$TRTA))\ntestthat::expect_equal(\n  nrow(stats_aval),\n  4 * 8 * expected_treatments\n)\n\n# Test 5: CHG at Baseline should be 0 (or NA if no baseline)\nbaseline_chg <- stats_chg %>% filter(AVISIT == \"Baseline\")\ntestthat::expect_true(\n  all(baseline_chg$mean == 0 | is.na(baseline_chg$mean))\n)\n\ncat(\"\\nAll inline assertions passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

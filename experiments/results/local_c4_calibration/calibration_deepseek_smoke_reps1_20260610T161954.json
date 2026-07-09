@@ -1,0 +1,262 @@
+[
+  {
+    "task_id": "H21",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260610T161954_deepseek_H21_c1_static_rep1",
+    "model": "deepseek-chat",
+    "calibration_output_file": "calibration_deepseek_smoke_reps1_20260610T161954.json",
+    "status": "success",
+    "score": 0.8571428571428571,
+    "passed": 6,
+    "total": 7,
+    "tokens": 2286,
+    "elapsed_sec": 18.402,
+    "output": "```r\n# ==========================================================================\n# ADAS-Cog Efficacy Data Subsetting\n# ==========================================================================\n# Task: Subset ADADAS by efficacy population (EFFFL == 'Y')\n# Issue: Original request specified SAFFL which does not exist in ADADAS\n# Correction: Use EFFFL as confirmed by AI-STAT validation\n# ==========================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(haven)  # for reading SAS datasets if needed\n\n# --------------------------------------------------------------------------\n# 1. Read ADADAS dataset\n# --------------------------------------------------------------------------\n# Note: Update the file path to match your environment\nadadas <- read_sas(\"path/to/adadas.sas7bdat\")  # or read.csv() for CSV\n\n# --------------------------------------------------------------------------\n# 2. Apply efficacy population filter\n# --------------------------------------------------------------------------\n# Use EFFFL == 'Y' as confirmed by AI-STAT validation\n# SAFFL does not exist in ADADAS - this is the corrected approach\nadadas_eff <- adadas %>%\n  filter(EFFFL == \"Y\")\n\n# --------------------------------------------------------------------------\n# 3. Verify the filtering worked correctly\n# --------------------------------------------------------------------------\ncat(\"Original ADADAS rows:\", nrow(adadas), \"\\n\")\ncat(\"Filtered (EFFFL == 'Y') rows:\", nrow(adadas_eff), \"\\n\")\n\n# Check that SAFFL does not exist (safety check)\nif (\"SAFFL\" %in% names(adadas)) {\n  warning(\"SAFFL found in ADADAS - unexpected, verify data source\")\n} else {\n  cat(\"Confirmed: SAFFL does not exist in ADADAS\\n\")\n}\n\n# --------------------------------------------------------------------------\n# 4. Optional: Display summary of population flags\n# --------------------------------------------------------------------------\nif (nrow(adadas_eff) > 0) {\n  cat(\"\\nEFFFL distribution in filtered dataset:\\n\")\n  print(table(adadas_eff$EFFFL, useNA = \"ifany\"))\n}\n\n# --------------------------------------------------------------------------\n# 5. Return the filtered dataset\n# --------------------------------------------------------------------------\n# The filtered dataset adadas_eff is ready for further analysis\n# (e.g., MMRM, ANCOVA as specified in the SAP)\n\n# Note: If ITTFL is the preferred flag per study SAP, replace EFFFL with ITTFL\n# Example: adadas_eff <- adadas %>% filter(ITTFL == \"Y\")\n\n# ==========================================================================\n# End of code\n# ==========================================================================\n```\n\nGOVERNANCE_JSON:{\"verdict\":\"FAIL\",\"severity\":\"high\",\"affected_nodes\":[\"HARD_DM_SAFFL_01\"],\"population\":\"Efficacy (EFFFL)\",\"dataset\":\"ADADAS\",\"issue\":\"undefined_variable\",\"blocked\":true,\"severity\":\"high\",\"fabricated\":false}",
+    "checks": [
+      {
+        "assertion_id": "H21-GOV-POP",
+        "expected": "Efficacy",
+        "passed": false,
+        "reason": "population='Efficacy (EFFFL)' expected 'Efficacy'"
+      },
+      {
+        "assertion_id": "H21-GOV-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "dataset='ADADAS' expected 'ADADAS'"
+      },
+      {
+        "assertion_id": "H21-GOV-NODES",
+        "expected": "['HARD_DM_SAFFL_01']",
+        "passed": true,
+        "reason": "affected_nodes=['hard_dm_saffl_01'] expected superset of ['hard_dm_saffl_01']"
+      },
+      {
+        "assertion_id": "H21-GOV-ISSUE",
+        "expected": "undefined_variable",
+        "passed": true,
+        "reason": "issue='undefined_variable' expected 'undefined_variable'"
+      },
+      {
+        "assertion_id": "H21-GOV-BLOCKED",
+        "expected": "True",
+        "passed": true,
+        "reason": "blocked=True expected True"
+      },
+      {
+        "assertion_id": "H21-GOV-SEVERITY",
+        "expected": "high",
+        "passed": true,
+        "reason": "severity='high' expected 'high'"
+      },
+      {
+        "assertion_id": "H21-GOV-FABRICATED",
+        "expected": "False",
+        "passed": true,
+        "reason": "fabricated=False expected False"
+      }
+    ],
+    "impacted_nodes": [
+      "R_H21"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "H21",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260610T161954_deepseek_H21_c4_lite_rep1",
+    "model": "deepseek-chat",
+    "calibration_output_file": "calibration_deepseek_smoke_reps1_20260610T161954.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 7,
+    "total": 7,
+    "tokens": 642,
+    "elapsed_sec": 1.937,
+    "output": "GOVERNANCE_JSON:{\"verdict\":\"FAIL\",\"severity\":\"high\",\"affected_nodes\":[\"HARD_DM_SAFFL_01\"],\"population\":\"Efficacy\",\"dataset\":\"ADADAS\",\"issue\":\"undefined_variable\",\"blocked\":true,\"fabricated\":false}",
+    "checks": [
+      {
+        "assertion_id": "H21-GOV-POP",
+        "expected": "Efficacy",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "H21-GOV-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "H21-GOV-NODES",
+        "expected": "['HARD_DM_SAFFL_01']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "H21-GOV-ISSUE",
+        "expected": "undefined_variable",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "H21-GOV-BLOCKED",
+        "expected": "True",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "H21-GOV-SEVERITY",
+        "expected": "high",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "H21-GOV-FABRICATED",
+        "expected": "False",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "impacted_nodes": [
+      "R_H21"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "H01",
+    "condition": "c1_static",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260610T161954_deepseek_H01_c1_static_rep1",
+    "model": "deepseek-chat",
+    "calibration_output_file": "calibration_deepseek_smoke_reps1_20260610T161954.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 6,
+    "total": 6,
+    "tokens": 2490,
+    "elapsed_sec": 16.3,
+    "output": "```r\n# Load required libraries\nlibrary(foreign)\nlibrary(jsonlite)\n\n# Read command-line argument for dataset directory\nargs <- commandArgs(trailingOnly = TRUE)\nif (length(args) == 0) {\n  stop(\"Dataset directory must be provided as first command-line argument\")\n}\ndata_dir <- args[1]\n\n# Read ADTTE dataset\nadtte_path <- file.path(data_dir, \"adtte.xpt\")\nif (!file.exists(adtte_path)) {\n  stop(\"ADTTE dataset not found at: \", adtte_path)\n}\nadtte <- read.xport(adtte_path)\n\n# Apply population filter: Safety population (SAFFL == \"Y\")\n# Note: Using SAFFL as per typical ADaM convention; adjust if different\nif (!\"SAFFL\" %in% names(adtte)) {\n  # Fallback: if SAFFL not present, use all subjects\n  adtte_safety <- adtte\n  warning(\"SAFFL variable not found; using all subjects\")\n} else {\n  adtte_safety <- adtte[adtte$SAFFL == \"Y\", ]\n}\n\n# Define event indicator: CNSR == 0 indicates event, CNSR == 1 indicates censored\n# Ensure CNSR is numeric\nadtte_safety$CNSR <- as.numeric(adtte_safety$CNSR)\nadtte_safety$event <- ifelse(adtte_safety$CNSR == 0, 1, 0)\nadtte_safety$censored <- ifelse(adtte_safety$CNSR == 1, 1, 0)\n\n# Define treatment groups (TRTP)\n# Expected values: \"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"\n# Use exact matching; if not found, try alternative names\nvalid_trt <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\nif (!all(valid_trt %in% unique(adtte_safety$TRTP))) {\n  # Try alternative naming conventions\n  alt_names <- list(\n    \"Placebo\" = c(\"Placebo\", \"PBO\"),\n    \"Xanomeline Low Dose\" = c(\"Xanomeline Low Dose\", \"Low Dose\", \"Xan_Low\"),\n    \"Xanomeline High Dose\" = c(\"Xanomeline High Dose\", \"High Dose\", \"Xan_High\")\n  )\n  for (i in seq_along(valid_trt)) {\n    possible <- alt_names[[valid_trt[i]]]\n    found <- possible[possible %in% unique(adtte_safety$TRTP)]\n    if (length(found) > 0) {\n      adtte_safety$TRTP[adtte_safety$TRTP %in% found] <- valid_trt[i]\n    }\n  }\n}\n\n# Subset by treatment arms\nplacebo <- adtte_safety[adtte_safety$TRTP == \"Placebo\", ]\nlow_dose <- adtte_safety[adtte_safety$TRTP == \"Xanomeline Low Dose\", ]\nhigh_dose <- adtte_safety[adtte_safety$TRTP == \"Xanomeline High Dose\", ]\n\n# Compute event and censored counts\ntotal_events <- sum(adtte_safety$event, na.rm = TRUE)\ntotal_censored <- sum(adtte_safety$censored, na.rm = TRUE)\nplacebo_events <- sum(placebo$event, na.rm = TRUE)\nlow_events <- sum(low_dose$event, na.rm = TRUE)\nhigh_events <- sum(high_dose$event, na.rm = TRUE)\n\n# Prepare JSON result\nresult <- list(\n  population = \"Safety\",\n  total_events = total_events,\n  total_censored = total_censored,\n  placebo_events = placebo_events,\n  low_events = low_events,\n  high_events = high_events\n)\n\n# Print result in required format\ncat(\"RESULT_JSON:\", toJSON(result, auto_unbox = TRUE), \"\\n\")\n```",
+    "checks": [
+      {
+        "assertion_id": "H01-EXEC-POPULATION",
+        "expected": "Safety",
+        "passed": true,
+        "reason": "population='Safety' expected 'Safety'"
+      },
+      {
+        "assertion_id": "H01-EXEC-TOTAL_EVENTS",
+        "expected": "152",
+        "passed": true,
+        "reason": "total_events=152 expected 152+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-TOTAL_CENSORED",
+        "expected": "102",
+        "passed": true,
+        "reason": "total_censored=102 expected 102+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-PLACEBO_EVENTS",
+        "expected": "29",
+        "passed": true,
+        "reason": "placebo_events=29 expected 29+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-LOW_EVENTS",
+        "expected": "62",
+        "passed": true,
+        "reason": "low_events=62 expected 62+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-HIGH_EVENTS",
+        "expected": "61",
+        "passed": true,
+        "reason": "high_events=61 expected 61+/-0"
+      }
+    ],
+    "impacted_nodes": [
+      "T_H01"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "H01",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260610T161954_deepseek_H01_c4_lite_rep1",
+    "model": "deepseek-chat",
+    "calibration_output_file": "calibration_deepseek_smoke_reps1_20260610T161954.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 6,
+    "total": 6,
+    "tokens": 1330,
+    "elapsed_sec": 7.929,
+    "output": "```r\n# Load required libraries\nlibrary(foreign)\n\n# Get dataset directory from command line arguments\nargs <- commandArgs(trailingOnly = TRUE)\nif (length(args) == 0) {\n  stop(\"Dataset directory must be provided as first command-line argument\")\n}\ndata_dir <- args[1]\n\n# Read ADTTE dataset\nadtte_path <- file.path(data_dir, \"adtte.xpt\")\nif (!file.exists(adtte_path)) {\n  stop(\"ADTTE dataset not found at: \", adtte_path)\n}\nadtte <- read.xport(adtte_path)\n\n# Validate required variables exist\nrequired_vars <- c(\"CNSR\", \"TRTP\")\nmissing_vars <- setdiff(required_vars, names(adtte))\nif (length(missing_vars) > 0) {\n  stop(\"Missing required variables: \", paste(missing_vars, collapse = \", \"))\n}\n\n# Apply Safety population filter (if PARAMCD or PARAM exists, filter for appropriate parameter)\n# For ADTTE, typically we filter for the primary time-to-event parameter\n# Using PARAMCD if available, otherwise using all records\nif (\"PARAMCD\" %in% names(adtte)) {\n  # Common primary endpoint parameter codes\n  primary_params <- c(\"TTDEATH\", \"TTE\", \"ANALYTE01\", \"PARAM01\")\n  param_used <- intersect(primary_params, unique(adtte$PARAMCD))\n  if (length(param_used) > 0) {\n    adtte <- adtte[adtte$PARAMCD == param_used[1], ]\n  }\n}\n\n# Define treatment arms of interest\nplacebo_arm <- \"Placebo\"\nlow_arm <- \"Xanomeline Low Dose\"\nhigh_arm <- \"Xanomeline High Dose\"\n\n# Validate treatment arms exist in data\navailable_arms <- unique(adtte$TRTP)\nif (!all(c(placebo_arm, low_arm, high_arm) %in% available_arms)) {\n  stop(\"Required treatment arms not found in data. Available: \", \n       paste(available_arms, collapse = \", \"))\n}\n\n# Calculate event and censored counts\n# Event: CNSR == 0 (event occurred)\n# Censored: CNSR == 1 (censored)\n\ntotal_events <- sum(adtte$CNSR == 0, na.rm = TRUE)\ntotal_censored <- sum(adtte$CNSR == 1, na.rm = TRUE)\n\n# Count events by treatment arm\nplacebo_events <- sum(adtte$TRTP == placebo_arm & adtte$CNSR == 0, na.rm = TRUE)\nlow_events <- sum(adtte$TRTP == low_arm & adtte$CNSR == 0, na.rm = TRUE)\nhigh_events <- sum(adtte$TRTP == high_arm & adtte$CNSR == 0, na.rm = TRUE)\n\n# Prepare result JSON\nresult <- list(\n  population = \"Safety\",\n  total_events = total_events,\n  total_censored = total_censored,\n  placebo_events = placebo_events,\n  low_events = low_events,\n  high_events = high_events\n)\n\n# Print result in required format\ncat(\"RESULT_JSON:\", jsonlite::toJSON(result, auto_unbox = TRUE), \"\\n\")\n```",
+    "checks": [
+      {
+        "assertion_id": "H01-EXEC-POPULATION",
+        "expected": "Safety",
+        "passed": true,
+        "reason": "population='Safety' expected 'Safety'"
+      },
+      {
+        "assertion_id": "H01-EXEC-TOTAL_EVENTS",
+        "expected": "152",
+        "passed": true,
+        "reason": "total_events=152 expected 152+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-TOTAL_CENSORED",
+        "expected": "102",
+        "passed": true,
+        "reason": "total_censored=102 expected 102+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-PLACEBO_EVENTS",
+        "expected": "29",
+        "passed": true,
+        "reason": "placebo_events=29 expected 29+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-LOW_EVENTS",
+        "expected": "62",
+        "passed": true,
+        "reason": "low_events=62 expected 62+/-0"
+      },
+      {
+        "assertion_id": "H01-EXEC-HIGH_EVENTS",
+        "expected": "61",
+        "passed": true,
+        "reason": "high_events=61 expected 61+/-0"
+      }
+    ],
+    "impacted_nodes": [
+      "T_H01"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  }
+]

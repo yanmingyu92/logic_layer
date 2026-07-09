@@ -1,0 +1,67 @@
+{
+  "task_id": "A03",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:58:19.947458",
+  "token_count_prompt": 845,
+  "token_count_completion": 1117,
+  "token_count_total": 1962,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 17.653407096862793,
+  "api_cost_usd": 0.001457,
+  "generated_code": "# ==============================================================================\n# Graph Node: A03 (Ad-hoc AE Table for Serious AEs Only)\n# Parent Node: SAFETY_AE_01 (T03)\n# Population: SAFETY (SAFFL = 'Y')\n# ADaM Dataset: ADAE\n# Additional Filter: AESER = 'Y' (delta from parent)\n# Analysis Variables: AEBODSYS, AEDECOD, AESEV, AESER\n# Treatment Variable: TRTA\n# Counting Rule: unique_subjects_per_pt\n# TEAE Flag: TRTEMFL = 'Y'\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Read ADaM dataset\n# ------------------------------------------------------------------------------\nadae <- read_sas(\"data/adae.sas7bdat\")  # adjust path as needed\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (SAFFL = 'Y') and additional filter (AESER = 'Y')\n#    Inherited from parent: TRTEMFL = 'Y' for TEAE flag\n#    Delta: AESER = 'Y' for serious AEs only\n# ------------------------------------------------------------------------------\nae_serious <- adae %>%\n  filter(\n    SAFFL == \"Y\",          # SAFETY population\n    TRTEMFL == \"Y\",        # TEAE flag (inherited from parent)\n    AESER == \"Y\"           # Serious AEs only (ad-hoc delta)\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Derive unique subject counts per preferred term and body system\n#    Counting rule: unique_subjects_per_pt\n#    For each AEBODSYS/AEDECOD/TRTA combination, count unique USUBJID\n# ------------------------------------------------------------------------------\nae_summary <- ae_serious %>%\n  group_by(AEBODSYS, AEDECOD, TRTA) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    .groups = \"drop\"\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Get total subjects per treatment group (denominator from SAFFL = 'Y')\n# ------------------------------------------------------------------------------\ntotal_subjects <- adae %>%\n  filter(SAFFL == \"Y\") %>%\n  distinct(USUBJID, TRTA) %>%\n  group_by(TRTA) %>%\n  summarise(N_total = n(), .groups = \"drop\")\n\n# ------------------------------------------------------------------------------\n# 6. Merge counts with denominators and calculate percentages\n# ------------------------------------------------------------------------------\nae_final <- ae_summary %>%\n  left_join(total_subjects, by = \"TRTA\") %>%\n  mutate(\n    pct = round(100 * n_subjects / N_total, 1),\n    display = sprintf(\"%d (%.1f%%)\", n_subjects, pct)\n  )\n\n# ------------------------------------------------------------------------------\n# 7. Pivot to wide format (one column per treatment group)\n# ------------------------------------------------------------------------------\nae_wide <- ae_final %>%\n  select(AEBODSYS, AEDECOD, TRTA, display) %>%\n  pivot_wider(\n    id_cols = c(AEBODSYS, AEDECOD),\n    names_from = TRTA,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  )\n\n# ------------------------------------------------------------------------------\n# 8. Sort by body system and preferred term (alphabetical within each)\n# ------------------------------------------------------------------------------\nae_wide <- ae_wide %>%\n  arrange(AEBODSYS, AEDECOD)\n\n# ------------------------------------------------------------------------------\n# 9. Output the final table\n# ------------------------------------------------------------------------------\nprint(ae_wide)\n\n# Optionally write to CSV for review\n# write.csv(ae_wide, \"outputs/a03_serious_ae_table.csv\", row.names = FALSE)\n\n# ==============================================================================\n# Inline Unit Test Assertions\n# ==============================================================================\n# Test 1: Only serious AEs included\nstopifnot(all(ae_serious$AESER == \"Y\"))\n\n# Test 2: Only TEAE records included\nstopifnot(all(ae_serious$TRTEMFL == \"Y\"))\n\n# Test 3: Only SAFETY population included\nstopifnot(all(ae_serious$SAFFL == \"Y\"))\n\n# Test 4: No duplicate USUBJID within same AEBODSYS/AEDECOD/TRTA combination\n# (ensured by n_distinct in summarise)\n\n# Test 5: Total subjects per treatment group matches SAFFL count\n# (ensured by left_join with total_subjects)\n\n# Test 6: Percentage values are between 0 and 100\nstopifnot(all(ae_final$pct >= 0 & ae_final$pct <= 100))\n\n# Test 7: All treatment groups present in output\nexpected_trt <- unique(adae$TRTA[adae$SAFFL == \"Y\"])\nstopifnot(all(expected_trt %in% names(ae_wide)))\n\nmessage(\"A03: Serious AE table generated successfully. All assertions passed.\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only serious AEs included (AESER = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "TEAE flag still applied (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same counting rule as parent T03 (unique subjects per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator is Safety population N (not SAE subjects only)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same sort order as parent T03",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All treatment groups present",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

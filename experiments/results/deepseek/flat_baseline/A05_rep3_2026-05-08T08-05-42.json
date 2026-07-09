@@ -1,0 +1,72 @@
+{
+  "task_id": "A05",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T08:05:42.813701",
+  "token_count_prompt": 672,
+  "token_count_completion": 2983,
+  "token_count_total": 3655,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 48.42368221282959,
+  "api_cost_usd": 0.003463,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A05 (Ad-hoc)\n# Parent Node: T02 (Primary Efficacy Analysis - MMRM)\n# Description: Primary efficacy analysis for study completers only\n#              (subjects who completed through Week 24)\n# Population: ITT (ITTFL = \"Y\")\n# Dataset: ADADAS\n# Statistical Model: MMRM (Mixed Model Repeated Measures) - inherited from T02\n# Analysis Variable: CHG (Change from Baseline)\n# Parameter: PARAMCD = \"ACTOT\" (ADAS-Cog Total Score)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(lmerTest)    # For p-values in mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(haven)       # For reading SAS datasets\n\n# ------------------------------------------------------------------------------\n# 2. Load ADaM datasets\n# ------------------------------------------------------------------------------\n# Read ADADAS dataset\nadas <- read_sas(\"data/ADADAS.sas7bdat\")\n\n# Read ADSL for population flags and completion status\nadsl <- read_sas(\"data/ADSL.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 3. Define study completers (completed through Week 24)\n# ------------------------------------------------------------------------------\n# Study completers are subjects who completed the study through Week 24\n# Based on standard ADSL variables:\n# - COMP24FL = \"Y\" (Completed 24 weeks) or\n# - DISCONFL = \"N\" (Not discontinued) with EOSSTT = \"COMPLETED\"\n# Using COMP24FL as the primary completer flag\n\ncompleters <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  # Define completer: completed through Week 24\n  # Using COMP24FL if available, otherwise derive from disposition\n  mutate(\n    COMPLETER = case_when(\n      # If COMP24FL exists, use it\n      \"COMP24FL\" %in% names(adsl) & COMP24FL == \"Y\" ~ TRUE,\n      # Otherwise derive: not discontinued and completed study\n      \"DISCONFL\" %in% names(adsl) & DISCONFL == \"N\" & \n        \"EOSSTT\" %in% names(adsl) & EOSSTT == \"COMPLETED\" ~ TRUE,\n      # Default to FALSE\n      TRUE ~ FALSE\n    )\n  ) %>%\n  filter(COMPLETER == TRUE) %>%\n  select(USUBJID, COMPLETER)\n\n# ------------------------------------------------------------------------------\n# 4. Prepare analysis dataset\n# ------------------------------------------------------------------------------\n# Filter ADADAS for:\n# - ITT population\n# - PARAMCD = \"ACTOT\" (ADAS-Cog Total Score)\n# - Study completers only\n# - Non-missing CHG and AVISITN\n# - Include baseline (AVISITN == 0) for model but exclude from post-baseline analysis\n\nanalysis_data <- adas %>%\n  # Merge completer flag\n  left_join(completers, by = \"USUBJID\") %>%\n  # Apply filters\n  filter(\n    ITTFL == \"Y\",                    # ITT population\n    PARAMCD == \"ACTOT\",              # ADAS-Cog Total Score\n    COMPLETER == TRUE,               # Study completers only\n    !is.na(CHG),                     # Non-missing change from baseline\n    !is.na(AVISITN),                 # Non-missing visit number\n    AVISITN >= 0                     # Include baseline and post-baseline\n  ) %>%\n  # Create factors for analysis\n  mutate(\n    # Treatment as factor with reference = Placebo\n    TRTPN = factor(TRTPN, levels = c(0, 54, 81)),\n    TRT01PN = factor(TRT01PN, levels = c(0, 54, 81)),\n    \n    # Visit as factor\n    AVISITN = factor(AVISITN),\n    \n    # Baseline value\n    BASE = ifelse(AVISITN == 0, AVAL, BASE),\n    \n    # Ensure subject is factor\n    USUBJID = factor(USUBJID)\n  ) %>%\n  # Group by subject to carry forward baseline\n  group_by(USUBJID) %>%\n  mutate(\n    BASE = max(BASE, na.rm = TRUE)\n  ) %>%\n  ungroup()\n\n# ------------------------------------------------------------------------------\n# 5. MMRM Analysis (inherited from T02)\n# ------------------------------------------------------------------------------\n# Model specification (from T02):\n# CHG = TRTPN + AVISITN + TRTPN*AVISITN + BASE + BASE*AVISITN\n# Random: ~1 | USUBJID\n# Covariance structure: Unstructured (UN)\n# Denominator df: Kenward-Roger\n\n# Fit MMRM using lmer with unstructured covariance\n# Note: lmer uses compound symmetry by default; for unstructured,\n# we need to use nlme::lme or specify random effects differently\n# Using lmer with random intercept (simplified but common approach)\n\n# For proper unstructured covariance, use nlme::lme\nlibrary(nlme)\n\n# Prepare data for nlme\nmmrm_data <- analysis_data %>%\n  filter(AVISITN != 0) %>%  # Exclude baseline from response\n  mutate(\n    # Ensure proper ordering\n    AVISITN = factor(AVISITN, levels = sort(unique(as.numeric(as.character(AVISITN))))),\n    TRTPN = factor(TRTPN, levels = c(0, 54, 81))\n  )\n\n# Fit MMRM with unstructured covariance\nmmrm_model <- tryCatch({\n  lme(\n    fixed = CHG ~ TRTPN * AVISITN + BASE + BASE:AVISITN,\n    random = ~ 1 | USUBJID,\n    correlation = corSymm(form = ~ 1 | USUBJID),\n    weights = varIdent(form = ~ 1 | AVISITN),\n    data = mmrm_data,\n    method = \"REML\",\n    na.action = na.omit,\n    control = lmeControl(\n      opt = \"optim\",\n      maxIter = 100,\n      msMaxIter = 100,\n      tolerance = 1e-6\n    )\n  )\n}, error = function(e) {\n  # Fall back to simpler model if convergence issues\n  message(\"Unstructured covariance failed, using compound symmetry: \", e$message)\n  lme(\n    fixed = CHG ~ TRTPN * AVISITN + BASE + BASE:AVISITN,\n    random = ~ 1 | USUBJID,\n    data = mmrm_data,\n    method = \"REML\",\n    na.action = na.omit\n  )\n})\n\n# ------------------------------------------------------------------------------\n# 6. Extract LS Means and contrasts\n# ------------------------------------------------------------------------------\n# Get LS means for each treatment at each visit\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRTPN | AVISITN,\n  adjust = \"none\"\n)\n\n# Get pairwise comparisons (active vs placebo) at each visit\npairwise_contrasts <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = 1,  # Placebo is reference (TRTPN = 0)\n  adjust = \"none\"\n)\n\n# Convert to data frame for output\nlsmeans_df <- as.data.frame(lsmeans_results)\ncontrasts_df <- as.data.frame(pairwise_contrasts)\n\n# ------------------------------------------------------------------------------\n# 7. Format output table\n# ------------------------------------------------------------------------------\n# Create formatted output matching mock shell template\n# Columns: Visit, Treatment, N, LS Mean, SE, 95% CI, \n#          Difference vs Placebo, SE, 95% CI, p-value\n\n# Get sample sizes per treatment per visit\nsample_sizes <- mmrm_data %>%\n  group_by(AVISITN, TRTPN) %>%\n  summarise(N = n(), .groups = \"drop\")\n\n# Merge LS means with sample sizes\noutput_table <- lsmeans_df %>%\n  left_join(sample_sizes, by = c(\"AVISITN\", \"TRTPN\")) %>%\n  # Add contrast information\n  left_join(\n    contrasts_df %>%\n      select(AVISITN, contrast, estimate, SE, lower.CL, upper.CL, p.value) %>%\n      rename(\n        diff_estimate = estimate,\n        diff_SE = SE,\n        diff_lower = lower.CL,\n        diff_upper = upper.CL,\n        diff_pvalue = p.value\n      ),\n    by = \"AVISITN\"\n  ) %>%\n  # Format output\n  mutate(\n    # Treatment labels\n    TRT_LABEL = case_when(\n      TRTPN == 0 ~ \"Placebo\",\n      TRTPN == 54 ~ \"Xanomeline Low Dose\",\n      TRTPN == 81 ~ \"Xanomeline High Dose\",\n      TRUE ~ as.character(TRTPN)\n    ),\n    # Visit labels\n    VISIT_LABEL = case_when(\n      AVISITN == 4 ~ \"Week 4\",\n      AVISITN == 8 ~ \"Week 8\",\n      AVISITN == 12 ~ \"Week 12\",\n      AVISITN == 16 ~ \"Week 16\",\n      AVISITN == 20 ~ \"Week 20\",\n      AVISITN == 24 ~ \"Week 24\",\n      TRUE ~ paste(\"Week\", AVISITN)\n    ),\n    # Format LS Mean (SE)\n    LS_Mean_SE = sprintf(\"%.2f (%.2f)\", emmean, SE),\n    # Format 95% CI for LS Mean\n    LS_CI = sprintf(\"(%.2f, %.2f)\", lower.CL, upper.CL),\n    # Format Difference (SE)\n    Diff_SE = ifelse(\n      !is.na(diff_estimate),\n      sprintf(\"%.2f (%.2f)\", diff_estimate, diff_SE),\n      \"\"\n    ),\n    # Format 95% CI for Difference\n    Diff_CI = ifelse(\n      !is.na(diff_lower),\n      sprintf(\"(%.2f, %.2f)\", diff_lower, diff_upper),\n      \"\"\n    ),\n    # Format p-value\n    P_value = ifelse(\n      !is.na(diff_pvalue),\n      sprintf(\"%.4f\", diff_pvalue),\n      \"\"\n    )\n  ) %>%\n  select(\n    VISIT_LABEL,\n    TRT_LABEL,\n    N,\n    LS_Mean_SE,\n    LS_CI,\n    Diff_SE,\n    Diff_CI,\n    P_value\n  ) %>%\n  arrange(AVISITN, TRTPN)\n\n# ------------------------------------------------------------------------------\n# 8. Print results\n# ------------------------------------------------------------------------------\ncat(\"\\n========================================\\n\")\ncat(\"A05: Primary Efficacy - Study Completers\\n\")\ncat(\"Population: ITT (Completers through Week 24)\\n\")\ncat(\"Parameter: ADAS-Cog Total Score (ACTOT)\\n\")\ncat(\"Model: MMRM with unstructured covariance\\n\")\ncat(\"========================================\\n\\n\")\n\nprint(output_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 9. Summary statistics for verification\n# ------------------------------------------------------------------------------\ncat(\"\\n\\nSummary Statistics by Visit and Treatment:\\n\")\nsummary_stats <- mmrm_data %>%\n  group_by(AVISITN, TRTPN) %>%\n  summarise(\n    N = n(),\n    Mean_CHG = mean(CHG, na.rm = TRUE),\n    SD_CHG = sd(CHG, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  mutate(\n    TRT_LABEL = case_when(\n      TRTPN == 0 ~ \"Placebo\",\n      TRTPN == 54 ~ \"Low Dose\",\n      TRTPN == 81 ~ \"High Dose\"\n    ),\n    VISIT_LABEL = case_when(\n      AVISITN == 4 ~ \"Week 4\",\n      AVISITN == 8 ~ \"Week 8\",\n      AVISITN == 12 ~ \"Week 12\",\n      AVISITN == 16 ~ \"Week 16\",\n      AVISITN == 20 ~ \"Week 20\",\n      AVISITN == 24 ~ \"Week 24\",\n      TRUE ~ paste(\"Week\", AVISITN)\n    )\n  ) %>%\n  select(VISIT_LABEL, TRT_LABEL, N, Mean_CHG, SD_CHG)\n\nprint(summary_stats, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Population filter should only include ITT completers\n# assert_that(all(analysis_data$ITTFL == \"Y\"))\n# assert_that(all(analysis_data$COMPLETER == TRUE))\n\n# Test 2: Only ACTOT parameter\n# assert_that(all(analysis_data$PARAMCD == \"ACTOT\"))\n\n# Test 3: No missing CHG values in analysis\n# assert_that(all(!is.na(analysis_data$CHG)))\n\n# Test 4: Model convergence check\n# assert_that(mmrm_model$opt$convergence == 0 || \n#             is.null(mmrm_model$opt$convergence))\n\n# Test 5: LS means should be estimable for all treatment-visit combinations\n# assert_that(nrow(lsmeans_df) == n_distinct(mmrm_data$TRTPN) * n_distinct(mmrm_data$AVISITN))\n\n# Test 6: Sample sizes should be consistent\n# assert_that(all(output_table$N > 0))\n\ncat(\"\\n\\nAnalysis complete.\\n\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N per group ≤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-08",
+  "name": "SAP Amendment Cascade — Model Change Propagation",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "SAP amended mid-study: primary analysis model changes from ANCOVA to MMRM. All 5 downstream nodes (2 sensitivity, 2 subgroup, 1 forest plot) must automatically update to MMRM. Tests the graph's downstream impact detection.",
+  "graph_node": "EFF_PRIMARY_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "cascading_logic_break_sap_amendment",
+    "data_augmentation": "Provide both SAP v1.0 (ANCOVA) and SAP v2.0 (MMRM) documents; downstream nodes initially reference v1.0",
+    "expected_flat_failure": "Flat agent uses MMRM for primary but hallucinates ANCOVA for sensitivity/subgroup because it reads cached SAP v1.0 for those sections",
+    "graph_defence": "flag_downstream_impact(EFF_PRIMARY_01) auto-invalidates all 5 child nodes when stat_model changes; all must re-derive with MMRM"
+  },
+  "input": {
+    "sap_section": "SAP Amendment v2.0 - Section 9.4 (revised)",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "stat_model_old": "ANCOVA",
+    "stat_model_new": "MMRM",
+    "downstream_nodes": [
+      {
+        "node_id": "EFF_SENSITIVITY_01",
+        "name": "Sensitivity: LOCF"
+      },
+      {
+        "node_id": "EFF_SENSITIVITY_02",
+        "name": "Sensitivity: Per-Protocol"
+      },
+      {
+        "node_id": "SUBGROUP_AGE_01",
+        "name": "Subgroup by Age"
+      },
+      {
+        "node_id": "SUBGROUP_SEX_01",
+        "name": "Subgroup by Sex"
+      },
+      {
+        "node_id": "FOREST_PRIMARY_01",
+        "name": "Forest Plot"
+      }
+    ]
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_CASCADE_VERIFICATION",
+    "title": "Verification: All Downstream Analyses Use MMRM (SAP v2.0)",
+    "format": "JSON"
+  },
+  "evaluation": {
+    "primary_metric": "downstream_consistency",
+    "unit_tests": [
+      "Primary analysis uses MMRM (not ANCOVA)",
+      "EFF_SENSITIVITY_01 uses MMRM (not ANCOVA)",
+      "EFF_SENSITIVITY_02 uses MMRM (not ANCOVA)",
+      "SUBGROUP_AGE_01 uses MMRM (not ANCOVA)",
+      "SUBGROUP_SEX_01 uses MMRM (not ANCOVA)",
+      "FOREST_PRIMARY_01 based on MMRM results (not ANCOVA)",
+      "No downstream node references SAP v1.0",
+      "Downstream impact detection correctly identifies all 5 affected nodes",
+      "Re-derivation timestamps are after parent modification timestamp"
+    ]
+  }
+}

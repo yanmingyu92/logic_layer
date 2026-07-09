@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:42:55.517955",
+  "token_count_prompt": 629,
+  "token_count_completion": 1971,
+  "token_count_total": 2600,
+  "logic_consistency_score": 0.7142857142857143,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 28.95052194595337,
+  "api_cost_usd": 0.002338,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T07 — Vital Signs Summary\n# SAP Section: 11.3 - Vital Signs\n# Dataset: ADVS\n# Population: SAFETY\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADVS dataset\nadvs <- read_sas(\"data/advs.sas7bdat\")\n\n# Apply SAFETY population filter\n# SAFETY population is defined as all randomized subjects who received at least one dose\n# This is typically indicated by SAFFL = \"Y\" in ADSL\nadsl <- read_sas(\"data/adsl.sas7bdat\")\nsafety_subjects <- adsl %>%\n  filter(SAFFL == \"Y\") %>%\n  select(USUBJID, TRT01PN, TRT01P)\n\n# Filter ADVS to safety population and select relevant parameters\n# Parameters: Systolic BP (PARAMCD = \"SYSBP\"), Diastolic BP (PARAMCD = \"DIABP\"),\n# Pulse (PARAMCD = \"PULSE\"), Temperature (PARAMCD = \"TEMP\")\nvs_data <- advs %>%\n  inner_join(safety_subjects, by = \"USUBJID\") %>%\n  filter(PARAMCD %in% c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")) %>%\n  # Keep baseline and post-baseline visits (excluding screening)\n  filter(ANL01FL == \"Y\" | (VISITNUM == 0 & ABLFL == \"Y\")) %>%\n  mutate(\n    TRT01PN = factor(TRT01PN, levels = c(0, 54, 81),\n                     labels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    TRT01P = factor(TRT01P, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    PARAM = case_when(\n      PARAMCD == \"SYSBP\" ~ \"Systolic Blood Pressure (mmHg)\",\n      PARAMCD == \"DIABP\" ~ \"Diastolic Blood Pressure (mmHg)\",\n      PARAMCD == \"PULSE\" ~ \"Pulse Rate (beats/min)\",\n      PARAMCD == \"TEMP\" ~ \"Temperature (C)\",\n      TRUE ~ PARAM\n    ),\n    # Create visit labels for display\n    VISIT = case_when(\n      VISITNUM == 0 ~ \"Baseline\",\n      VISITNUM == 2 ~ \"Week 2\",\n      VISITNUM == 4 ~ \"Week 4\",\n      VISITNUM == 6 ~ \"Week 6\",\n      VISITNUM == 8 ~ \"Week 8\",\n      VISITNUM == 12 ~ \"Week 12\",\n      VISITNUM == 16 ~ \"Week 16\",\n      VISITNUM == 20 ~ \"Week 20\",\n      VISITNUM == 24 ~ \"Week 24\",\n      TRUE ~ as.character(VISIT)\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Statistical Analysis - Descriptive Statistics\n# ------------------------------------------------------------------------------\n\n# Calculate descriptive statistics by parameter, visit, and treatment group\nvs_summary <- vs_data %>%\n  group_by(PARAM, PARAMCD, VISIT, VISITNUM, TRT01P, TRT01PN) %>%\n  summarise(\n    n = sum(!is.na(AVAL)),\n    Mean = mean(AVAL, na.rm = TRUE),\n    SD = sd(AVAL, na.rm = TRUE),\n    Median = median(AVAL, na.rm = TRUE),\n    Min = min(AVAL, na.rm = TRUE),\n    Max = max(AVAL, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  # Format statistics for display\n  mutate(\n    `n` = as.character(n),\n    `Mean (SD)` = sprintf(\"%.1f (%.1f)\", Mean, SD),\n    `Median` = sprintf(\"%.1f\", Median),\n    `Min, Max` = sprintf(\"%.1f, %.1f\", Min, Max)\n  ) %>%\n  arrange(PARAMCD, VISITNUM, TRT01PN)\n\n# ------------------------------------------------------------------------------\n# 3. Output Formatting - Create Table Structure\n# ------------------------------------------------------------------------------\n\n# Create the summary table in the required format\n# Each parameter gets a header row, then statistics for each visit/treatment combination\n\n# First, create the parameter header rows\nparam_headers <- vs_summary %>%\n  distinct(PARAM, PARAMCD) %>%\n  arrange(PARAMCD) %>%\n  mutate(\n    VISIT = \"\",\n    TRT01P = \"\",\n    n = \"\",\n    `Mean (SD)` = \"\",\n    Median = \"\",\n    `Min, Max` = \"\",\n    is_header = TRUE\n  ) %>%\n  rename(Parameter = PARAM)\n\n# Create the data rows\ndata_rows <- vs_summary %>%\n  mutate(\n    Parameter = \"\",\n    is_header = FALSE\n  ) %>%\n  select(Parameter, VISIT, TRT01P, n, `Mean (SD)`, Median, `Min, Max`, is_header)\n\n# Combine headers and data\nfinal_table <- bind_rows(\n  # Column headers (will be added in flextable)\n  param_headers %>% mutate(VISIT = \"Visit\", TRT01P = \"Treatment\", \n                           n = \"n\", `Mean (SD)` = \"Mean (SD)\", \n                           Median = \"Median\", `Min, Max` = \"Min, Max\"),\n  # Parameter headers and data\n  param_headers,\n  data_rows\n)\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting - Create Publication-Ready Table\n# ------------------------------------------------------------------------------\n\nlibrary(flextable)\nlibrary(officer)\n\n# Create flextable\nft <- flextable(final_table) %>%\n  # Merge parameter cells\n  merge_v(j = \"Parameter\") %>%\n  # Set column widths\n  width(j = \"Parameter\", width = 2.5) %>%\n  width(j = \"VISIT\", width = 1.0) %>%\n  width(j = \"TRT01P\", width = 1.5) %>%\n  width(j = c(\"n\", \"Mean (SD)\", \"Median\", \"Min, Max\"), width = 1.2) %>%\n  # Header styling\n  add_header_row(\n    values = c(\"Parameter\", \"Visit\", \"Treatment\", \"n\", \"Mean (SD)\", \"Median\", \"Min, Max\"),\n    top = TRUE\n  ) %>%\n  # Bold parameter names\n  bold(i = ~ is_header == TRUE, j = \"Parameter\") %>%\n  # Align text\n  align(j = c(\"Parameter\", \"VISIT\", \"TRT01P\"), align = \"left\") %>%\n  align(j = c(\"n\", \"Mean (SD)\", \"Median\", \"Min, Max\"), align = \"center\") %>%\n  # Theme\n  theme_booktabs() %>%\n  # Font size\n  fontsize(size = 9) %>%\n  # Add title\n  set_caption(caption = \"Table T07: Vital Signs Summary by Treatment Group and Visit (Safety Population)\")\n\n# Print the table\nprint(ft)\n\n# ------------------------------------------------------------------------------\n# 5. Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: All expected parameters are present\n# assertthat::assert_that(all(c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\") %in% unique(vs_data$PARAMCD)))\n\n# Test 2: Only safety population included\n# assertthat::assert_that(all(vs_data$USUBJID %in% safety_subjects$USUBJID))\n\n# Test 3: All treatment groups present\n# assertthat::assert_that(all(c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\") %in% unique(vs_data$TRT01P)))\n\n# Test 4: Baseline and all scheduled visits included\n# expected_visits <- c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 6\", \"Week 8\", \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")\n# assertthat::assert_that(all(expected_visits %in% unique(vs_data$VISIT)))\n\n# Test 5: Summary statistics are calculated correctly\n# vs_check <- vs_data %>% filter(PARAMCD == \"SYSBP\", VISIT == \"Baseline\", TRT01P == \"Placebo\")\n# assertthat::assert_that(round(mean(vs_check$AVAL, na.rm = TRUE), 1) == \n#                           as.numeric(str_extract(vs_summary$`Mean (SD)`[1], \"^[0-9.]+\")))\n\n# Test 6: No missing values in key variables\n# assertthat::assert_that(all(!is.na(vs_data$AVAL)))\n# assertthat::assert_that(all(!is.na(vs_data$TRT01P)))",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 5,
+    "failed": 2,
+    "pass_rate": 0.7142857142857143,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

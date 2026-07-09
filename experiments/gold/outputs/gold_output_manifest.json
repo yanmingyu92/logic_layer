@@ -1,0 +1,24 @@
+{
+  "execution_timestamp": "2026-05-23T03:41:22.192998+00:00",
+  "data_source": "eSubmission-Benchmark CDISC Pilot01-derived regulatory-submission benchmark package",
+  "reference_scripts": "experiments/gold/reference",
+  "outputs": {
+    "T01": "ce0514305c3fe47846830fe19c13c11aa9727e159d82b8e9e1b1318a6aad7f34",
+    "T02": "6979272b598c0363d217b8f04cdfcf40715324f5aafd889237eb50b166488c25",
+    "T03": "cc9819cd4ccc00eec745a883d7a25f79ed354dc33f42f8de5c33402cca4dd27b",
+    "T04": "7eea27037aeff15ae186e031ad27a28ad656d00243e62af529f30a3fc00222e1",
+    "T05": "0897e8d3c9fbea0a6b4e0ba384a781c91cea581a6bcb09226cbaf1dd2688156a",
+    "T06": "d44098e434cfa2294a290050beb1a6e6e58cd84e2e5c96e5782e145ededd06eb",
+    "A01": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+    "A02": "3d1f5f5e13d0489fd63cbde049d72210ca689cbc886542e5d578b24cd5fe2047",
+    "A03": "752d61bef432c73ea66036d5100f32e7aae4be37d4e4ef7fd286b4d4971a11aa",
+    "A04": "c351896ae4a264842a026d0780e564ce10c51a50ceeb7da38e19bb07eae8173a",
+    "A05": "a1a23e1a7f3569e31e822b30db48367be40a264e7308b61874691d4b430e2589",
+    "A06": "9c2c2af4cc2015e638fd84d449a03d43f022234bfc88087f7268b73a0d61e421"
+  },
+  "summary": {
+    "total_tasks": 12,
+    "successful": 12,
+    "failed": 0
+  }
+}

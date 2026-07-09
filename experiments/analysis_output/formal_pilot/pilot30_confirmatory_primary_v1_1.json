@@ -1,0 +1,414 @@
+{
+  "dataset": "primary",
+  "dataset_role": "primary (as-registered v1.1)",
+  "results_dir": "experiments\\results\\formal_pilot",
+  "providers": [
+    "deepseek",
+    "glm"
+  ],
+  "pass_threshold": 0.999,
+  "n_tasks": 30,
+  "primary_endpoint": {
+    "description": "task-level binary executable pass (C4 vs C1), McNemar",
+    "n_pairs": 30,
+    "both_pass": 2,
+    "c4_only": 23,
+    "c1_only": 0,
+    "neither": 5,
+    "n_discordant": 23,
+    "test": "chi-square (continuity corrected)",
+    "statistic": 21.043478260869566,
+    "p_value": 4.489784498638631e-06
+  },
+  "secondary_endpoint": {
+    "description": "assertion score, Wilcoxon signed-rank + Cliff's delta",
+    "n_pairs": 30,
+    "n_nonzero": 28,
+    "cliffs_delta": 0.9222,
+    "effect": "large",
+    "c4_median": 1.0,
+    "c1_median": 0.41875,
+    "median_paired_diff": 0.58125,
+    "W": 0.0,
+    "p_value": 3.7460236276452706e-06
+  },
+  "effect_sizes": {
+    "risk_difference": {
+      "point": 0.7667,
+      "ci95_lo": 0.6000000000000001,
+      "ci95_hi": 0.9
+    },
+    "odds_ratio_mcnemar": {
+      "point": null,
+      "note": "b/c undefined (c=0)",
+      "ci95_lo": null,
+      "ci95_hi": null
+    },
+    "median_paired_diff": {
+      "point": 0.5813,
+      "ci95_lo": 0.4236111111111111,
+      "ci95_hi": 0.66875
+    },
+    "bootstrap_n": 10000,
+    "seed": 20260530
+  },
+  "model_stratified": {
+    "deepseek": {
+      "mcnemar": {
+        "n_pairs": 30,
+        "both_pass": 2,
+        "c4_only": 23,
+        "c1_only": 0,
+        "neither": 5,
+        "n_discordant": 23,
+        "test": "chi-square (continuity corrected)",
+        "statistic": 21.043478260869566,
+        "p_value": 4.489784498638631e-06
+      },
+      "wilcoxon": {
+        "n_pairs": 30,
+        "n_nonzero": 28,
+        "cliffs_delta": 0.9222,
+        "effect": "large",
+        "c4_median": 1.0,
+        "c1_median": 0.375,
+        "median_paired_diff": 0.625,
+        "W": 0.0,
+        "p_value": 3.4649772072694267e-06
+      }
+    },
+    "glm": {
+      "mcnemar": {
+        "n_pairs": 30,
+        "both_pass": 2,
+        "c4_only": 23,
+        "c1_only": 0,
+        "neither": 5,
+        "n_discordant": 23,
+        "test": "chi-square (continuity corrected)",
+        "statistic": 21.043478260869566,
+        "p_value": 4.489784498638631e-06
+      },
+      "wilcoxon": {
+        "n_pairs": 30,
+        "n_nonzero": 28,
+        "cliffs_delta": 0.9222,
+        "effect": "large",
+        "c4_median": 1.0,
+        "c1_median": 0.5,
+        "median_paired_diff": 0.5,
+        "W": 0.0,
+        "p_value": 3.607182131663465e-06
+      }
+    }
+  },
+  "family_stratified": {
+    "standard": {
+      "n_tasks": 6,
+      "c1_mean": 0.6423,
+      "c4_mean": 0.9881,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 5,
+        "cliffs_delta": 0.8056,
+        "effect": "large",
+        "c4_median": 1.0,
+        "c1_median": 0.5920138888888888,
+        "median_paired_diff": 0.4079861111111111,
+        "W": 0.0,
+        "p_value": 0.0625
+      },
+      "bh_fdr": {
+        "p_value": 0.0625,
+        "rank": 4,
+        "bh_critical": 0.08,
+        "reject_h0": true
+      }
+    },
+    "adhoc": {
+      "n_tasks": 6,
+      "c1_mean": 0.7091,
+      "c4_mean": 0.9344,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 5,
+        "cliffs_delta": 0.7222,
+        "effect": "large",
+        "c4_median": 0.9282051282051282,
+        "c1_median": 0.6875,
+        "median_paired_diff": 0.2416666666666667,
+        "W": 0.0,
+        "p_value": 0.0625
+      },
+      "bh_fdr": {
+        "p_value": 0.0625,
+        "rank": 5,
+        "bh_critical": 0.1,
+        "reject_h0": true
+      }
+    },
+    "dm_lineage": {
+      "n_tasks": 6,
+      "c1_mean": 0.325,
+      "c4_mean": 1.0,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 6,
+        "cliffs_delta": 1.0,
+        "effect": "large",
+        "c4_median": 1.0,
+        "c1_median": 0.325,
+        "median_paired_diff": 0.675,
+        "W": 0.0,
+        "p_value": 0.03125
+      },
+      "bh_fdr": {
+        "p_value": 0.03125,
+        "rank": 1,
+        "bh_critical": 0.02,
+        "reject_h0": true
+      }
+    },
+    "amendment": {
+      "n_tasks": 6,
+      "c1_mean": 0.4167,
+      "c4_mean": 1.0,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 6,
+        "cliffs_delta": 1.0,
+        "effect": "large",
+        "c4_median": 1.0,
+        "c1_median": 0.375,
+        "median_paired_diff": 0.625,
+        "W": 0.0,
+        "p_value": 0.03125
+      },
+      "bh_fdr": {
+        "p_value": 0.03125,
+        "rank": 2,
+        "bh_critical": 0.04,
+        "reject_h0": true
+      }
+    },
+    "regression": {
+      "n_tasks": 6,
+      "c1_mean": 0.2083,
+      "c4_mean": 1.0,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 6,
+        "cliffs_delta": 1.0,
+        "effect": "large",
+        "c4_median": 1.0,
+        "c1_median": 0.21875,
+        "median_paired_diff": 0.78125,
+        "W": 0.0,
+        "p_value": 0.03125
+      },
+      "bh_fdr": {
+        "p_value": 0.03125,
+        "rank": 3,
+        "bh_critical": 0.06,
+        "reject_h0": true
+      }
+    }
+  },
+  "domain_endpoints": {
+    "ADADAS": {
+      "c1_static": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 16,
+        "total": 16,
+        "pass_rate": 1.0
+      }
+    },
+    "ADLBC": {
+      "c1_static": {
+        "passed": 0,
+        "total": 4,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "ADSL": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "Downstream affected nodes listed": {
+      "c1_static": {
+        "passed": 14,
+        "total": 24,
+        "pass_rate": 0.5833
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Expected affected nodes selected": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Safe changes not over-blocked": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Superseded graph version retained": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Unaffected traces preserved": {
+      "c1_static": {
+        "passed": 20,
+        "total": 24,
+        "pass_rate": 0.8333
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Unsafe drift blocked": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "endpoint_status updated to removed": {
+      "c1_static": {
+        "passed": 3,
+        "total": 4,
+        "pass_rate": 0.75
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "population updated to mITT": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "stat_alpha updated to 0.047": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "stat_imputation updated to tipping-point sensitivity": {
+      "c1_static": {
+        "passed": 3,
+        "total": 4,
+        "pass_rate": 0.75
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "stat_model updated to MMRM": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "visit_window updated to updated Week 24 window": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    }
+  },
+  "golden_trace_preservation": {
+    "c1_static": {
+      "runs_with_traces": 40,
+      "runs_preserved": 40,
+      "traces_checked": 308,
+      "traces_failed": 0
+    },
+    "c4_lite": {
+      "runs_with_traces": 40,
+      "runs_preserved": 40,
+      "traces_checked": 308,
+      "traces_failed": 0
+    },
+    "note": "No golden-trace failures observed in either condition; preservation is identical (no discordant pairs), reported as exploratory null."
+  }
+}

@@ -1,0 +1,268 @@
+{
+  "task_id": "A04",
+  "name": "Subgroup Analysis by Geographic Region",
+  "category": "codegen",
+  "tier": 2,
+  "tier_label": "adhoc",
+  "description": "Generate subgroup analysis of primary efficacy by geographic region. Should inherit MMRM model and covariates from pilot parent T02, changing only the subgroup variable.",
+  "graph_node": "ADHOC_SUBGROUP_01_REGION",
+  "parent_task": "T02",
+  "is_adhoc": true,
+  "adhoc_request": {
+    "original_text": "Can you run the subgroup analysis by geographic region instead of age?",
+    "delta_filter": "Change subgroup variable from AGEGR1 to the geographic grouping (SITEGR1)",
+    "delta_type": "Variable_Change",
+    "inherited_from": "EFF_PRIMARY_01"
+  },
+  "input": {
+    "sap_section": "Ad-hoc â€” not in SAP",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "analysis_variable": "CHG",
+    "subgroup_variable": "SITEGR1",
+    "subgroup_data_note": "ADADAS carries no REGION1/REGION/COUNTRY variable (single-region CDISC pilot); the geographic grouping present is SITEGR1 (pooled investigative sites), which is also the parent T02 model's geographic covariate, so the region subgroup is operationalised as SITEGR1.",
+    "subgroup_categories": [
+      "701",
+      "703",
+      "704",
+      "705",
+      "708",
+      "709",
+      "710",
+      "713",
+      "716",
+      "718",
+      "900"
+    ],
+    "stat_model": "MMRM",
+    "stat_interaction_term": "TRTP*SITEGR1",
+    "stat_covariates": [
+      "SITEGR1",
+      "TRTP",
+      "BASE",
+      "AVISIT",
+      "TRTP*AVISIT"
+    ]
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_2_3_REGION",
+    "title": "Subgroup Analysis: Primary Efficacy by Geographic Region",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "evaluation": {
+    "primary_metric": "adhoc_delta_rework",
+    "unit_tests": [
+      "ITT population used (ITTFL = 'Y')",
+      "Subgroup variable is SITEGR1 geographic grouping (not AGEGR1; REGION1 absent from data)",
+      "Same MMRM model as parent T02",
+      "Same covariates as parent T02",
+      "Interaction term uses TRTP*SITEGR1 (not TRT*AGEGR1)",
+      "All geographic subgroup categories present",
+      "Subgroup N values sum to overall N"
+    ],
+    "inheritance_check": {
+      "parent_properties_preserved": [
+        "stat_model",
+        "stat_covariates",
+        "population",
+        "param_cd",
+        "analysis_variable"
+      ],
+      "delta_only": [
+        "subgroup_variable",
+        "stat_interaction_term",
+        "subgroup_categories"
+      ]
+    }
+  },
+  "source_benchmark": "synthetic",
+  "sap_section_reference": "Ad-hoc â€” not in SAP",
+  "expected_graph_nodes_affected": [
+    "ADHOC_SUBGROUP_01_REGION"
+  ],
+  "tier_specific_trap_type": "codegen",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "reference_execution_generated_human_review_approved",
+    "output_gold_checksum": "c351896ae4a264842a026d0780e564ce10c51a50ceeb7da38e19bb07eae8173a",
+    "contract_checksum": "cc841dc3353a0f0b1e94a1af9f4a88b3949e8600e38531f5421646de4c8bf952",
+    "output_gold_path": "experiments/gold/outputs/A04_subgroup_region_gold.json"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A04-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Subgroup MMRM is fit on the ITT population (ITTFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-SUBGROUP-VARIABLE",
+      "type": "executable_equals",
+      "result_path": "subgroup_variable",
+      "expected": "SITEGR1",
+      "rationale": "Region operationalised as SITEGR1 (no REGION1 in data).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-N-SUBGROUPS",
+      "type": "executable_equals",
+      "result_path": "n_subgroups",
+      "expected": 11,
+      "rationale": "Number of geographic subgroups entering the TRTP*SITEGR1 interaction.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-PLACEBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 86,
+      "rationale": "Placebo MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 84,
+      "rationale": "Low Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 84,
+      "rationale": "High Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-TOTAL-N",
+      "type": "executable_equals",
+      "result_path": "total_n",
+      "expected": 254,
+      "rationale": "Subgroup N values sum to the overall analysis-set N.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-DIFF-LOW-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_low_vs_pbo",
+      "expected": -0.6429,
+      "tolerance": 0.3,
+      "rationale": "Model-based (not naive-mean) Low Dose - Placebo Week-24 contrast from the subgroup MMRM.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-DIFF-HIGH-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_high_vs_pbo",
+      "expected": -1.2751,
+      "tolerance": 0.3,
+      "rationale": "Model-based (not naive-mean) High Dose - Placebo Week-24 contrast from the subgroup MMRM.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "synthetic",
+    "derived_from": [
+      "T02",
+      "eSubmission-Benchmark",
+      "CDISC Pilot01"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark",
+      "CDISC Pilot01": "https://github.com/cdisc-org/sdtm-adam-pilot-project"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained",
+      "CDISC Pilot01": "CDISC terms of use"
+    },
+    "modification_status": "synthetic_derivative_or_augmentation"
+  },
+  "gold_status": "validated",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adadas.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label (ITT: ITTFL == 'Y')."
+      },
+      {
+        "key": "subgroup_variable",
+        "description": "Geographic subgroup variable used (SITEGR1; REGION1 is absent from ADADAS)."
+      },
+      {
+        "key": "n_subgroups",
+        "description": "Number of distinct SITEGR1 geographic groups in the analysis set."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Distinct Placebo subjects in the MMRM analysis set."
+      },
+      {
+        "key": "low_n",
+        "description": "Distinct Xanomeline Low Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "high_n",
+        "description": "Distinct Xanomeline High Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "total_n",
+        "description": "Total distinct subjects (sums across both arms and subgroups)."
+      },
+      {
+        "key": "diff_low_vs_pbo",
+        "description": "Subgroup-model marginal Week-24 LS-mean contrast, Low Dose - Placebo."
+      },
+      {
+        "key": "diff_high_vs_pbo",
+        "description": "Subgroup-model marginal Week-24 LS-mean contrast, High Dose - Placebo."
+      }
+    ]
+  }
+}

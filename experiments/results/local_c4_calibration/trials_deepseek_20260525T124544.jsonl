@@ -1,0 +1,1 @@
+{"task_id": "D01", "condition": "c4_lite", "attempt": 1, "passed": true, "score": 1.0, "checks_passed": 5, "checks_total": 5, "failed_assertions": [], "artifact_sha256": "238bf33a340ebf4888715b36c68633c1dfbc815756c9b9a094fc7de37b7f1ea5", "elapsed_sec": 0.0, "timestamp": "2026-05-25T16:46:07.435477+00:00", "model": "deepseek"}

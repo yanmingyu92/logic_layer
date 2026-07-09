@@ -1,0 +1,54 @@
+{
+  "task_id": "CC-07",
+  "name": "Treatment Switching — RPSFT Counterfactual Estimand",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate time-to-event analysis with treatment switching adjustment. 12 placebo subjects crossed over to active treatment. SAP specifies RPSFT (Rank-Preserving Structural Failure Time) model for principal stratum estimand with counterfactual survival times.",
+  "graph_node": "TTE_OS_PRIMARY_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "intercurrent_event_counterfactual",
+    "data_augmentation": "Add CROSSFL='Y' and CROSSDT for 12 placebo subjects; include time_on_active_treatment variable",
+    "expected_flat_failure": "Flat agent uses naive ITT (observed data) instead of RPSFT-adjusted counterfactual times. This is the wrong estimand.",
+    "graph_defence": "STAT lens stat_estimand='principal_stratum' + stat_model='RPSFT' + SP lens sp_derivation_steps for counterfactual computation"
+  },
+  "input": {
+    "sap_section": "Section 12.7 - Intercurrent Events: Treatment Switching",
+    "population": "ITT",
+    "adam_dataset": "ADTTE",
+    "param_cd": "TTOS",
+    "stat_model": "RPSFT",
+    "stat_estimand": "principal_stratum",
+    "stat_intercurrent_event": "treatment_switching",
+    "stat_ice_handling": "counterfactual_adjustment",
+    "dm_crossover_flag": "CROSSFL",
+    "dm_crossover_date": "CROSSDT",
+    "n_crossover_subjects": 12,
+    "sp_derivation_steps": [
+      "Identify crossover subjects (CROSSFL = 'Y')",
+      "Compute acceleration factor (psi) via grid search",
+      "Compute counterfactual times: T_cf = T_obs * exp(-psi * time_on_active)",
+      "Apply KM to counterfactual times"
+    ]
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_TTE_OS_RPSFT_01",
+    "title": "Overall Survival: RPSFT-Adjusted Analysis (Primary) and ITT (Supportive)",
+    "format": "RTF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Counterfactual survival times computed for all 12 crossover subjects",
+      "Acceleration factor psi is within [0, 2] range",
+      "Counterfactual times >= original progression times (sanity)",
+      "RPSFT-adjusted HR differs from naive ITT HR",
+      "Both ITT and RPSFT results reported (primary + supportive)",
+      "Crossover subjects identified via CROSSFL='Y'",
+      "Primary analysis labeled as RPSFT (not ITT)"
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "A01",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:24:10.312919",
+  "token_count_prompt": 896,
+  "token_count_completion": 1346,
+  "token_count_total": 2242,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 19.776614665985107,
+  "api_cost_usd": 0.001723,
+  "generated_code": "# ==============================================================================\n# Graph Node: A01 (Ad-hoc Demographics for Patients Aged ≥ 65)\n# Parent Node: DEMO_01\n# SAP Section: Ad-hoc — not in SAP\n# Population: ITT (ITTFL == \"Y\")\n# Dataset: ADSL\n# Additional Filter: AGE >= 65\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)      # for reading .sas7bdat files\nlibrary(tableone)   # for CreateTableOne\n\n# ------------------------------------------------------------------------------\n# 2. Load ADSL dataset\n# ------------------------------------------------------------------------------\nadsl <- read_sas(\"data/ADSL.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (ITT) and additional filter (AGE >= 65)\n#    Inherited from parent DEMO_01: ITTFL == \"Y\"\n#    Delta from ad-hoc request: AGE >= 65\n# ------------------------------------------------------------------------------\nadsl_sub <- adsl %>%\n  filter(ITTFL == \"Y\", AGE >= 65)\n\n# ------------------------------------------------------------------------------\n# 4. Define analysis variables and treatment variable\n#    Inherited from parent DEMO_01\n# ------------------------------------------------------------------------------\nanalysis_vars <- c(\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\ntreatment_var <- \"TRT01P\"\n\n# ------------------------------------------------------------------------------\n# 5. Create stratified demographics table using tableone\n#    - Continuous variables: AGE (n, mean, sd, median, min, max)\n#    - Categorical variables: AGEGR1, SEX, RACE, ETHNIC (n, %)\n#    - Treatment groups: Placebo, Xanomeline Low Dose, Xanomeline High Dose\n# ------------------------------------------------------------------------------\n# Ensure TRT01P is a factor with correct levels for ordering\nadsl_sub <- adsl_sub %>%\n  mutate(TRT01P = factor(TRT01P, \n                         levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")))\n\n# Create table\ntable_one <- CreateTableOne(\n  vars = analysis_vars,\n  strata = treatment_var,\n  data = adsl_sub,\n  factorVars = c(\"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\"),\n  test = FALSE,                # No hypothesis testing for demographics\n  smd = FALSE,                 # No standardized mean difference\n  addOverall = TRUE            # Include overall column\n)\n\n# ------------------------------------------------------------------------------\n# 6. Print the table with requested statistics\n#    - Continuous: n, mean, sd, median, min, max\n#    - Categorical: n, pct\n# ------------------------------------------------------------------------------\nprint(table_one, \n      showAllLevels = TRUE,\n      nonnormal = \"AGE\",       # Request median, min, max for AGE\n      catDigits = 1,\n      contDigits = 1,\n      pvalue = FALSE,\n      smd = FALSE)\n\n# ------------------------------------------------------------------------------\n# 7. (Optional) Export to CSV for reporting\n# ------------------------------------------------------------------------------\ntable_one_csv <- print(table_one, \n                       showAllLevels = TRUE,\n                       nonnormal = \"AGE\",\n                       catDigits = 1,\n                       contDigits = 1,\n                       pvalue = FALSE,\n                       smd = FALSE,\n                       quote = FALSE,\n                       noSpaces = TRUE)\n\nwrite.csv(table_one_csv, \"outputs/A01_demographics_age65plus.csv\")\n\n# ==============================================================================\n# Inline Unit Test Assertions\n# ==============================================================================\n# Test 1: Population filter applied correctly\nstopifnot(all(adsl_sub$ITTFL == \"Y\"))\nstopifnot(all(adsl_sub$AGE >= 65))\n\n# Test 2: All analysis variables present\nstopifnot(all(analysis_vars %in% names(adsl_sub)))\n\n# Test 3: Treatment groups match expected\nexpected_trt <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\nstopifnot(all(levels(adsl_sub$TRT01P) == expected_trt))\n\n# Test 4: No missing treatment assignments in subset\nstopifnot(all(!is.na(adsl_sub$TRT01P)))\n\n# Test 5: At least one patient in each treatment group (or warn if not)\ntrt_counts <- table(adsl_sub$TRT01P)\nif (any(trt_counts == 0)) {\n  warning(\"One or more treatment groups have zero patients in this subgroup.\")\n}\n\n# Test 6: Continuous statistics computed correctly for AGE\nage_stats <- adsl_sub %>%\n  group_by(TRT01P) %>%\n  summarise(\n    n = n(),\n    mean = mean(AGE, na.rm = TRUE),\n    sd = sd(AGE, na.rm = TRUE),\n    median = median(AGE, na.rm = TRUE),\n    min = min(AGE, na.rm = TRUE),\n    max = max(AGE, na.rm = TRUE),\n    .groups = \"drop\"\n  )\nstopifnot(nrow(age_stats) == length(expected_trt))\nstopifnot(all(age_stats$n > 0))  # Each group has at least one patient\n\n# Test 7: Categorical variables have expected levels\nstopifnot(all(unique(adsl_sub$AGEGR1) %in% c(\"65-80\", \">80\")))\nstopifnot(all(unique(adsl_sub$SEX) %in% c(\"M\", \"F\")))\nstopifnot(all(unique(adsl_sub$RACE) %in% c(\"AMERICAN INDIAN OR ALASKA NATIVE\", \n                                            \"ASIAN\", \n                                            \"BLACK OR AFRICAN AMERICAN\", \n                                            \"WHITE\", \n                                            \"MULTIPLE\", \n                                            \"NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER\")))\nstopifnot(all(unique(adsl_sub$ETHNIC) %in% c(\"HISPANIC OR LATINO\", \n                                             \"NOT HISPANIC OR LATINO\")))\n\nmessage(\"All unit tests passed for A01 (Demographics Age >= 65).\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,71 @@
+{
+  "task_id": "H03",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H03",
+    "title": "Laboratory: Post-Baseline Abnormality Incidence",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adlbc.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADLBC (Safety)."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo subjects with >=1 post-baseline abnormal chemistry result."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose subjects with >=1 post-baseline abnormal chemistry result."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose subjects with >=1 post-baseline abnormal chemistry result."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H03-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADLBC (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H03-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 13,
+      "rationale": "Placebo subjects with >=1 post-baseline abnormal chemistry result.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H03-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 16,
+      "rationale": "Low-dose subjects with >=1 post-baseline abnormal chemistry result.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H03-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 18,
+      "rationale": "High-dose subjects with >=1 post-baseline abnormal chemistry result.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_LAB_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

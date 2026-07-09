@@ -1,0 +1,22 @@
+{
+  "by_treatment": {
+    "Placebo": {
+      "n": 72,
+      "age_mean": 77.94,
+      "age_min": 65.0,
+      "age_max": 89.0
+    },
+    "Xanomeline Low Dose": {
+      "n": 76,
+      "age_mean": 77.62,
+      "age_min": 65.0,
+      "age_max": 88.0
+    },
+    "Xanomeline High Dose": {
+      "n": 73,
+      "age_mean": 76.68,
+      "age_min": 65.0,
+      "age_max": 88.0
+    }
+  }
+}

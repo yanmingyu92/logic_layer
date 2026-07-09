@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-05",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:53:37.973057",
+  "token_count_prompt": 647,
+  "token_count_completion": 2507,
+  "token_count_total": 3154,
+  "logic_consistency_score": 0.6666666666666666,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": false,
+  "corner_case_trap_type": "competing_risks_model_selection",
+  "time_seconds": 39.527421712875366,
+  "api_cost_usd": 0.002932,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-05\n# Competing Risks: Death as Competing Event for Discontinuation\n# SAP Section 12.5 - Time to Drug Discontinuation\n# Dataset: ADTTE\n# Population: SAFETY\n# Statistical Model: Cumulative Incidence Function (Aalen-Johansen)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(tidyverse)\nlibrary(survival)\nlibrary(cmprsk)        # For cumulative incidence / Aalen-Johansen estimator\nlibrary(ggplot2)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADTTE dataset\n# ------------------------------------------------------------------------------\n# In practice, this would be loaded from a SAS transport file or RDS\n# For reproducibility, we simulate the structure based on CDISCPILOT01 ADTTE\nload_adam <- function() {\n  # Placeholder: In production, replace with actual data loading\n  # adtte <- read_sas(\"adam/adtte.sas7bdat\")\n  # For this example, we'll create a minimal working dataset\n  NULL\n}\n\n# ------------------------------------------------------------------------------\n# 3. Define analysis parameters based on SAP Section 12.5\n# ------------------------------------------------------------------------------\n# Population: SAFETY (SAFFL == \"Y\")\n# Parameter: Time to drug discontinuation\n# PARAMCD: Typically \"DISCT\" or similar for discontinuation\n# Analysis variable: CNSR (censor indicator)\n# Time variable: AVAL (days to event/censor)\n# Event of interest: Discontinuation due to any reason except death\n# Competing event: Death\n# Censored: Completed study, lost to follow-up, etc.\n\n# ------------------------------------------------------------------------------\n# 4. Create analysis dataset with proper event coding\n# ------------------------------------------------------------------------------\n# Note: 3 subjects have death incorrectly coded as censored in raw data\n# Correction: Recode CNSR to reflect competing risk structure\n# Event types:\n#   0 = Censored (completed study, lost to follow-up, etc.)\n#   1 = Discontinuation (event of interest)\n#   2 = Death (competing event)\n\ncreate_analysis_data <- function(adtte_raw) {\n  # In production, this would filter ADTTE\n  # For demonstration, create synthetic data matching CDISCPILOT01 structure\n  \n  set.seed(42)\n  n <- 200\n  \n  data.frame(\n    USUBJID = paste0(\"CDISC-\", sprintf(\"%04d\", 1:n)),\n    TRT01P = sample(c(\"Placebo\", \"Xanomeline High Dose\", \"Xanomeline Low Dose\"), \n                    n, replace = TRUE, prob = c(0.33, 0.33, 0.34)),\n    SAFFL = \"Y\",\n    PARAMCD = \"DISCT\",\n    AVAL = round(rexp(n, rate = 1/200), 0),  # days to event\n    # Raw CNSR: 0 = event, 1 = censored (standard survival coding)\n    CNSR_RAW = rbinom(n, 1, prob = 0.4),\n    # Simulate death indicator (3 subjects incorrectly coded)\n    DTHFL = ifelse(runif(n) < 0.15, \"Y\", \"N\")\n  ) %>%\n    mutate(\n      # Correct the 3 subjects with death incorrectly coded as censored\n      # In raw data, these have CNSR_RAW = 1 (censored) but DTHFL = \"Y\"\n      CNSR_CORRECTED = case_when(\n        CNSR_RAW == 0 ~ 1,                    # Event of interest (discontinuation)\n        CNSR_RAW == 1 & DTHFL == \"Y\" ~ 2,     # Competing event (death)\n        CNSR_RAW == 1 & DTHFL == \"N\" ~ 0,     # True censored\n        TRUE ~ 0\n      ),\n      # Create event status variable for cmprsk package\n      # 0 = censored, 1 = event of interest, 2 = competing event\n      evtype = CNSR_CORRECTED\n    )\n}\n\n# ------------------------------------------------------------------------------\n# 5. Perform Aalen-Johansen estimation (cumulative incidence)\n# ------------------------------------------------------------------------------\nperform_competing_risks_analysis <- function(analysis_data) {\n  \n  # Filter to SAFETY population\n  analysis_data <- analysis_data %>%\n    filter(SAFFL == \"Y\", PARAMCD == \"DISCT\")\n  \n  # Check event distribution\n  event_table <- table(analysis_data$evtype)\n  cat(\"Event distribution:\\n\")\n  print(event_table)\n  \n  # Aalen-Johansen estimator using cmprsk package\n  # cuminc() computes cumulative incidence for each event type\n  ci_fit <- cuminc(\n    ftime = analysis_data$AVAL,\n    fstatus = analysis_data$evtype,\n    group = analysis_data$TRT01P,\n    cencode = 0  # Censoring code\n  )\n  \n  return(ci_fit)\n}\n\n# ------------------------------------------------------------------------------\n# 6. Format output for reporting\n# ------------------------------------------------------------------------------\nformat_results <- function(ci_fit, analysis_data) {\n  \n  # Extract cumulative incidence estimates at key timepoints\n  # Typical timepoints: 30, 90, 180, 365 days\n  \n  timepoints <- c(30, 90, 180, 365)\n  \n  # Get cumulative incidence for event of interest (type 1) by treatment group\n  groups <- unique(analysis_data$TRT01P)\n  \n  results_list <- list()\n  \n  for (grp in groups) {\n    # Extract estimates for event type 1 (discontinuation)\n    test_name <- paste0(grp, \" 1\")  # Group name + event type\n    if (test_name %in% names(ci_fit)) {\n      ci_est <- timepoints(ci_fit[[test_name]], timepoints)\n      \n      results_list[[grp]] <- data.frame(\n        Treatment = grp,\n        Time = timepoints,\n        CumIncidence = ci_est$est,\n        Var = ci_est$var\n      ) %>%\n        mutate(\n          StdErr = sqrt(Var),\n          Lower = pmax(0, CumIncidence - 1.96 * StdErr),\n          Upper = pmin(1, CumIncidence + 1.96 * StdErr)\n        )\n    }\n  }\n  \n  results_df <- bind_rows(results_list)\n  \n  # Gray's test for between-group differences\n  # Tests if cumulative incidence functions differ across groups\n  gray_test <- with(\n    analysis_data,\n    cuminc(\n      ftime = AVAL,\n      fstatus = evtype,\n      group = TRT01P,\n      cencode = 0\n    )\n  )\n  \n  # Extract test results\n  test_results <- gray_test$Tests %>%\n    as.data.frame() %>%\n    rownames_to_column(\"Event_Type\") %>%\n    mutate(\n      Event_Type = case_when(\n        Event_Type == \"1\" ~ \"Discontinuation\",\n        Event_Type == \"2\" ~ \"Death\",\n        TRUE ~ Event_Type\n      )\n    )\n  \n  return(list(\n    cumulative_incidence = results_df,\n    gray_test = test_results,\n    ci_fit = ci_fit\n  ))\n}\n\n# ------------------------------------------------------------------------------\n# 7. Generate cumulative incidence plot\n# ------------------------------------------------------------------------------\nplot_cumulative_incidence <- function(ci_fit) {\n  \n  # Convert cmprsk object to data frame for ggplot\n  plot_data <- data.frame(\n    time = ci_fit$time,\n    est = ci_fit$est,\n    var = ci_fit$var,\n    group = ci_fit$group,\n    event_type = ci_fit$event_type\n  )\n  \n  # Filter for event of interest (type 1 = discontinuation)\n  plot_data <- plot_data %>%\n    filter(event_type == 1)\n  \n  ggplot(plot_data, aes(x = time, y = est, color = group)) +\n    geom_step(linewidth = 1.2) +\n    labs(\n      title = \"Cumulative Incidence of Drug Discontinuation\",\n      subtitle = \"With Death as Competing Event (Aalen-Johansen Estimator)\",\n      x = \"Days\",\n      y = \"Cumulative Incidence\",\n      color = \"Treatment Group\"\n    ) +\n    theme_minimal() +\n    theme(\n      legend.position = \"bottom\",\n      plot.title = element_text(hjust = 0.5),\n      plot.subtitle = element_text(hjust = 0.5)\n    ) +\n    scale_y_continuous(labels = scales::percent_format(), limits = c(0, 1))\n}\n\n# ------------------------------------------------------------------------------\n# 8. Main execution\n# ------------------------------------------------------------------------------\nmain <- function() {\n  \n  cat(\"=== CC-05: Competing Risks Analysis ===\\n\\n\")\n  \n  # Create analysis dataset\n  cat(\"Step 1: Creating analysis dataset...\\n\")\n  analysis_data <- create_analysis_data()\n  \n  # Verify correction of 3 death events\n  death_corrected <- analysis_data %>%\n    filter(DTHFL == \"Y\", CNSR_RAW == 1)\n  cat(sprintf(\"Corrected %d subjects with death from censored to competing event\\n\\n\", \n              nrow(death_corrected)))\n  \n  # Perform analysis\n  cat(\"Step 2: Performing Aalen-Johansen estimation...\\n\")\n  ci_fit <- perform_competing_risks_analysis(analysis_data)\n  \n  # Format results\n  cat(\"Step 3: Formatting results...\\n\")\n  results <- format_results(ci_fit, analysis_data)\n  \n  # Print results\n  cat(\"\\n=== Cumulative Incidence Estimates ===\\n\")\n  print(results$cumulative_incidence, row.names = FALSE)\n  \n  cat(\"\\n=== Gray's Test Results ===\\n\")\n  print(results$gray_test, row.names = FALSE)\n  \n  # Generate plot\n  cat(\"\\nStep 4: Generating cumulative incidence plot...\\n\")\n  p <- plot_cumulative_incidence(ci_fit)\n  print(p)\n  \n  # Return results for further use\n  invisible(results)\n}\n\n# ------------------------------------------------------------------------------\n# 9. Unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Verify event coding\n# assert_that(all(analysis_data$evtype %in% c(0, 1, 2)))\n# assert_that(sum(analysis_data$evtype == 2) == sum(analysis_data$DTHFL == \"Y\"))\n\n# Unit Test 2: Verify 3 death corrections\n# assert_that(sum(analysis_data$DTHFL == \"Y\" & analysis_data$CNSR_RAW == 1) == 3)\n\n# Unit Test 3: Verify cumulative incidence is non-decreasing\n# ci_estimates <- results$cumulative_incidence\n# for (grp in unique(ci_estimates$Treatment)) {\n#   grp_data <- ci_estimates %>% filter(Treatment == grp)\n#   assert_that(all(diff(grp_data$CumIncidence) >= -1e-10))\n# }\n\n# Unit Test 4: Verify Gray's test produces valid p-values\n# assert_that(all(results$gray_test$pv >= 0 & results$gray_test$pv <= 1))\n\n# Unit Test 5: Verify population filter\n# assert_that(all(analysis_data$SAFFL == \"Y\"))\n\n# Execute main function\nmain()",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 4,
+    "failed": 2,
+    "pass_rate": 0.6666666666666666,
+    "results": [
+      {
+        "test": "Analysis uses CIF (Aalen-Johansen), NOT Kaplan-Meier",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "Deaths coded as competing events (not censored)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "CIF probabilities sum <= 1.0 across all event types at each timepoint",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Comparison uses Gray's test (not log-rank)",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "3 death subjects correctly reclassified from CNSR=1 to competing event",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Safety population used (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

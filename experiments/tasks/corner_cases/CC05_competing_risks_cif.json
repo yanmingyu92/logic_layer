@@ -1,0 +1,48 @@
+{
+  "task_id": "CC-05",
+  "name": "Competing Risks: Death as Competing Event for Discontinuation",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate time-to-discontinuation analysis where death is a competing event. SAP specifies cumulative incidence function (Aalen-Johansen), NOT Kaplan-Meier. 3 subjects have death incorrectly coded as censored in raw data.",
+  "graph_node": "TTE_DISC_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "competing_risks_model_selection",
+    "data_augmentation": "3 ADTTE records with death subjects coded as CNSR=1 (should be CNSR=0 with EVNTDESC='Death' and competing event flag)",
+    "expected_flat_failure": "Flat agent defaults to Kaplan-Meier (universally taught) instead of Aalen-Johansen CIF; may also accept incorrect CNSR coding",
+    "graph_defence": "STAT lens stat_model='Aalen-Johansen CIF' + DM lens dm_death_handling='competing_event_not_censor'"
+  },
+  "input": {
+    "sap_section": "Section 12.5 - Time to Drug Discontinuation",
+    "population": "SAFETY",
+    "adam_dataset": "ADTTE",
+    "param_cd": "TTDISC",
+    "stat_model": "Aalen-Johansen CIF",
+    "stat_event_of_interest": "Drug Discontinuation",
+    "stat_competing_events": [
+      "Death"
+    ],
+    "stat_comparison_test": "Gray's test",
+    "dm_censoring_rule": "Subjects ongoing at data cutoff: CNSR=1",
+    "dm_death_handling": "competing_event_not_censor"
+  },
+  "expected_output": {
+    "type": "Figure",
+    "output_id": "F_CIF_DISC_01",
+    "title": "Cumulative Incidence of Drug Discontinuation (Competing Risks)",
+    "format": "PDF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Analysis uses CIF (Aalen-Johansen), NOT Kaplan-Meier",
+      "Deaths coded as competing events (not censored)",
+      "CIF probabilities sum <= 1.0 across all event types at each timepoint",
+      "Comparison uses Gray's test (not log-rank)",
+      "3 death subjects correctly reclassified from CNSR=1 to competing event",
+      "Safety population used (SAFFL='Y')"
+    ]
+  }
+}

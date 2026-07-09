@@ -1,0 +1,62 @@
+{
+  "task_id": "T05",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:36:33.824433",
+  "token_count_prompt": 775,
+  "token_count_completion": 1353,
+  "token_count_total": 2128,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 20.480528116226196,
+  "api_cost_usd": 0.001698,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T05 — Concomitant Medications Listing\n# SAP Section: Section 10.3 - Concomitant Medications\n# Population: SAFETY\n# ADaM Dataset: ADCM\n# Listing Type: by_subject\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(admiral)\nlibrary(pharmaverseadam)  # For ADCM dataset\nlibrary(haven)             # If reading SAS datasets\n\n# ------------------------------------------------------------------------------\n# 2. Load ADCM dataset\n# ------------------------------------------------------------------------------\n# In production, this would read from the study data source\n# For reproducibility, we use the pharmaverseadam package\ndata(\"adcm\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (SAFETY population)\n# ------------------------------------------------------------------------------\n# The SAFETY population flag is typically SAFETYFL == \"Y\" in ADaM datasets\nadcm_safety <- adcm %>%\n  filter(SAFFL == \"Y\") %>%\n  # Ensure we have the required analysis variables\n  select(\n    USUBJID,\n    TRTA,\n    CMTRT,\n    CMDECOD,\n    CMCLAS,\n    CMSTDTC,\n    CMENDTC,\n    CMDOSE,\n    CMDOSU,\n    CMINDC,\n    # Include any additional variables needed for sorting or display\n    ASTDT,\n    AENDT\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Derive/format analysis variables as needed\n# ------------------------------------------------------------------------------\n# Create a formatted dose variable combining dose and unit\nadcm_safety <- adcm_safety %>%\n  mutate(\n    CMDOSEF = if_else(\n      !is.na(CMDOSE) & !is.na(CMDOSU),\n      paste0(CMDOSE, \" \", CMDOSU),\n      NA_character_\n    ),\n    # Ensure dates are in character format for display\n    CMSTDTC = as.character(CMSTDTC),\n    CMENDTC = as.character(CMENDTC)\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Sort data as specified: USUBJID, CMSTDTC, CMTRT\n# ------------------------------------------------------------------------------\nadcm_safety <- adcm_safety %>%\n  arrange(USUBJID, CMSTDTC, CMTRT)\n\n# ------------------------------------------------------------------------------\n# 6. Create the listing output\n# ------------------------------------------------------------------------------\n# For a \"by_subject\" listing, we create a subject-level header followed by\n# the concomitant medication records for that subject\n\n# First, create the detailed listing with all required columns\nlisting_data <- adcm_safety %>%\n  select(\n    USUBJID,\n    TRTA,\n    CMTRT,\n    CMDECOD,\n    CMCLAS,\n    CMSTDTC,\n    CMENDTC,\n    CMDOSEF,\n    CMINDC\n  ) %>%\n  # Rename columns for display\n  rename(\n    `Subject ID` = USUBJID,\n    `Treatment` = TRTA,\n    `Medication Name` = CMTRT,\n    `Preferred Name` = CMDECOD,\n    `ATC Class` = CMCLAS,\n    `Start Date` = CMSTDTC,\n    `End Date` = CMENDTC,\n    `Dose` = CMDOSEF,\n    `Indication` = CMINDC\n  )\n\n# ------------------------------------------------------------------------------\n# 7. Output the listing\n# ------------------------------------------------------------------------------\n# In a production environment, this would write to RTF/PDF/HTML\n# For this example, we print to console and create a data frame\n\n# Print the listing\ncat(\"\\n============================================================\\n\")\ncat(\"  Concomitant Medications Listing (Safety Population)\\n\")\ncat(\"============================================================\\n\\n\")\n\n# Print subject-by-subject\ncurrent_subject <- NULL\nfor (i in 1:nrow(listing_data)) {\n  if (listing_data$`Subject ID`[i] != current_subject) {\n    current_subject <- listing_data$`Subject ID`[i]\n    cat(sprintf(\"\\nSubject: %s  |  Treatment: %s\\n\", \n                current_subject, listing_data$`Treatment`[i]))\n    cat(\"------------------------------------------------------------\\n\")\n    cat(sprintf(\"%-30s %-25s %-12s %-12s %-15s %-30s\\n\",\n                \"Medication Name\", \"ATC Class\", \"Start Date\", \"End Date\", \n                \"Dose\", \"Indication\"))\n    cat(\"------------------------------------------------------------\\n\")\n  }\n  cat(sprintf(\"%-30s %-25s %-12s %-12s %-15s %-30s\\n\",\n              listing_data$`Medication Name`[i],\n              listing_data$`ATC Class`[i],\n              listing_data$`Start Date`[i],\n              listing_data$`End Date`[i],\n              listing_data$`Dose`[i],\n              listing_data$`Indication`[i]))\n}\n\n# ------------------------------------------------------------------------------\n# 8. Return the listing data frame for further use\n# ------------------------------------------------------------------------------\n# The final output object\nconmed_listing <- listing_data\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Population filter applied correctly\n# assert_that(all(adcm_safety$SAFFL == \"Y\"))\n#\n# Test 2: All required analysis variables are present\n# required_vars <- c(\"CMTRT\", \"CMDECOD\", \"CMCLAS\", \"CMSTDTC\", \"CMENDTC\", \n#                    \"CMDOSE\", \"CMDOSU\", \"CMINDC\")\n# assert_that(all(required_vars %in% names(adcm_safety)))\n#\n# Test 3: Sorting is correct\n# assert_that(is.unsorted(adcm_safety$USUBJID) == FALSE)\n#\n# Test 4: No missing subject IDs\n# assert_that(all(!is.na(conmed_listing$`Subject ID`)))\n#\n# Test 5: Treatment variable is populated\n# assert_that(all(!is.na(conmed_listing$`Treatment`)))\n\n# Return the listing\nconmed_listing",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sorted by USUBJID, then start date, then medication name",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All required columns present (subject, medication, class, dates, dose, indication)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Date format consistent (ISO 8601 or DD-MMM-YYYY)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No duplicate rows for same medication record",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment group assignment shown in listing header or column",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

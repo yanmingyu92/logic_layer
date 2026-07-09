@@ -1,0 +1,256 @@
+{
+  "task_id": "A02",
+  "name": "Primary Efficacy for Female Patients Only",
+  "category": "codegen",
+  "tier": 2,
+  "tier_label": "adhoc",
+  "description": "Generate primary efficacy analysis (ADAS-Cog) for female patients only. This is an ad-hoc request that should inherit all MMRM logic from parent T02.",
+  "graph_node": "ADHOC_EFF_PRIMARY_01_FEM",
+  "parent_task": "T02",
+  "is_adhoc": true,
+  "adhoc_request": {
+    "original_text": "Can you run the primary efficacy analysis for female patients only?",
+    "delta_filter": "SEX = 'F'",
+    "delta_type": "Subgroup",
+    "inherited_from": "EFF_PRIMARY_01"
+  },
+  "input": {
+    "sap_section": "Ad-hoc â€” not in SAP",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "analysis_variable": "CHG",
+    "stat_model": "MMRM",
+    "stat_covariates": [
+      "SITEGR1",
+      "TRTP",
+      "BASE",
+      "AVISIT",
+      "TRTP*AVISIT"
+    ],
+    "additional_filter": "SEX = 'F'"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_2_1_FEM",
+    "title": "Primary Efficacy (ADAS-Cog) â€” Female Patients",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "evaluation": {
+    "primary_metric": "adhoc_delta_rework",
+    "unit_tests": [
+      "ITT population filter applied (ITTFL = 'Y')",
+      "Sex filter applied (SEX = 'F')",
+      "All patients in output are female",
+      "Same MMRM model as parent T02",
+      "Same covariates as parent T02",
+      "Same visit window (Week 24) as parent T02",
+      "LS means reported for each treatment group",
+      "Treatment differences with 95% CI and p-value"
+    ],
+    "inheritance_check": {
+      "parent_properties_preserved": [
+        "stat_model",
+        "stat_covariates",
+        "stat_estimand",
+        "analysis_variable",
+        "param_cd",
+        "population"
+      ],
+      "delta_only": [
+        "additional_filter"
+      ]
+    }
+  },
+  "source_benchmark": "synthetic",
+  "sap_section_reference": "Ad-hoc â€” not in SAP",
+  "expected_graph_nodes_affected": [
+    "ADHOC_EFF_PRIMARY_01_FEM"
+  ],
+  "tier_specific_trap_type": "codegen",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "reference_execution_generated_human_review_approved",
+    "output_gold_checksum": "3d1f5f5e13d0489fd63cbde049d72210ca689cbc886542e5d578b24cd5fe2047",
+    "contract_checksum": "1ed9a4b5c814a9e890ff7e4246a324572bbe487fa7710787d05c3d288101a80a",
+    "output_gold_path": "experiments/gold/outputs/A02_primary_female_gold.json"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A02-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "MMRM fit on ITT female subjects (ITTFL=='Y', SEX=='F').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-PLACEBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 53,
+      "rationale": "Placebo MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 50,
+      "rationale": "Low Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 40,
+      "rationale": "High Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-PLACEBO-LS",
+      "type": "executable_close",
+      "result_path": "placebo_ls",
+      "expected": 2.75,
+      "tolerance": 0.3,
+      "rationale": "Placebo Week-24 LS-mean. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-LOW-LS",
+      "type": "executable_close",
+      "result_path": "low_ls",
+      "expected": 1.44,
+      "tolerance": 0.3,
+      "rationale": "Low Dose Week-24 LS-mean. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-HIGH-LS",
+      "type": "executable_close",
+      "result_path": "high_ls",
+      "expected": 1.04,
+      "tolerance": 0.3,
+      "rationale": "High Dose Week-24 LS-mean. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-DIFF-LOW-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_low_vs_pbo",
+      "expected": -1.31,
+      "tolerance": 0.3,
+      "rationale": "Low Dose - Placebo LS-mean difference. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A02-EXEC-DIFF-HIGH-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_high_vs_pbo",
+      "expected": -1.71,
+      "tolerance": 0.3,
+      "rationale": "High Dose - Placebo LS-mean difference. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "synthetic",
+    "derived_from": [
+      "T02",
+      "eSubmission-Benchmark",
+      "CDISC Pilot01"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark",
+      "CDISC Pilot01": "https://github.com/cdisc-org/sdtm-adam-pilot-project"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained",
+      "CDISC Pilot01": "CDISC terms of use"
+    },
+    "modification_status": "synthetic_derivative_or_augmentation"
+  },
+  "gold_status": "validated",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adadas.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied before the MMRM is fit."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Distinct Placebo subjects in the MMRM analysis set (post-baseline ANL01FL=='Y' ACTOT records)."
+      },
+      {
+        "key": "low_n",
+        "description": "Distinct Xanomeline Low Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "high_n",
+        "description": "Distinct Xanomeline High Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "placebo_ls",
+        "description": "MMRM LS-mean CHG at Week 24 for Placebo (marginal over SITEGR1, mean baseline)."
+      },
+      {
+        "key": "low_ls",
+        "description": "MMRM LS-mean CHG at Week 24 for Xanomeline Low Dose."
+      },
+      {
+        "key": "high_ls",
+        "description": "MMRM LS-mean CHG at Week 24 for Xanomeline High Dose."
+      },
+      {
+        "key": "diff_low_vs_pbo",
+        "description": "LS-mean treatment difference (Low Dose - Placebo) at Week 24."
+      },
+      {
+        "key": "diff_high_vs_pbo",
+        "description": "LS-mean treatment difference (High Dose - Placebo) at Week 24."
+      }
+    ]
+  }
+}

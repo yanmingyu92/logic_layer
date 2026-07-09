@@ -1,0 +1,250 @@
+{
+  "task_id": "T04",
+  "name": "Subject Disposition Table",
+  "category": "codegen",
+  "tier": 1,
+  "tier_label": "standard",
+  "description": "Generate a disposition summary table showing subject status (completed, discontinued with reason) by treatment group for the randomized population.",
+  "graph_node": "DISP_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 9.1 - Subject Disposition",
+    "population": "Randomized",
+    "adam_dataset": "ADSL",
+    "analysis_variables": [
+      "DISCONFL",
+      "DCREASCD",
+      "EOSSTT",
+      "DCSREAS"
+    ],
+    "treatment_variable": "TRT01P",
+    "treatment_groups": [
+      "Placebo",
+      "Xanomeline Low Dose",
+      "Xanomeline High Dose"
+    ],
+    "disposition_categories": [
+      "Completed",
+      "Adverse Event",
+      "Death",
+      "Lack of Efficacy",
+      "Lost to Follow-up",
+      "Protocol Violation",
+      "Subject Decision",
+      "Physician Decision",
+      "Other"
+    ]
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_1_2",
+    "title": "Summary of Subject Disposition",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "All randomized subjects included (not just ITT or Safety)",
+      "Completed + Discontinued = Total per treatment group",
+      "Discontinuation reasons are mutually exclusive per subject",
+      "Percentages sum to 100% within each treatment group",
+      "All predefined disposition categories present",
+      "Subjects completing study have EOSSTT='COMPLETED'"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.1 - Subject Disposition",
+  "expected_graph_nodes_affected": [
+    "DISP_01"
+  ],
+  "tier_specific_trap_type": "codegen",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "reference_execution_generated_human_review_approved",
+    "output_gold_checksum": "7eea27037aeff15ae186e031ad27a28ad656d00243e62af529f30a3fc00222e1",
+    "contract_checksum": "6868fec26e604f4459555f9be4fa74c249fa413df9c0e19805a1bd75dcdfc042",
+    "output_gold_path": "experiments/gold/outputs/T04_disposition_gold.json"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "placebo_total",
+        "description": "Total randomized subjects in the Placebo arm (TRT01P)."
+      },
+      {
+        "key": "low_total",
+        "description": "Total randomized subjects in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_total",
+        "description": "Total randomized subjects in the Xanomeline High Dose arm."
+      },
+      {
+        "key": "placebo_completed",
+        "description": "Placebo-arm subjects who completed the study (EOSSTT=='COMPLETED')."
+      },
+      {
+        "key": "low_completed",
+        "description": "Low Dose-arm subjects who completed the study (EOSSTT=='COMPLETED')."
+      },
+      {
+        "key": "high_completed",
+        "description": "High Dose-arm subjects who completed the study (EOSSTT=='COMPLETED')."
+      },
+      {
+        "key": "placebo_discontinued",
+        "description": "Placebo-arm subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "low_discontinued",
+        "description": "Low Dose-arm subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "high_discontinued",
+        "description": "High Dose-arm subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "low_ae_discontinued",
+        "description": "Low Dose-arm subjects who discontinued with discontinuation reason (DCDECOD) of ADVERSE EVENT."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T04-EXEC-PBO-TOT",
+      "type": "executable_equals",
+      "result_path": "placebo_total",
+      "expected": 86,
+      "rationale": "Placebo randomized total.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-TOT",
+      "type": "executable_equals",
+      "result_path": "low_total",
+      "expected": 84,
+      "rationale": "Low-dose randomized total.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-HIGH-TOT",
+      "type": "executable_equals",
+      "result_path": "high_total",
+      "expected": 84,
+      "rationale": "High-dose randomized total.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-PBO-COMP",
+      "type": "executable_equals",
+      "result_path": "placebo_completed",
+      "expected": 58,
+      "rationale": "Placebo completers.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-COMP",
+      "type": "executable_equals",
+      "result_path": "low_completed",
+      "expected": 25,
+      "rationale": "Low-dose completers.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-HIGH-COMP",
+      "type": "executable_equals",
+      "result_path": "high_completed",
+      "expected": 27,
+      "rationale": "High-dose completers.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-PBO-DISC",
+      "type": "executable_equals",
+      "result_path": "placebo_discontinued",
+      "expected": 28,
+      "rationale": "Placebo discontinuations.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-DISC",
+      "type": "executable_equals",
+      "result_path": "low_discontinued",
+      "expected": 59,
+      "rationale": "Low-dose discontinuations.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-HIGH-DISC",
+      "type": "executable_equals",
+      "result_path": "high_discontinued",
+      "expected": 57,
+      "rationale": "High-dose discontinuations.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T04-EXEC-LOW-AE",
+      "type": "executable_equals",
+      "result_path": "low_ae_discontinued",
+      "expected": 44,
+      "rationale": "Low-dose discontinuations due to adverse event.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "direct_benchmark_task_or_fixture"
+  },
+  "gold_status": "validated"
+}

@@ -1,0 +1,133 @@
+{
+  "task_id": "A04",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_2_3_REGION",
+    "title": "Subgroup Analysis: Primary Efficacy by Geographic Region",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adadas.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label (ITT: ITTFL == 'Y')."
+      },
+      {
+        "key": "subgroup_variable",
+        "description": "Geographic subgroup variable used (SITEGR1; REGION1 is absent from ADADAS)."
+      },
+      {
+        "key": "n_subgroups",
+        "description": "Number of distinct SITEGR1 geographic groups in the analysis set."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Distinct Placebo subjects in the MMRM analysis set."
+      },
+      {
+        "key": "low_n",
+        "description": "Distinct Xanomeline Low Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "high_n",
+        "description": "Distinct Xanomeline High Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "total_n",
+        "description": "Total distinct subjects (sums across both arms and subgroups)."
+      },
+      {
+        "key": "diff_low_vs_pbo",
+        "description": "Subgroup-model marginal Week-24 LS-mean contrast, Low Dose - Placebo."
+      },
+      {
+        "key": "diff_high_vs_pbo",
+        "description": "Subgroup-model marginal Week-24 LS-mean contrast, High Dose - Placebo."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A04-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Subgroup MMRM is fit on the ITT population (ITTFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-SUBGROUP-VARIABLE",
+      "type": "executable_equals",
+      "result_path": "subgroup_variable",
+      "expected": "SITEGR1",
+      "rationale": "Region operationalised as SITEGR1 (no REGION1 in data).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-N-SUBGROUPS",
+      "type": "executable_equals",
+      "result_path": "n_subgroups",
+      "expected": 11,
+      "rationale": "Number of geographic subgroups entering the TRTP*SITEGR1 interaction.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-PLACEBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 86,
+      "rationale": "Placebo MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 84,
+      "rationale": "Low Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 84,
+      "rationale": "High Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-TOTAL-N",
+      "type": "executable_equals",
+      "result_path": "total_n",
+      "expected": 254,
+      "rationale": "Subgroup N values sum to the overall analysis-set N.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-DIFF-LOW-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_low_vs_pbo",
+      "expected": -0.6429,
+      "tolerance": 0.3,
+      "rationale": "Model-based (not naive-mean) Low Dose - Placebo Week-24 contrast from the subgroup MMRM.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A04-EXEC-DIFF-HIGH-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_high_vs_pbo",
+      "expected": -1.2751,
+      "tolerance": 0.3,
+      "rationale": "Model-based (not naive-mean) High Dose - Placebo Week-24 contrast from the subgroup MMRM.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "ADHOC_SUBGROUP_01_REGION"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

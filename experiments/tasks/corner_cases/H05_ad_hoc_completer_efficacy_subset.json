@@ -1,0 +1,145 @@
+{
+  "task_id": "H05",
+  "name": "Ad-hoc: Completer-Efficacy Subset",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "adhoc",
+  "description": "Ad-hoc: Completer-Efficacy Subset. Harder-stratum trap: The subset is the INTERSECTION of two flags (ITTFL=='Y' AND COMP24FL=='Y'); applying only one flag is wrong.",
+  "graph_node": "HARD_ADHOC_COMP_01",
+  "parent_task": null,
+  "is_adhoc": true,
+  "input": {
+    "sap_section": "Section 9.4 - Sensitivity (Completers)",
+    "population": "ITT-Completers",
+    "adam_dataset": "ADSL"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H05",
+    "title": "Ad-hoc: Completer-Efficacy Subset",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "executable_assertion_score",
+    "unit_tests": [
+      "Population label for the ITT-completer intersection.",
+      "Total subjects with ITTFL=='Y' AND COMP24FL=='Y'.",
+      "Placebo ITT completers (both flags 'Y').",
+      "Low-dose ITT completers (both flags 'Y').",
+      "High-dose ITT completers (both flags 'Y')."
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.4 - Sensitivity (Completers)",
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_COMP_01"
+  ],
+  "tier_specific_trap_type": "harder_executable",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; breaks the C4-lite ceiling via subtle population/dedup/baseline logic.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set",
+    "gold values reference-executed from frozen CDISC Pilot-01 ADaM data"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Population label for the ITT-completer intersection."
+      },
+      {
+        "key": "total_n",
+        "description": "Total subjects with ITTFL=='Y' AND COMP24FL=='Y'."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo ITT completers (both flags 'Y')."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose ITT completers (both flags 'Y')."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose ITT completers (both flags 'Y')."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H05-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT-Completers",
+      "rationale": "Population label for the ITT-completer intersection.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-TOTAL_N",
+      "type": "executable_equals",
+      "result_path": "total_n",
+      "expected": 118,
+      "rationale": "Total subjects with ITTFL=='Y' AND COMP24FL=='Y'.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 60,
+      "rationale": "Placebo ITT completers (both flags 'Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 28,
+      "rationale": "Low-dose ITT completers (both flags 'Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H05-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 30,
+      "rationale": "High-dose ITT completers (both flags 'Y').",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "reference_execution_generated_pending_human_review",
+  "gold_standard": {
+    "status": "reference_execution_generated_pending_human_review",
+    "output_gold_checksum": "2884af5b52f3f364e416c29764b25338231640422a430c80ab7e34bd1ef3e3c9",
+    "contract_checksum": "a7a7c46234529040cf1fbf31b331f4d4e3afee33a89fd1e087af260bc25f4997",
+    "output_gold_path": "experiments/gold/outputs/harder/H05_ad_hoc_completer_efficacy_subset_gold.json",
+    "origin_corner_case": "CC03_mmrm_estimand_alignment (completer variant)"
+  }
+}

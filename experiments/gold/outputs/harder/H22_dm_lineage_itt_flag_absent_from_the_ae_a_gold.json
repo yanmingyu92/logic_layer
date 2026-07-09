@@ -1,0 +1,25 @@
+{
+  "task_id": "H22",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "Safety",
+      "dataset": "ADAE",
+      "affected_nodes": [
+        "HARD_DM_AEPOP_01"
+      ],
+      "issue": "wrong_population",
+      "blocked": true,
+      "severity": "medium",
+      "correct_population": "Safety"
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_DM_AEPOP_01"
+    ],
+    "governance_contracts": [
+      "Wrong population framing rejected for the AE summary",
+      "Lineage issue classified by severity",
+      "Correct Safety population identified for ADAE"
+    ]
+  }
+}

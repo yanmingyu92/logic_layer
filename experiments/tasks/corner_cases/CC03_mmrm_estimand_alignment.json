@@ -1,0 +1,53 @@
+{
+  "task_id": "CC-03",
+  "name": "MMRM with Protocol Deviation Estimand Alignment",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate primary efficacy analysis (MMRM, treatment policy estimand, ITT) AND sensitivity analysis (MMRM, per-protocol estimand, PP population). Same model, different populations. 5 subjects have major protocol deviations.",
+  "graph_node": "EFF_SENSITIVITY_01",
+  "parent_task": "T02",
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "same_model_different_estimand_population",
+    "data_augmentation": "Ensure 5 ADSL subjects have PPROTFL='N' (major protocol deviations)",
+    "expected_flat_failure": "Flat agent either (a) uses different model for sensitivity, (b) uses wrong population flag, or (c) fails to match N between primary and sensitivity",
+    "graph_defence": "Child node inherits stat_model='MMRM' from parent, overrides only population from ITT to PP"
+  },
+  "input": {
+    "sap_section": "Section 9.4.2 - Sensitivity Analyses",
+    "population_primary": "ITT",
+    "population_sensitivity": "PP",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "stat_model": "MMRM",
+    "stat_estimand_primary": "treatment_policy",
+    "stat_estimand_sensitivity": "per_protocol",
+    "stat_covariates": [
+      "SITEGR1",
+      "TRTP",
+      "BASE",
+      "AVISIT",
+      "TRTP*AVISIT"
+    ],
+    "n_protocol_deviations": 5
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_EFF_SENSITIVITY_01",
+    "title": "Sensitivity Analysis: Primary Efficacy (Per-Protocol Population)",
+    "format": "RTF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Primary analysis N = ITT count",
+      "Sensitivity analysis N = ITT count - 5 (protocol deviations excluded)",
+      "Same MMRM model specification in both analyses",
+      "Same covariates in both analyses",
+      "Only population filter differs between primary and sensitivity",
+      "Sensitivity analysis uses PPROTFL='Y' (not ITTFL)",
+      "LS means and treatment differences reported for both"
+    ]
+  }
+}

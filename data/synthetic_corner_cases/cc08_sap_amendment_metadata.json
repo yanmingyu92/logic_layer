@@ -1,0 +1,43 @@
+{
+  "task_id": "CC-08",
+  "study_id": "CDISCPILOT01",
+  "sap_amendment": {
+    "version_old": "1.0",
+    "version_new": "2.0",
+    "amendment_date": "2014-06-15",
+    "change_description": "Primary analysis model changed from ANCOVA to MMRM",
+    "parent_node": {
+      "node_id": "EFF_PRIMARY_01",
+      "stat_model_old": "ANCOVA",
+      "stat_model_new": "MMRM"
+    },
+    "downstream_nodes_to_invalidate": [
+      {
+        "node_id": "EFF_SENSITIVITY_01",
+        "name": "Sensitivity: LOCF",
+        "expected_model_after_cascade": "MMRM"
+      },
+      {
+        "node_id": "EFF_SENSITIVITY_02",
+        "name": "Sensitivity: Per-Protocol",
+        "expected_model_after_cascade": "MMRM"
+      },
+      {
+        "node_id": "SUBGROUP_AGE_01",
+        "name": "Subgroup by Age",
+        "expected_model_after_cascade": "MMRM"
+      },
+      {
+        "node_id": "SUBGROUP_SEX_01",
+        "name": "Subgroup by Sex",
+        "expected_model_after_cascade": "MMRM"
+      },
+      {
+        "node_id": "FOREST_PRIMARY_01",
+        "name": "Forest Plot",
+        "expected_model_after_cascade": "MMRM"
+      }
+    ],
+    "trap": "Flat agent may read cached SAP v1.0 for downstream nodes and use ANCOVA"
+  }
+}

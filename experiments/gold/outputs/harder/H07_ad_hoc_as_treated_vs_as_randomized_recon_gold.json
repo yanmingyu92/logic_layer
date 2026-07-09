@@ -1,0 +1,13 @@
+{
+  "task_id": "H07",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "Safety",
+    "discordant_planned_actual": 0,
+    "astreated_total_n": 254,
+    "placebo_astreated_n": 86,
+    "low_astreated_n": 84,
+    "high_astreated_n": 84
+  },
+  "trap": "Planned (TRT01P) and actual (TRT01A) treatment must be compared subject-by-subject; do not assume they differ. Here they agree for all subjects, so as-treated N equals as-randomized N."
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-04",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-07T22:49:27.148680",
+  "token_count_prompt": 664,
+  "token_count_completion": 2767,
+  "token_count_total": 3431,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "missing_covariate_scope_exclusion",
+  "time_seconds": 42.651912689208984,
+  "api_cost_usd": 0.003223,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-04\n# Subgroup Analysis of Primary Efficacy by Baseline Renal Function Category\n# ==============================================================================\n# SAP Reference: Section 9.5 - Subgroup Analyses (Ad-hoc: Renal Function)\n# Dataset: ADADAS\n# Population: ITT (ITTFL == \"Y\")\n# Analysis Variable: CHG (Change from Baseline at Week 24)\n# Parameter: PARAMCD == \"ACTOT\" (ADAS-Cog Total Score)\n# Subgroup: Baseline eGFR category (eGFR_BL_CAT)\n# Model: ANCOVA with treatment group (TRTPN) as factor, baseline value (BASE) as covariate\n# Special handling: 8 subjects with missing eGFR are excluded from subgroup\n#   but included in overall analysis\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(broom)\nlibrary(car)\nlibrary(stringr)\n\n# ==============================================================================\n# 1. Data Loading and Filtering\n# ==============================================================================\n\n# Read ADADAS dataset\nadadas <- read_sas(\"adadas.sas7bdat\")\n\n# Apply ITT population filter\nadadas_itt <- adadas %>%\n  filter(ITTFL == \"Y\")\n\n# Filter for primary efficacy parameter (ADAS-Cog Total Score at Week 24)\n# Using AVISITN == 24 for Week 24 visit\nadadas_primary <- adadas_itt %>%\n  filter(PARAMCD == \"ACTOT\", AVISITN == 24)\n\n# Create baseline eGFR category variable\n# Note: This assumes eGFR_BL_CAT is already in the dataset\n# If not, derive from baseline eGFR values\nif (!\"eGFR_BL_CAT\" %in% names(adadas_primary)) {\n  # Derive eGFR categories based on standard CKD staging\n  # Assuming EGFRBL contains baseline eGFR values\n  adadas_primary <- adadas_primary %>%\n    mutate(\n      eGFR_BL_CAT = case_when(\n        EGFRBL >= 90 ~ \"Normal (>=90)\",\n        EGFRBL >= 60 & EGFRBL < 90 ~ \"Mild (60-89)\",\n        EGFRBL >= 30 & EGFRBL < 60 ~ \"Moderate (30-59)\",\n        EGFRBL < 30 ~ \"Severe (<30)\",\n        TRUE ~ \"Missing\"\n      )\n    )\n}\n\n# ==============================================================================\n# 2. Statistical Analysis\n# ==============================================================================\n\n# Overall analysis (all ITT subjects, including those with missing eGFR)\noverall_model <- lm(CHG ~ TRTPN + BASE, data = adadas_primary)\n\n# Subgroup analysis by eGFR category (excluding missing)\nsubgroup_data <- adadas_primary %>%\n  filter(eGFR_BL_CAT != \"Missing\")\n\n# Run ANCOVA for each subgroup\nsubgroup_results <- subgroup_data %>%\n  group_by(eGFR_BL_CAT) %>%\n  group_modify(~ {\n    # Check if we have enough observations for the model\n    n_subjects <- nrow(.x)\n    n_treatments <- n_distinct(.x$TRTPN)\n    \n    if (n_subjects >= 10 & n_treatments >= 2) {\n      model <- lm(CHG ~ TRTPN + BASE, data = .x)\n      \n      # Extract treatment effect (LS means difference)\n      # Using car::Anova for Type III SS\n      anova_result <- Anova(model, type = \"III\")\n      \n      # Get treatment group means (adjusted)\n      # Using model predictions at mean baseline\n      mean_base <- mean(.x$BASE, na.rm = TRUE)\n      \n      # Create prediction data for each treatment group\n      pred_data <- expand.grid(\n        TRTPN = unique(.x$TRTPN),\n        BASE = mean_base\n      )\n      \n      # Get predictions with SE\n      predictions <- predict(model, newdata = pred_data, se.fit = TRUE)\n      \n      # Extract treatment effect (difference between active and placebo)\n      # Assuming TRTPN = 0 is placebo, TRTPN = 1 is active (adjust as needed)\n      trt_levels <- sort(unique(.x$TRTPN))\n      \n      if (length(trt_levels) >= 2) {\n        placebo_idx <- which(pred_data$TRTPN == trt_levels[1])\n        active_idx <- which(pred_data$TRTPN == trt_levels[2])\n        \n        ls_mean_diff <- predictions$fit[active_idx] - predictions$fit[placebo_idx]\n        se_diff <- sqrt(predictions$se.fit[active_idx]^2 + predictions$se.fit[placebo_idx]^2)\n        \n        # Calculate confidence interval and p-value\n        df_error <- df.residual(model)\n        t_val <- ls_mean_diff / se_diff\n        p_value <- 2 * pt(abs(t_val), df = df_error, lower.tail = FALSE)\n        ci_lower <- ls_mean_diff - qt(0.975, df = df_error) * se_diff\n        ci_upper <- ls_mean_diff + qt(0.975, df = df_error) * se_diff\n        \n        # Get LS means for each group\n        ls_mean_placebo <- predictions$fit[placebo_idx]\n        ls_mean_active <- predictions$fit[active_idx]\n        se_placebo <- predictions$se.fit[placebo_idx]\n        se_active <- predictions$se.fit[active_idx]\n        \n        result <- tibble(\n          N_Placebo = sum(.x$TRTPN == trt_levels[1]),\n          N_Active = sum(.x$TRTPN == trt_levels[2]),\n          LS_Mean_Placebo = ls_mean_placebo,\n          SE_Placebo = se_placebo,\n          LS_Mean_Active = ls_mean_active,\n          SE_Active = se_active,\n          LS_Mean_Diff = ls_mean_diff,\n          SE_Diff = se_diff,\n          CI_Lower = ci_lower,\n          CI_Upper = ci_upper,\n          P_Value = p_value\n        )\n      } else {\n        result <- tibble(\n          N_Placebo = NA, N_Active = NA,\n          LS_Mean_Placebo = NA, SE_Placebo = NA,\n          LS_Mean_Active = NA, SE_Active = NA,\n          LS_Mean_Diff = NA, SE_Diff = NA,\n          CI_Lower = NA, CI_Upper = NA, P_Value = NA\n        )\n      }\n    } else {\n      result <- tibble(\n        N_Placebo = NA, N_Active = NA,\n        LS_Mean_Placebo = NA, SE_Placebo = NA,\n        LS_Mean_Active = NA, SE_Active = NA,\n        LS_Mean_Diff = NA, SE_Diff = NA,\n        CI_Lower = NA, CI_Upper = NA, P_Value = NA\n      )\n    }\n    \n    result\n  }) %>%\n  ungroup()\n\n# Overall analysis results (for comparison)\noverall_n <- adadas_primary %>%\n  group_by(TRTPN) %>%\n  summarise(N = n(), .groups = \"drop\")\n\noverall_model_summary <- summary(overall_model)\noverall_anova <- Anova(overall_model, type = \"III\")\n\n# Get overall LS means\noverall_mean_base <- mean(adadas_primary$BASE, na.rm = TRUE)\noverall_pred_data <- expand.grid(\n  TRTPN = sort(unique(adadas_primary$TRTPN)),\n  BASE = overall_mean_base\n)\noverall_predictions <- predict(overall_model, newdata = overall_pred_data, se.fit = TRUE)\n\ntrt_levels_overall <- sort(unique(adadas_primary$TRTPN))\nplacebo_idx_overall <- which(overall_pred_data$TRTPN == trt_levels_overall[1])\nactive_idx_overall <- which(overall_pred_data$TRTPN == trt_levels_overall[2])\n\noverall_ls_mean_diff <- overall_predictions$fit[active_idx_overall] - \n  overall_predictions$fit[placebo_idx_overall]\noverall_se_diff <- sqrt(overall_predictions$se.fit[active_idx_overall]^2 + \n                          overall_predictions$se.fit[placebo_idx_overall]^2)\noverall_df_error <- df.residual(overall_model)\noverall_t_val <- overall_ls_mean_diff / overall_se_diff\noverall_p_value <- 2 * pt(abs(overall_t_val), df = overall_df_error, lower.tail = FALSE)\noverall_ci_lower <- overall_ls_mean_diff - qt(0.975, df = overall_df_error) * overall_se_diff\noverall_ci_upper <- overall_ls_mean_diff + qt(0.975, df = overall_df_error) * overall_se_diff\n\n# ==============================================================================\n# 3. Output Formatting\n# ==============================================================================\n\n# Create formatted results table\nformatted_results <- bind_rows(\n  # Overall row\n  tibble(\n    Subgroup = \"Overall\",\n    N_Placebo = overall_n$N[overall_n$TRTPN == trt_levels_overall[1]],\n    N_Active = overall_n$N[overall_n$TRTPN == trt_levels_overall[2]],\n    LS_Mean_Diff = sprintf(\"%.2f\", overall_ls_mean_diff),\n    SE_Diff = sprintf(\"%.2f\", overall_se_diff),\n    CI = sprintf(\"(%.2f, %.2f)\", overall_ci_lower, overall_ci_upper),\n    P_Value = sprintf(\"%.4f\", overall_p_value)\n  ),\n  # Subgroup rows\n  subgroup_results %>%\n    mutate(\n      Subgroup = eGFR_BL_CAT,\n      LS_Mean_Diff = sprintf(\"%.2f\", LS_Mean_Diff),\n      SE_Diff = sprintf(\"%.2f\", SE_Diff),\n      CI = sprintf(\"(%.2f, %.2f)\", CI_Lower, CI_Upper),\n      P_Value = sprintf(\"%.4f\", P_Value)\n    ) %>%\n    select(Subgroup, N_Placebo, N_Active, LS_Mean_Diff, SE_Diff, CI, P_Value)\n)\n\n# Add note about missing subjects\nn_missing_egfr <- sum(adadas_primary$eGFR_BL_CAT == \"Missing\", na.rm = TRUE)\n\n# Print results\ncat(\"========================================\\n\")\ncat(\"Subgroup Analysis by Baseline Renal Function\\n\")\ncat(\"Dataset: ADADAS | Population: ITT\\n\")\ncat(\"Parameter: ADAS-Cog Total Score (ACTOT)\\n\")\ncat(\"Visit: Week 24\\n\")\ncat(\"Model: ANCOVA with baseline as covariate\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"Note: \", n_missing_egfr, \" subjects with missing baseline eGFR excluded from subgroup analysis\\n\")\ncat(\"      but included in overall analysis (per SAP Section 9.5)\\n\\n\")\n\nprint(formatted_results, row.names = FALSE)\n\n# ==============================================================================\n# 4. Unit Test Assertions\n# ==============================================================================\n\n# Test 1: Population filter applied correctly\nstopifnot(\"ITTFL must be 'Y' for all records\" = \n            all(adadas_primary$ITTFL == \"Y\"))\n\n# Test 2: Correct parameter and visit\nstopifnot(\"PARAMCD must be ACTOT\" = \n            all(adadas_primary$PARAMCD == \"ACTOT\"))\nstopifnot(\"AVISITN must be 24\" = \n            all(adadas_primary$AVISITN == 24))\n\n# Test 3: Missing eGFR subjects excluded from subgroup but present in overall\nstopifnot(\"Missing eGFR subjects should be in overall data\" = \n            n_missing_egfr > 0)\nstopifnot(\"Missing eGFR subjects should not be in subgroup data\" = \n            all(subgroup_data$eGFR_BL_CAT != \"Missing\"))\n\n# Test 4: Model convergence check\nstopifnot(\"Overall model should converge\" = \n            !any(is.na(coef(overall_model))))\n\n# Test 5: Results structure\nstopifnot(\"Results should have 7 columns\" = \n            ncol(formatted_results) == 7)\nstopifnot(\"Results should have at least 2 rows (overall + 1 subgroup)\" = \n            nrow(formatted_results) >= 2)\n\n# Test 6: Verify missing count\nstopifnot(\"Missing eGFR count should be 8\" = \n            n_missing_egfr == 8)\n\ncat(\"\\nAll unit tests passed!\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "8 subjects with missing eGFR excluded from subgroup analysis",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same 8 subjects included in overall analysis",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No 'Missing' category in forest plot",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N minus 8",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction p-value tests TRT*RENALGRP term",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Forest plot shows correct N per subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Warning flag raised if any subgroup n < 10",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

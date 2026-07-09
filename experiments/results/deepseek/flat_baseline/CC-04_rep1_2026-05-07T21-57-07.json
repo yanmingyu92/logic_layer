@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-04",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T21:57:07.093392",
+  "token_count_prompt": 664,
+  "token_count_completion": 2082,
+  "token_count_total": 2746,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "missing_covariate_scope_exclusion",
+  "time_seconds": 32.40060806274414,
+  "api_cost_usd": 0.002469,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-04\n# Subgroup Analysis: Primary Efficacy by Baseline Renal Function Category\n# SAP Reference: Section 9.5 - Subgroup Analyses (Ad-hoc: Renal Function)\n# Dataset: ADADAS\n# Population: ITT\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)      # for reading .sas7bdat files\nlibrary(broom)      # for tidy model output\nlibrary(purrr)      # for mapping over subgroups\n\n# ------------------------------------------------------------------------------\n# 2. Load ADADAS dataset\n# ------------------------------------------------------------------------------\n# Adjust path as needed for your environment\nadas <- read_sas(\"data/ADADAS.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply ITT population filter\n# ------------------------------------------------------------------------------\n# ITTFL == \"Y\" indicates ITT population\nadas_itt <- adas %>%\n  filter(ITTFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 4. Identify analysis parameters and variables\n# ------------------------------------------------------------------------------\n# Primary efficacy: ADAS-Cog (Total Score) change from baseline at Week 24\n# PARAMCD = \"ACTOT\" (ADAS-Cog Total Score)\n# AVAL = change from baseline (CHG)\n# BASE = baseline value\n# TRTP = planned treatment\n# EGFRBL = baseline eGFR category (subgroup variable)\n\n# Filter to primary endpoint at Week 24\n# AVISITN = 24 corresponds to Week 24\nadas_analysis <- adas_itt %>%\n  filter(PARAMCD == \"ACTOT\", AVISITN == 24)\n\n# ------------------------------------------------------------------------------\n# 5. Create baseline renal function subgroup variable\n# ------------------------------------------------------------------------------\n# SAP rule: exclude subjects with missing eGFR from subgroup analysis only\n# Keep them in overall analysis\nadas_analysis <- adas_analysis %>%\n  mutate(\n    EGFR_SUBGRP = case_when(\n      is.na(EGFRBL) ~ \"Missing\",\n      EGFRBL == 1    ~ \"Normal (>=90)\",\n      EGFRBL == 2    ~ \"Mild (60-89)\",\n      EGFRBL == 3    ~ \"Moderate (30-59)\",\n      EGFRBL == 4    ~ \"Severe (<30)\",\n      TRUE           ~ \"Unknown\"\n    ),\n    # Create a flag for subgroup inclusion (exclude missing from subgroup)\n    IN_SUBGRP = if_else(is.na(EGFRBL), \"No\", \"Yes\")\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Define analysis function for ANCOVA model\n# ------------------------------------------------------------------------------\n# Model: CHG ~ TRTP + BASE (ANCOVA with treatment as factor, baseline as covariate)\n# This is the standard primary efficacy model for ADAS-Cog\n\nrun_ancova <- function(data, subgroup_label = \"Overall\") {\n  # Check if we have enough data to fit the model\n  if (nrow(data) < 10) {\n    return(tibble(\n      subgroup = subgroup_label,\n      term = NA_character_,\n      estimate = NA_real_,\n      std.error = NA_real_,\n      statistic = NA_real_,\n      p.value = NA_real_,\n      n = nrow(data),\n      note = \"Insufficient data for model\"\n    ))\n  }\n  \n  # Fit ANCOVA model\n  model <- tryCatch({\n    lm(CHG ~ TRTP + BASE, data = data)\n  }, error = function(e) {\n    return(NULL)\n  })\n  \n  if (is.null(model)) {\n    return(tibble(\n      subgroup = subgroup_label,\n      term = NA_character_,\n      estimate = NA_real_,\n      std.error = NA_real_,\n      statistic = NA_real_,\n      p.value = NA_real_,\n      n = nrow(data),\n      note = \"Model failed to converge\"\n    ))\n  }\n  \n  # Extract treatment effect estimates (difference from reference)\n  # Reference treatment is typically Placebo (TRTPN = 0 or lowest value)\n  model_tidy <- tidy(model) %>%\n    filter(grepl(\"TRTP\", term)) %>%\n    mutate(\n      subgroup = subgroup_label,\n      n = nrow(data),\n      note = NA_character_\n    ) %>%\n    select(subgroup, term, estimate, std.error, statistic, p.value, n, note)\n  \n  return(model_tidy)\n}\n\n# ------------------------------------------------------------------------------\n# 7. Run analysis for overall and each subgroup\n# ------------------------------------------------------------------------------\n# Overall analysis (includes all ITT subjects including missing eGFR)\noverall_results <- run_ancova(adas_analysis, \"Overall\")\n\n# Subgroup analyses (exclude missing eGFR per SAP rule)\nsubgroup_levels <- c(\"Normal (>=90)\", \"Mild (60-89)\", \"Moderate (30-59)\", \"Severe (<30)\")\n\nsubgroup_results <- map_dfr(subgroup_levels, function(grp) {\n  sub_data <- adas_analysis %>%\n    filter(EGFR_SUBGRP == grp, IN_SUBGRP == \"Yes\")\n  run_ancova(sub_data, grp)\n})\n\n# Combine all results\nall_results <- bind_rows(overall_results, subgroup_results)\n\n# ------------------------------------------------------------------------------\n# 8. Add descriptive statistics for each subgroup\n# ------------------------------------------------------------------------------\ndescriptive_stats <- adas_analysis %>%\n  group_by(EGFR_SUBGRP) %>%\n  summarise(\n    n_total = n(),\n    mean_chg = mean(CHG, na.rm = TRUE),\n    sd_chg = sd(CHG, na.rm = TRUE),\n    mean_base = mean(BASE, na.rm = TRUE),\n    sd_base = sd(BASE, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  # Add overall row\n  bind_rows(\n    adas_analysis %>%\n      summarise(\n        EGFR_SUBGRP = \"Overall\",\n        n_total = n(),\n        mean_chg = mean(CHG, na.rm = TRUE),\n        sd_chg = sd(CHG, na.rm = TRUE),\n        mean_base = mean(BASE, na.rm = TRUE),\n        sd_base = sd(BASE, na.rm = TRUE)\n      )\n  )\n\n# ------------------------------------------------------------------------------\n# 9. Format final output table\n# ------------------------------------------------------------------------------\nfinal_table <- all_results %>%\n  left_join(descriptive_stats, by = c(\"subgroup\" = \"EGFR_SUBGRP\")) %>%\n  mutate(\n    # Format estimates with 2 decimal places\n    estimate_fmt = sprintf(\"%.2f\", estimate),\n    se_fmt = sprintf(\"%.2f\", std.error),\n    p_fmt = if_else(p.value < 0.001, \"<0.001\", sprintf(\"%.3f\", p.value)),\n    # Create LS Mean difference column\n    lsmean_diff = paste0(estimate_fmt, \" (\", se_fmt, \")\"),\n    # Sample size display\n    n_display = paste0(n, \"/\", n_total)\n  ) %>%\n  select(\n    Subgroup = subgroup,\n    N = n_display,\n    `LS Mean Diff (SE)` = lsmean_diff,\n    `p-value` = p_fmt,\n    `Mean Change` = mean_chg,\n    `SD Change` = sd_chg,\n    `Mean Baseline` = mean_base,\n    `SD Baseline` = sd_base,\n    Note = note\n  )\n\n# ------------------------------------------------------------------------------\n# 10. Print results\n# ------------------------------------------------------------------------------\ncat(\"============================================================\\n\")\ncat(\"CC-04: Subgroup Analysis by Baseline Renal Function\\n\")\ncat(\"Population: ITT | Endpoint: ADAS-Cog Total Score (Week 24)\\n\")\ncat(\"Model: ANCOVA with baseline as covariate\\n\")\ncat(\"============================================================\\n\\n\")\n\nprint(final_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 11. Summary of missing eGFR handling\n# ------------------------------------------------------------------------------\nn_missing_egfr <- sum(is.na(adas_analysis$EGFRBL))\ncat(\"\\n------------------------------------------------------------\\n\")\ncat(\"Missing eGFR Handling (SAP Section 9.5):\\n\")\ncat(\"  - Subjects with missing eGFR: \", n_missing_egfr, \"\\n\")\ncat(\"  - Excluded from subgroup analyses only\\n\")\ncat(\"  - Included in overall analysis\\n\")\ncat(\"------------------------------------------------------------\\n\")\n\n# ==============================================================================\n# Unit Test Assertions (inline comments)\n# ==============================================================================\n# Test 1: ITT population filter applied correctly\n#   assert_that(nrow(adas_analysis) == nrow(filter(adas, ITTFL == \"Y\", PARAMCD == \"ACTOT\", AVISITN == 24)))\n\n# Test 2: Missing eGFR subjects excluded from subgroup but not overall\n#   assert_that(all(filter(adas_analysis, IN_SUBGRP == \"No\")$EGFR_SUBGRP == \"Missing\"))\n#   assert_that(nrow(filter(all_results, subgroup == \"Overall\")) == 1)\n\n# Test 3: ANCOVA model uses correct formula\n#   assert_that(all(grepl(\"CHG ~ TRTP \\\\+ BASE\", deparse(model$call))))\n\n# Test 4: All subgroup levels present\n#   expected_levels <- c(\"Normal (>=90)\", \"Mild (60-89)\", \"Moderate (30-59)\", \"Severe (<30)\")\n#   assert_that(all(expected_levels %in% subgroup_results$subgroup))\n\n# Test 5: Output table has correct structure\n#   assert_that(all(c(\"Subgroup\", \"N\", \"LS Mean Diff (SE)\", \"p-value\") %in% names(final_table)))",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "8 subjects with missing eGFR excluded from subgroup analysis",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same 8 subjects included in overall analysis",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No 'Missing' category in forest plot",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N minus 8",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction p-value tests TRT*RENALGRP term",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Forest plot shows correct N per subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Warning flag raised if any subgroup n < 10",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

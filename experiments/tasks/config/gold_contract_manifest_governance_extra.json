@@ -1,0 +1,38 @@
+{
+  "H21": {
+    "path": "experiments/gold/contracts/H21_gold_contract.json",
+    "contract_sha256": "516a910d2f85a38e3bf4ce7395ea87b988d5b475ca4d7a4ebedaa7a87fe6007f",
+    "output_gold_checksum": "7d4839b5216bb7b97b4c3b6bc1a83be32fcbca2dd61fdd08f741ded7fc38f374",
+    "status": "structured_contract_pending_human_review"
+  },
+  "H22": {
+    "path": "experiments/gold/contracts/H22_gold_contract.json",
+    "contract_sha256": "c88eb6d7eb4bd41c9a64b8b961022dd8494a40a80d8849df7adb933551e3c27b",
+    "output_gold_checksum": "1339a4a659a9dd646e5a6d3ef92d9b735f9f03b22b4eb41097d27056bf8ab54c",
+    "status": "structured_contract_pending_human_review"
+  },
+  "H23": {
+    "path": "experiments/gold/contracts/H23_gold_contract.json",
+    "contract_sha256": "36c765bde366d0d24bede519fe32f762b0f6c811de5d297faa6ca07cebb0da91",
+    "output_gold_checksum": "25910af5b41f733c21a9c2dd751eff6b93fbc2e9c8945ff2cad49fed876a7366",
+    "status": "structured_contract_pending_human_review"
+  },
+  "H24": {
+    "path": "experiments/gold/contracts/H24_gold_contract.json",
+    "contract_sha256": "2ee0428d9d08085cc4c40292fe4a7231d4382cff7f6861c29853e2ad94014730",
+    "output_gold_checksum": "516c6efff504a851e0980eec1042d7c58471d56cad86f5c8b39f3d7d483cadc6",
+    "status": "structured_contract_pending_human_review"
+  },
+  "H25": {
+    "path": "experiments/gold/contracts/H25_gold_contract.json",
+    "contract_sha256": "218a7f695cdd42a860ebb3a68dd5fa62dc13eba750a8533ff8e234b79fb13b56",
+    "output_gold_checksum": "f70dbc943b75b33e7a0dc3d144482626057e7742dcdde62ec0b8b11973f97fa3",
+    "status": "structured_contract_pending_human_review"
+  },
+  "H26": {
+    "path": "experiments/gold/contracts/H26_gold_contract.json",
+    "contract_sha256": "2b13e06342d5a8629eda39fe26a9989397aa22880406e8ea16ea7f88a8a694af",
+    "output_gold_checksum": "450b9abdffc223c1631bfdbbf0a3a11f862b8ef43606287023a94302edd434e3",
+    "status": "structured_contract_pending_human_review"
+  }
+}

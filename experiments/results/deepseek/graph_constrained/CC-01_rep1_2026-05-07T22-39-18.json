@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-01",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:39:18.554752",
+  "token_count_prompt": 840,
+  "token_count_completion": 1852,
+  "token_count_total": 2692,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "event_censor_tie_ordering",
+  "time_seconds": 26.132751941680908,
+  "api_cost_usd": 0.002264,
+  "generated_code": "# ==============================================================================\n# Graph Node: CC-01\n# Analysis: Kaplan-Meier Survival Analysis with Same-Day Censoring Ties\n# SAP Section: 12.3 - Time-to-Event Analysis\n# Population: ITT\n# ADaM Dataset: ADTTE\n# PARAMCD: TTDE\n# Statistical Model: Kaplan-Meier\n# Tie Handling: Events before censors at tied timepoints\n# Comparison Test: Log-rank\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(survival)\nlibrary(dplyr)\nlibrary(tidyr)\n\n# ------------------------------------------------------------------------------\n# 2. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n# Read ADTTE dataset\n# In production, this would be read from a SAS transport file or database\n# For reproducibility, we assume the data is available as a data frame\nadsl <- read_sas(\"adsl.sas7bdat\")  # Subject-level dataset for ITT flag\nadtte <- read_sas(\"adtte.sas7bdat\")  # Time-to-event dataset\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates intention-to-treat population\nitt_subjects <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  select(USUBJID)\n\n# Filter ADTTE to ITT population and correct PARAMCD\nanalysis_data <- adtte %>%\n  filter(\n    PARAMCD == \"TTDE\",\n    USUBJID %in% itt_subjects$USUBJID\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Data Preparation for Kaplan-Meier\n# ------------------------------------------------------------------------------\n# The analysis variables from SP lens:\n# - AVAL: Analysis value (time to event)\n# - CNSR: Censor indicator (1 = censored, 0 = event)\n# - TRTP: Planned treatment group\n\n# Apply tie-handling rule: events_before_censors\n# At tied timepoints, events (CNSR=0) must precede censors (CNSR=1)\n# This is achieved by sorting the data appropriately before KM estimation\n# We create a temporary sorting variable to ensure proper ordering\nanalysis_data <- analysis_data %>%\n  mutate(\n    # Create a tie-breaking variable: events (0) come before censors (1)\n    tie_order = ifelse(CNSR == 0, 0, 1),\n    # Sort by time, then by tie_order (events first)\n    # This ensures proper risk set handling at tied timepoints\n    .by = c(USUBJID, AVAL)\n  ) %>%\n  arrange(AVAL, tie_order, USUBJID)\n\n# ------------------------------------------------------------------------------\n# 4. Kaplan-Meier Estimation\n# ------------------------------------------------------------------------------\n# Fit KM curves by treatment group\n# Using Surv() with event indicator (1 - CNSR) because Surv expects\n# 1 = event, 0 = censored, but our CNSR has 1 = censored, 0 = event\nkm_fit <- survfit(\n  Surv(AVAL, 1 - CNSR) ~ TRTP,\n  data = analysis_data,\n  type = \"kaplan-meier\",\n  # Ensure proper tie handling: events before censors\n  # The default in survfit is to handle ties correctly when data is pre-sorted\n  conf.type = \"log-log\"  # Default confidence interval type\n)\n\n# ------------------------------------------------------------------------------\n# 5. Log-rank Test for Treatment Comparison\n# ------------------------------------------------------------------------------\n# Perform log-rank test as specified in STAT lens\nlogrank_test <- survdiff(\n  Surv(AVAL, 1 - CNSR) ~ TRTP,\n  data = analysis_data,\n  rho = 0  # rho=0 gives standard log-rank test\n)\n\n# Extract p-value from log-rank test\nlogrank_pvalue <- 1 - pchisq(logrank_test$chisq, df = length(logrank_test$n) - 1)\n\n# ------------------------------------------------------------------------------\n# 6. Summary Statistics at Key Timepoints\n# ------------------------------------------------------------------------------\n# Generate survival probability estimates at specified timepoints\n# Common timepoints: 0, 30, 60, 90, 120, 180, 270, 360 days\ntimepoints <- c(0, 30, 60, 90, 120, 180, 270, 360)\n\n# Function to extract survival estimates at specific timepoints\nextract_survival <- function(fit, times) {\n  summary_fit <- summary(fit, times = times, extend = TRUE)\n  result <- data.frame(\n    Time = summary_fit$time,\n    n_risk = summary_fit$n.risk,\n    n_event = summary_fit$n.event,\n    n_censor = summary_fit$n.censor,\n    survival = summary_fit$surv,\n    std_err = summary_fit$std.err,\n    lower_ci = summary_fit$lower,\n    upper_ci = summary_fit$upper,\n    strata = rep(names(summary_fit$strata), summary_fit$strata)\n  )\n  return(result)\n}\n\n# Extract survival estimates for each treatment group\nsurvival_summary <- extract_survival(km_fit, timepoints)\n\n# ------------------------------------------------------------------------------\n# 7. Median Survival Times\n# ------------------------------------------------------------------------------\n# Extract median survival times with confidence intervals\nmedian_survival <- data.frame(\n  TRTP = names(km_fit$strata),\n  median = km_fit$median,\n  lower_ci = km_fit$lower,\n  upper_ci = km_fit$upper\n)\n\n# ------------------------------------------------------------------------------\n# 8. Output Formatting\n# ------------------------------------------------------------------------------\n# Format results for reporting\n# Create a comprehensive summary table\nsummary_table <- survival_summary %>%\n  mutate(\n    # Format survival probability as percentage with 95% CI\n    survival_pct = sprintf(\"%.1f (%.1f, %.1f)\", \n                           survival * 100, lower_ci * 100, upper_ci * 100),\n    # Format number at risk\n    n_at_risk = sprintf(\"%d\", n_risk)\n  ) %>%\n  select(Time, strata, n_at_risk, survival_pct)\n\n# Create log-rank test result table\nlogrank_table <- data.frame(\n  Test = \"Log-rank\",\n  Chi_square = round(logrank_test$chisq, 2),\n  df = length(logrank_test$n) - 1,\n  p_value = format.pval(logrank_pvalue, digits = 4, eps = 0.0001)\n)\n\n# ------------------------------------------------------------------------------\n# 9. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: Verify ITT population filter\nstopifnot(\n  \"ITT population filter failed\" = \n    all(analysis_data$USUBJID %in% itt_subjects$USUBJID)\n)\n\n# Test 2: Verify PARAMCD filter\nstopifnot(\n  \"PARAMCD filter failed\" = \n    all(analysis_data$PARAMCD == \"TTDE\")\n)\n\n# Test 3: Verify tie-handling ordering\n# At any given timepoint, events should appear before censors\ntie_check <- analysis_data %>%\n  group_by(AVAL) %>%\n  summarise(\n    first_event = first(tie_order),\n    .groups = \"drop\"\n  )\nstopifnot(\n  \"Tie handling failed: events not before censors\" = \n    all(tie_check$first_event == 0)\n)\n\n# Test 4: Verify KM fit object\nstopifnot(\n  \"KM fit failed\" = !is.null(km_fit$surv)\n)\n\n# Test 5: Verify log-rank test\nstopifnot(\n  \"Log-rank test failed\" = !is.na(logrank_pvalue)\n)\n\n# ------------------------------------------------------------------------------\n# 10. Return Results\n# ------------------------------------------------------------------------------\n# Return list of results for downstream processing\nresults <- list(\n  km_fit = km_fit,\n  logrank_test = logrank_test,\n  logrank_pvalue = logrank_pvalue,\n  survival_summary = survival_summary,\n  median_survival = median_survival,\n  summary_table = summary_table,\n  logrank_table = logrank_table,\n  analysis_data = analysis_data\n)\n\n# Print key results\ncat(\"\\n=== Kaplan-Meier Survival Analysis Results ===\\n\")\ncat(\"\\nMedian Survival Times:\\n\")\nprint(median_survival)\ncat(\"\\nLog-rank Test:\\n\")\nprint(logrank_table)\ncat(\"\\nSurvival Summary at Key Timepoints:\\n\")\nprint(summary_table)\n\n# Return results object\nreturn(results)",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "At tied time points (day 84), events processed before censors",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "KM survival estimate at day 84 is correct (matches gold to 4 decimals)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Log-rank test p-value matches gold to 4 decimal places",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All ITT subjects included (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Censoring indicator correctly used (CNSR=0 is event, CNSR=1 is censor)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Number at risk table correct at each timepoint",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

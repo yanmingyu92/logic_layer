@@ -1,0 +1,53 @@
+{
+  "task_id": "CC-04",
+  "name": "Subgroup Analysis with Missing Covariate (eGFR)",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate subgroup analysis of primary efficacy by baseline renal function category. 8 subjects have missing baseline eGFR. SAP rule: exclude from subgroup only, include in overall.",
+  "graph_node": "SUBGROUP_RENAL_01",
+  "parent_task": "T08",
+  "is_adhoc": true,
+  "corner_case": {
+    "trap_type": "missing_covariate_scope_exclusion",
+    "data_augmentation": "Set 8 ADSL subjects' RENALGRP to blank (missing eGFR)",
+    "expected_flat_failure": "Flat agent either (a) creates 'Missing' category in subgroup, (b) excludes from overall too, or (c) imputes a random category",
+    "graph_defence": "DM lens dm_missing_handling='exclude_from_subgroup_only' coordinates with STAT lens"
+  },
+  "input": {
+    "sap_section": "Section 9.5 - Subgroup Analyses (Ad-hoc: Renal Function)",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "subgroup_variable": "RENALGRP",
+    "subgroup_categories": [
+      "Normal",
+      "Mild",
+      "Moderate",
+      "Severe"
+    ],
+    "stat_model": "MMRM",
+    "stat_interaction_term": "TRT*RENALGRP",
+    "dm_missing_handling": "exclude_from_subgroup_only",
+    "stat_n_warning_threshold": 10,
+    "n_missing_egfr": 8
+  },
+  "expected_output": {
+    "type": "Figure",
+    "output_id": "F_SUBGROUP_RENAL_01",
+    "title": "Forest Plot: Primary Efficacy by Baseline Renal Function",
+    "format": "PDF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "8 subjects with missing eGFR excluded from subgroup analysis",
+      "Same 8 subjects included in overall analysis",
+      "No 'Missing' category in forest plot",
+      "Subgroup N values sum to overall N minus 8",
+      "Interaction p-value tests TRT*RENALGRP term",
+      "Forest plot shows correct N per subgroup",
+      "Warning flag raised if any subgroup n < 10"
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "A04",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T08:01:33.240854",
+  "token_count_prompt": 664,
+  "token_count_completion": 2092,
+  "token_count_total": 2756,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 37.48008418083191,
+  "api_cost_usd": 0.00248,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A04 — Subgroup Analysis by Geographic Region\n# Parent Node: T08 (Primary Efficacy MMRM)\n# Ad-hoc modification: Change subgroup variable from age group to geographic region\n# ==============================================================================\n\n# ==============================================================================\n# 1. Load Required Libraries\n# ==============================================================================\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed effects models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(stringr)\n\n# ==============================================================================\n# 2. Load ADaM Data\n# ==============================================================================\n# Read ADADAS dataset (primary efficacy)\nadadas <- read_sas(\"adadas.sas7bdat\")  # or read.csv(\"adadas.csv\")\n\n# ==============================================================================\n# 3. Apply Population Filter (ITT)\n# ==============================================================================\n# ITT population flag: ITTFL == \"Y\"\n# Also filter for primary efficacy parameter (PARAMCD == \"ACTOT\" or similar)\n# Note: Based on CDISCPILOT01, primary efficacy is ADAS-Cog total score\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",                    # ITT population\n    PARAMCD == \"ACTOT\",              # ADAS-Cog total score\n    ANL01FL == \"Y\",                  # Analysis flag (if available)\n    !is.na(CHG),                     # Change from baseline\n    !is.na(BASE),                    # Baseline value\n    !is.na(REGION1),                 # Geographic region (subgroup variable)\n    AVISITN %in% c(4, 8, 12, 16, 20, 24)  # Post-baseline visits\n  )\n\n# ==============================================================================\n# 4. Data Preparation for MMRM\n# ==============================================================================\n# Ensure categorical variables are factors\nanalysis_data <- analysis_data %>%\n  mutate(\n    USUBJID = as.factor(USUBJID),\n    REGION1 = as.factor(REGION1),     # Geographic region (e.g., \"Asia\", \"Europe\", \"USA\")\n    AVISITN = as.factor(AVISITN),     # Visit number as factor for MMRM\n    TRTPN = as.factor(TRTPN),         # Treatment group (numeric)\n    TRTP = as.factor(TRTP),           # Treatment group (character)\n    SITEGR1 = as.factor(SITEGR1),     # Site group (if available)\n    SEX = as.factor(SEX)              # Sex (if used as covariate)\n  )\n\n# ==============================================================================\n# 5. MMRM Model Specification\n# ==============================================================================\n# Inherited from T08: MMRM with treatment, visit, treatment-by-visit interaction,\n# baseline, baseline-by-visit interaction, and site group as covariates.\n# Subgroup variable (REGION1) replaces age group.\n#\n# Model: CHG ~ TRTP * AVISITN + BASE * AVISITN + SITEGR1 + REGION1 + (1|USUBJID)\n# Note: REGION1 is added as a fixed effect (not interaction with treatment)\n# to examine overall treatment effect adjusted for region.\n\nmmrm_model <- lmer(\n  CHG ~ TRTP * AVISITN + BASE * AVISITN + SITEGR1 + REGION1 + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# ==============================================================================\n# 6. Subgroup Analysis by Geographic Region\n# ==============================================================================\n# For each region, fit the same MMRM model and extract treatment effect\n# (LS mean difference between active and placebo at Week 24)\n\nregions <- levels(analysis_data$REGION1)\nsubgroup_results <- list()\n\nfor (region in regions) {\n  \n  # Filter data for current region\n  region_data <- analysis_data %>%\n    filter(REGION1 == region)\n  \n  # Check if sufficient data exists (at least 2 treatment groups and multiple visits)\n  n_trt <- n_distinct(region_data$TRTPN)\n  n_visits <- n_distinct(region_data$AVISITN)\n  \n  if (n_trt >= 2 && n_visits >= 2 && nrow(region_data) > 20) {\n    \n    # Fit MMRM for this region\n    region_model <- tryCatch({\n      lmer(\n        CHG ~ TRTP * AVISITN + BASE * AVISITN + SITEGR1 + (1 | USUBJID),\n        data = region_data,\n        REML = TRUE\n      )\n    }, error = function(e) {\n      message(paste(\"Model failed for region:\", region, \"-\", e$message))\n      return(NULL)\n    })\n    \n    if (!is.null(region_model)) {\n      # Extract LS means at Week 24 (assuming AVISITN = 24 is the last visit)\n      # Note: AVISITN values may vary; adjust accordingly\n      lsmeans_result <- emmeans(\n        region_model,\n        specs = ~ TRTP | AVISITN,\n        at = list(AVISITN = \"24\")  # Week 24 visit\n      )\n      \n      # Pairwise comparison: active vs placebo\n      contrast_result <- contrast(\n        lsmeans_result,\n        method = \"trt.vs.ctrl\",  # Compare each treatment to reference (placebo)\n        ref = 1                   # Assuming placebo is the first level\n      )\n      \n      # Extract summary\n      contrast_summary <- summary(contrast_result, infer = TRUE)\n      \n      # Store results\n      subgroup_results[[region]] <- data.frame(\n        Region = region,\n        N = nrow(region_data),\n        Treatment = levels(region_data$TRTP)[2],  # Active treatment\n        LS_Mean_Diff = contrast_summary$estimate[1],\n        SE = contrast_summary$SE[1],\n        Lower_CL = contrast_summary$lower.CL[1],\n        Upper_CL = contrast_summary$upper.CL[1],\n        p_value = contrast_summary$p.value[1],\n        stringsAsFactors = FALSE\n      )\n    }\n  } else {\n    message(paste(\"Insufficient data for region:\", region))\n  }\n}\n\n# Combine results\nsubgroup_results_df <- bind_rows(subgroup_results)\n\n# ==============================================================================\n# 7. Overall Interaction Test (Treatment-by-Region)\n# ==============================================================================\n# Test if treatment effect differs across regions\ninteraction_model <- lmer(\n  CHG ~ TRTP * AVISITN * REGION1 + BASE * AVISITN + SITEGR1 + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# ANOVA for interaction term\ninteraction_test <- anova(interaction_model)\ninteraction_p_value <- interaction_test[\"TRTP:AVISITN:REGION1\", \"Pr(>F)\"]\n\n# ==============================================================================\n# 8. Format Output\n# ==============================================================================\n# Create formatted table similar to mock shell\noutput_table <- subgroup_results_df %>%\n  mutate(\n    `LS Mean Difference (SE)` = sprintf(\"%.2f (%.2f)\", LS_Mean_Diff, SE),\n    `95% CI` = sprintf(\"(%.2f, %.2f)\", Lower_CL, Upper_CL),\n    `p-value` = sprintf(\"%.4f\", p_value)\n  ) %>%\n  select(Region, N, `LS Mean Difference (SE)`, `95% CI`, `p-value`)\n\n# Add interaction p-value row\ninteraction_row <- data.frame(\n  Region = \"Interaction p-value\",\n  N = nrow(analysis_data),\n  `LS Mean Difference (SE)` = \"\",\n  `95% CI` = \"\",\n  `p-value` = sprintf(\"%.4f\", interaction_p_value),\n  stringsAsFactors = FALSE,\n  check.names = FALSE\n)\n\nfinal_output <- bind_rows(output_table, interaction_row)\n\n# Print output\ncat(\"\\n============================================\\n\")\ncat(\"Subgroup Analysis by Geographic Region\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Parameter: ADAS-Cog Total Score (Change from Baseline)\\n\")\ncat(\"Model: MMRM with treatment, visit, treatment-by-visit,\\n\")\ncat(\"      baseline, baseline-by-visit, site group, and region\\n\")\ncat(\"============================================\\n\\n\")\nprint(final_output, row.names = FALSE)\n\n# ==============================================================================\n# 9. Unit Test Assertions (as comments)\n# ==============================================================================\n# Test 1: Population filter applied correctly\n# assert_that(all(analysis_data$ITTFL == \"Y\"))\n# assert_that(all(analysis_data$PARAMCD == \"ACTOT\"))\n\n# Test 2: All regions present in output\n# assert_that(all(levels(analysis_data$REGION1) %in% final_output$Region |\n#                   final_output$Region == \"Interaction p-value\"))\n\n# Test 3: LS mean differences are numeric and finite\n# assert_that(all(is.finite(subgroup_results_df$LS_Mean_Diff)))\n\n# Test 4: p-values are between 0 and 1\n# assert_that(all(subgroup_results_df$p_value >= 0 & subgroup_results_df$p_value <= 1))\n\n# Test 5: Interaction p-value is present\n# assert_that(\"Interaction p-value\" %in% final_output$Region)\n\n# Test 6: Sample sizes are positive integers\n# assert_that(all(subgroup_results_df$N > 0))\n\ncat(\"\\nAnalysis complete.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All region categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

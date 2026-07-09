@@ -1,0 +1,67 @@
+{
+  "task_id": "A03",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:59:19.320678",
+  "token_count_prompt": 652,
+  "token_count_completion": 1666,
+  "token_count_total": 2318,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 27.725117683410645,
+  "api_cost_usd": 0.002009,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A03 (Ad-hoc) - AE Table for Serious AEs Only\n# Parent Node: T03 (AE Summary Table)\n# Population: SAFETY (SAFFL == \"Y\")\n# Dataset: ADAE\n# Filter: AESER == \"Y\" (Serious Adverse Events only)\n# Output: Summary table of serious AEs by SOC and PT\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(gt)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Load data\n# ------------------------------------------------------------------------------\nadae <- read_xpt(\"data/adae.xpt\")\nadsl <- read_xpt(\"data/adsl.xpt\")\n\n# ------------------------------------------------------------------------------\n# 2. Apply population filter (SAFETY population)\n# ------------------------------------------------------------------------------\nsafety_subjects <- adsl %>%\n  filter(SAFFL == \"Y\") %>%\n  select(USUBJID, TRT01A, TRT01AN)\n\n# ------------------------------------------------------------------------------\n# 3. Filter ADAE for serious AEs only\n# ------------------------------------------------------------------------------\nae_serious <- adae %>%\n  filter(AESER == \"Y\") %>%\n  inner_join(safety_subjects, by = \"USUBJID\")\n\n# ------------------------------------------------------------------------------\n# 4. Derive analysis variables\n# ------------------------------------------------------------------------------\n# Use AEBODSYS (SOC) and AEDECOD (PT) as standard grouping variables\n# Count unique subjects per SOC/PT/treatment group\n# Inherit counting rules from parent T03:\n#   - Count unique subjects (not events)\n#   - Use TRT01A for treatment groups\n#   - Sort by descending frequency in active group (or overall)\n\nae_summary <- ae_serious %>%\n  group_by(TRT01A, AEBODSYS, AEDECOD) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    .groups = \"drop\"\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Calculate total subjects per treatment group for percentages\n# ------------------------------------------------------------------------------\ntrt_totals <- safety_subjects %>%\n  group_by(TRT01A) %>%\n  summarise(N_total = n(), .groups = \"drop\")\n\nae_summary <- ae_summary %>%\n  left_join(trt_totals, by = \"TRT01A\") %>%\n  mutate(\n    pct = round(n_subjects / N_total * 100, 1),\n    display = paste0(n_subjects, \" (\", pct, \"%)\")\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Pivot to wide format (one column per treatment group)\n# ------------------------------------------------------------------------------\nae_wide <- ae_summary %>%\n  select(TRT01A, AEBODSYS, AEDECOD, display) %>%\n  pivot_wider(\n    id_cols = c(AEBODSYS, AEDECOD),\n    names_from = TRT01A,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  )\n\n# ------------------------------------------------------------------------------\n# 7. Sort by SOC then by descending frequency in first treatment group\n# ------------------------------------------------------------------------------\n# Determine the first treatment group for sorting\ntrt_order <- unique(safety_subjects$TRT01A)\nfirst_trt <- trt_order[1]\n\nae_wide <- ae_wide %>%\n  arrange(AEBODSYS, desc(!!sym(first_trt)))\n\n# ------------------------------------------------------------------------------\n# 8. Create SOC-level summary rows (total subjects with any serious AE in SOC)\n# ------------------------------------------------------------------------------\nsoc_summary <- ae_serious %>%\n  group_by(TRT01A, AEBODSYS) %>%\n  summarise(\n    n_subjects = n_distinct(USUBJID),\n    .groups = \"drop\"\n  ) %>%\n  left_join(trt_totals, by = \"TRT01A\") %>%\n  mutate(\n    pct = round(n_subjects / N_total * 100, 1),\n    display = paste0(n_subjects, \" (\", pct, \"%)\"),\n    AEDECOD = \"Total\"\n  )\n\nsoc_wide <- soc_summary %>%\n  select(TRT01A, AEBODSYS, AEDECOD, display) %>%\n  pivot_wider(\n    id_cols = c(AEBODSYS, AEDECOD),\n    names_from = TRT01A,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  )\n\n# ------------------------------------------------------------------------------\n# 9. Combine SOC totals with PT-level detail\n# ------------------------------------------------------------------------------\nfinal_table <- bind_rows(\n  soc_wide %>% mutate(row_type = \"SOC_Total\"),\n  ae_wide %>% mutate(row_type = \"PT\")\n) %>%\n  arrange(AEBODSYS, row_type, desc(!!sym(first_trt)))\n\n# ------------------------------------------------------------------------------\n# 10. Format output table using gt\n# ------------------------------------------------------------------------------\n# Prepare column names\ncol_names <- c(\"System Organ Class / Preferred Term\", trt_order)\n\nfinal_table_display <- final_table %>%\n  mutate(\n    label = ifelse(row_type == \"SOC_Total\", \n                   paste0(\"  \", AEBODSYS, \" (Total)\"),\n                   paste0(\"    \", AEDECOD))\n  ) %>%\n  select(label, all_of(trt_order))\n\n# Create gt table\ngt_table <- final_table_display %>%\n  gt() %>%\n  tab_header(\n    title = \"Table A03: Summary of Serious Adverse Events by System Organ Class and Preferred Term\",\n    subtitle = \"Safety Population\"\n  ) %>%\n  cols_label(\n    label = \"System Organ Class / Preferred Term\"\n  ) %>%\n  tab_footnote(\n    footnote = \"Note: Subjects are counted once per SOC and once per PT. Percentages based on N in each treatment group.\"\n  ) %>%\n  tab_options(\n    table.font.size = 10,\n    heading.title.font.size = 12,\n    heading.subtitle.font.size = 10\n  )\n\n# ------------------------------------------------------------------------------\n# 11. Display table\n# ------------------------------------------------------------------------------\nprint(gt_table)\n\n# ------------------------------------------------------------------------------\n# Unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Only serious AEs included\n# stopifnot(all(ae_serious$AESER == \"Y\"))\n\n# Test 2: Only SAFETY population subjects\n# stopifnot(all(ae_serious$USUBJID %in% safety_subjects$USUBJID))\n\n# Test 3: No duplicate subject/SOC/PT/treatment combinations\n# test_counts <- ae_serious %>%\n#   group_by(USUBJID, TRT01A, AEBODSYS, AEDECOD) %>%\n#   summarise(n = n(), .groups = \"drop\")\n# stopifnot(all(test_counts$n >= 1))\n\n# Test 4: SOC totals >= sum of PT counts within SOC\n# soc_check <- ae_summary %>%\n#   group_by(TRT01A, AEBODSYS) %>%\n#   summarise(pt_sum = sum(n_subjects), .groups = \"drop\") %>%\n#   left_join(soc_summary, by = c(\"TRT01A\", \"AEBODSYS\"))\n# stopifnot(all(soc_check$n_subjects <= soc_check$pt_sum))\n\n# Test 5: Percentages calculated correctly\n# pct_check <- ae_summary %>%\n#   left_join(trt_totals, by = \"TRT01A\") %>%\n#   mutate(pct_calc = round(n_subjects / N_total * 100, 1))\n# stopifnot(all.equal(ae_summary$pct, pct_check$pct_calc))\n\ncat(\"Table A03 generated successfully.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only serious AEs included (AESER = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "TEAE flag still applied (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same counting rule as parent T03 (unique subjects per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator is Safety population N (not SAE subjects only)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same sort order as parent T03",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All treatment groups present",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

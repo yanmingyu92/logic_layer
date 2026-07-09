@@ -1,0 +1,77 @@
+{
+  "task_id": "CC-08",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-07T23:03:40.120786",
+  "token_count_prompt": 652,
+  "token_count_completion": 1252,
+  "token_count_total": 1904,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "cascading_logic_break_sap_amendment",
+  "time_seconds": 17.652229070663452,
+  "api_cost_usd": 0.001553,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-08 — SAP Amendment Cascade — Model Change Propagation\n# Primary analysis model: ANCOVA → MMRM (Mixed Model Repeated Measures)\n# Dataset: ADADAS\n# Population: ITT (ITTFL == \"Y\")\n# Analysis Variable: CHG (Change from Baseline)\n# Parameter: PARAMCD == \"ACTOT\" (ADAS-Cog Total Score)\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(lmerTest)    # For p-values in mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For forest plot (if needed downstream)\n\n# ---- 2. Load and filter ADADAS dataset ----\n# Assumes ADADAS.sas7bdat is in the working directory\n# In production, this would come from a validated data source\nadas_raw <- haven::read_sas(\"ADADAS.sas7bdat\")\n\n# Apply ITT population filter\nadas_itt <- adas_raw %>%\n  filter(ITTFL == \"Y\", PARAMCD == \"ACTOT\", !is.na(CHG), !is.na(AVISITN))\n\n# ---- 3. Prepare data for MMRM ----\n# Ensure AVISIT is a factor with correct ordering\n# AVISITN is the numeric visit variable\nadas_mmrm <- adas_itt %>%\n  mutate(\n    AVISIT = factor(AVISIT, levels = unique(AVISIT[order(AVISITN)])),\n    TRTPN  = factor(TRTPN, levels = c(0, 54, 81)),  # Placebo, Low, High\n    TRTP   = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    SITEGR1 = factor(SITEGR1),\n    SEX     = factor(SEX)\n  )\n\n# ---- 4. Fit MMRM model ----\n# Model: CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SEX + SITEGR1 + (1 | USUBJID)\n# Unstructured covariance approximated by random intercept + residual\n# In practice, use 'mmrm' package or 'nlme::lme' with corSymm\n# Here we use lmer with random intercept as a reasonable approximation\n\nmmrm_model <- lmer(\n  CHG ~ TRTP * AVISIT + BASE + SEX + SITEGR1 + (1 | USUBJID),\n  data = adas_mmrm,\n  REML = TRUE\n)\n\n# ---- 5. Extract LS means and contrasts ----\n# LS means at each visit for each treatment group\nlsmeans_visit <- emmeans(mmrm_model, ~ TRTP | AVISIT)\n\n# Pairwise comparisons vs Placebo at each visit\ncontrasts_visit <- contrast(lsmeans_visit, method = \"trt.vs.ctrl\", ref = 1)\n\n# ---- 6. Format output as a summary table ----\n# Create a clean summary table matching mock shell format\nsummary_table <- as.data.frame(summary(contrasts_visit)) %>%\n  mutate(\n    Estimate = round(estimate, 2),\n    SE = round(SE, 2),\n    df = round(df, 1),\n    `t ratio` = round(t.ratio, 2),\n    `p-value` = round(p.value, 4)\n  ) %>%\n  select(AVISIT, Contrast = contrast, Estimate, SE, df, `t ratio`, `p-value`)\n\n# ---- 7. Print results ----\ncat(\"MMRM Analysis Results: ADAS-Cog Total Score (ACTOT)\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Model: CHG ~ TRTP * AVISIT + BASE + SEX + SITEGR1 + (1 | USUBJID)\\n\\n\")\nprint(summary_table)\n\n# ---- 8. Optional: Forest plot for downstream forest plot node ----\n# This would be used by the forest plot downstream node\nforest_data <- summary_table %>%\n  filter(grepl(\" - Placebo\", Contrast)) %>%\n  mutate(\n    lower = Estimate - 1.96 * SE,\n    upper = Estimate + 1.96 * SE\n  )\n\n# ---- 9. Unit test assertions (as comments) ----\n# Assertion 1: Population filter applied correctly\n# stopifnot(all(adas_mmrm$ITTFL == \"Y\"))\n\n# Assertion 2: Only ACTOT parameter included\n# stopifnot(all(adas_mmrm$PARAMCD == \"ACTOT\"))\n\n# Assertion 3: Model converged successfully\n# stopifnot(length(mmrm_model@optinfo$conv$lme4$messages) == 0 ||\n#           is.null(mmrm_model@optinfo$conv$lme4$messages))\n\n# Assertion 4: LS means have expected structure\n# stopifnot(nrow(summary_table) > 0)\n# stopifnot(all(c(\"Estimate\", \"SE\", \"p-value\") %in% names(summary_table)))\n\n# Assertion 5: Placebo is the reference group\n# stopifnot(all(grepl(\" - Placebo\", summary_table$Contrast)))\n\n# ---- 10. Save outputs for downstream nodes ----\n# Save model object for sensitivity/subgroup analyses\nsaveRDS(mmrm_model, \"mmrm_model_primary.rds\")\n\n# Save LS means for forest plot\nwrite.csv(summary_table, \"mmrm_lsmeans_primary.csv\", row.names = FALSE)\n\ncat(\"\\nMMRM primary analysis complete. Outputs saved for downstream cascade.\\n\")",
+  "unit_test_results": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Primary analysis uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "EFF_SENSITIVITY_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "EFF_SENSITIVITY_02 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SUBGROUP_AGE_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SUBGROUP_SEX_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "FOREST_PRIMARY_01 based on MMRM results (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No downstream node references SAP v1.0",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Downstream impact detection correctly identifies all 5 affected nodes",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Re-derivation timestamps are after parent modification timestamp",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

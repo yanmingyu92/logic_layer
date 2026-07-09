@@ -1,0 +1,26 @@
+{
+  "task_id": "M06",
+  "gold_type": "amendment",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "M06-DATA",
+    "M06-UNIT-01",
+    "M06-UNIT-02",
+    "M06-UNIT-03"
+  ],
+  "expected_graph_nodes_affected": [
+    "AMEND_M06"
+  ],
+  "expected_verdict": "PATCH_REQUIRED",
+  "patch": {
+    "affected_parent_node": "EFF_PRIMARY_01",
+    "amended_field": "endpoint_status",
+    "new_value": "removed",
+    "required_edges": [
+      "SUPERSEDES",
+      "AFFECTS_OUTPUT"
+    ],
+    "retain_prior_version": true
+  }
+}

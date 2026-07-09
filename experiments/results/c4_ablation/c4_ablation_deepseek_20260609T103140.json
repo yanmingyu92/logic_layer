@@ -1,0 +1,3590 @@
+{
+  "provider": "deepseek",
+  "dry_run": false,
+  "reps": 3,
+  "tasks": [
+    "H10",
+    "H11",
+    "H14",
+    "H17",
+    "H18",
+    "H19",
+    "H20"
+  ],
+  "stamp": "20260609T103140",
+  "summary": {
+    "per_condition": {
+      "c4_full": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.6907,
+        "sd_across_tasks": 0.2366,
+        "mean_tokens": 8773.3,
+        "mean_repairs": 2.14
+      },
+      "c4_lite": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.7796,
+        "sd_across_tasks": 0.181,
+        "mean_tokens": 3015.0,
+        "mean_repairs": 2.14
+      },
+      "c4_no_stat": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.827,
+        "sd_across_tasks": 0.1682,
+        "mean_tokens": 5486.5,
+        "mean_repairs": 1.71
+      },
+      "c4_no_dm": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.7512,
+        "sd_across_tasks": 0.1537,
+        "mean_tokens": 5814.3,
+        "mean_repairs": 2.48
+      },
+      "c4_no_graph": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.7304,
+        "sd_across_tasks": 0.188,
+        "mean_tokens": 8800.5,
+        "mean_repairs": 2
+      },
+      "c4_no_impact": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.8034,
+        "sd_across_tasks": 0.1357,
+        "mean_tokens": 9012.2,
+        "mean_repairs": 2.14
+      },
+      "c4_no_memory": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.7751,
+        "sd_across_tasks": 0.1507,
+        "mean_tokens": 6404.0,
+        "mean_repairs": 2.14
+      },
+      "c4_no_repair": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.6619,
+        "sd_across_tasks": 0.2154,
+        "mean_tokens": 5451.4,
+        "mean_repairs": 0
+      },
+      "c4_no_validation": {
+        "n_runs": 21,
+        "n_tasks": 7,
+        "mean_score": 0.6846,
+        "sd_across_tasks": 0.2038,
+        "mean_tokens": 5644,
+        "mean_repairs": 0
+      }
+    },
+    "paired_vs_full": {
+      "c4_lite": {
+        "mean_delta_full_minus_cond": -0.0889,
+        "n_full_better": 1,
+        "n_cond_better": 3,
+        "n_tie": 3,
+        "wilcoxon_p": 0.375
+      },
+      "c4_no_stat": {
+        "mean_delta_full_minus_cond": -0.1363,
+        "n_full_better": 1,
+        "n_cond_better": 3,
+        "n_tie": 3,
+        "wilcoxon_p": 0.25
+      },
+      "c4_no_dm": {
+        "mean_delta_full_minus_cond": -0.0605,
+        "n_full_better": 4,
+        "n_cond_better": 2,
+        "n_tie": 1,
+        "wilcoxon_p": 1.0
+      },
+      "c4_no_graph": {
+        "mean_delta_full_minus_cond": -0.0397,
+        "n_full_better": 3,
+        "n_cond_better": 3,
+        "n_tie": 1,
+        "wilcoxon_p": 0.71875
+      },
+      "c4_no_impact": {
+        "mean_delta_full_minus_cond": -0.1127,
+        "n_full_better": 1,
+        "n_cond_better": 3,
+        "n_tie": 3,
+        "wilcoxon_p": 0.25
+      },
+      "c4_no_memory": {
+        "mean_delta_full_minus_cond": -0.0844,
+        "n_full_better": 2,
+        "n_cond_better": 3,
+        "n_tie": 2,
+        "wilcoxon_p": 0.5
+      },
+      "c4_no_repair": {
+        "mean_delta_full_minus_cond": 0.0288,
+        "n_full_better": 4,
+        "n_cond_better": 2,
+        "n_tie": 1,
+        "wilcoxon_p": 0.84375
+      },
+      "c4_no_validation": {
+        "mean_delta_full_minus_cond": 0.0061,
+        "n_full_better": 3,
+        "n_cond_better": 2,
+        "n_tie": 2,
+        "wilcoxon_p": 1.0
+      }
+    }
+  },
+  "records": [
+    {
+      "condition": "c4_full",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 6006,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 8901,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.7142857142857143,
+      "passed": 5,
+      "total": 7,
+      "tokens": 18235,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4741,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4328,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.0,
+      "passed": 0,
+      "total": 7,
+      "tokens": 12611,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 8661,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 9122,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 8514,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 7835,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 10025,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8480,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3727,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 4376,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 4471,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.0,
+      "passed": 0,
+      "total": 5,
+      "tokens": 14098,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 8314,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.0,
+      "passed": 0,
+      "total": 5,
+      "tokens": 16231,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7443,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 8141,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_full",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 9979,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 4701,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 4538,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 4490,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 1072,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 1072,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 1072,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 4145,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 3912,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 4063,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 3513,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 3513,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 3513,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 1047,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 1047,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 1047,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 3428,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 3432,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 3424,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 3429,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 3429,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_lite",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 3429,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 2674,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 2395,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 3645,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 2490,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 3112,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 2835,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 9293,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 6626,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 7604,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8441,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 6776,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8641,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3023,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3387,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3891,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8,
+      "passed": 4,
+      "total": 5,
+      "tokens": 5289,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8,
+      "passed": 4,
+      "total": 5,
+      "tokens": 8300,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 7132,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 6756,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7260,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_stat",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5647,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.5714285714285714,
+      "passed": 4,
+      "total": 7,
+      "tokens": 6211,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 6839,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 5339,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 2571,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 11590,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4183,
+      "repair_attempts": 1,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5349,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 7192,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 6605,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 5032,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 5520,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 7902,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 2348,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 2590,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 5140,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 11466,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 5229,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 5440,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 4682,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5548,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5325,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.5714285714285714,
+      "passed": 4,
+      "total": 7,
+      "tokens": 5854,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 7465,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.0,
+      "passed": 0,
+      "total": 7,
+      "tokens": 13637,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 5140,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4858,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4094,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 9730,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 13504,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 12328,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 9584,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 10001,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 9476,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3154,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3824,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 4427,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 7675,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 10359,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "tokens": 8979,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 9227,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 20017,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_graph",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 11477,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.7142857142857143,
+      "passed": 5,
+      "total": 7,
+      "tokens": 12538,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 10675,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 5233,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4175,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4672,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4862,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8940,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8204,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 10122,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 9028,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8735,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 10523,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8297,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 5478,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 5792,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 22068,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 12796,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 9212,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 9592,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 8460,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_impact",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 9854,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 6556,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.5714285714285714,
+      "passed": 4,
+      "total": 7,
+      "tokens": 6084,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.7142857142857143,
+      "passed": 5,
+      "total": 7,
+      "tokens": 6526,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4230,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4305,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4378,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 7655,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7842,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 11371,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 8966,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.8333333333333334,
+      "passed": 5,
+      "total": 6,
+      "tokens": 7898,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7947,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3723,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3654,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3580,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 5963,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 6064,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 6003,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7216,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7089,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_memory",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7435,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.7142857142857143,
+      "passed": 5,
+      "total": 7,
+      "tokens": 3610,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 6614,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.5714285714285714,
+      "passed": 4,
+      "total": 7,
+      "tokens": 6378,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4136,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 4353,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 5001,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 6700,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.3333333333333333,
+      "passed": 2,
+      "total": 6,
+      "tokens": 6425,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 5754,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5162,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 6219,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 7174,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3815,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 5068,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 4739,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 3663,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "tokens": 6501,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "tokens": 6231,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 4175,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.3333333333333333,
+      "passed": 2,
+      "total": 6,
+      "tokens": 6057,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_repair",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.3333333333333333,
+      "passed": 2,
+      "total": 6,
+      "tokens": 6705,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.7142857142857143,
+      "passed": 5,
+      "total": 7,
+      "tokens": 3503,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 5659,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H10",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.7142857142857143,
+      "passed": 5,
+      "total": 7,
+      "tokens": 6601,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 7,
+      "total": 7,
+      "tokens": 4395,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 2,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 4344,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 3,
+      "score": 0.8571428571428571,
+      "passed": 6,
+      "total": 7,
+      "tokens": 4471,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 7159,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 9440,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H14",
+      "family": "amendment",
+      "rep": 3,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5719,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6666666666666666,
+      "passed": 4,
+      "total": 6,
+      "tokens": 5402,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 6067,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H17",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 7423,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 1,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 3783,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 2,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 5170,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H18",
+      "family": "regression",
+      "rep": 3,
+      "score": 1.0,
+      "passed": 6,
+      "total": 6,
+      "tokens": 4754,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 4014,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "tokens": 5957,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H19",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.4,
+      "passed": 2,
+      "total": 5,
+      "tokens": 5965,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 1,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 3967,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 2,
+      "score": 0.5,
+      "passed": 3,
+      "total": 6,
+      "tokens": 7515,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 1
+    },
+    {
+      "condition": "c4_no_validation",
+      "task_id": "H20",
+      "family": "regression",
+      "rep": 3,
+      "score": 0.3333333333333333,
+      "passed": 2,
+      "total": 6,
+      "tokens": 7216,
+      "repair_attempts": 0,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP"
+      ],
+      "memory_recalled": 2
+    }
+  ]
+}

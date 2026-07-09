@@ -1,0 +1,72 @@
+{
+  "task_id": "A02",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:56:23.772432",
+  "token_count_prompt": 663,
+  "token_count_completion": 1273,
+  "token_count_total": 1936,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.1106173992157,
+  "api_cost_usd": 0.001579,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A02 (Ad-hoc)\n# Parent: T02 (Primary Efficacy Analysis - ADAS-Cog)\n# Description: Primary efficacy analysis (ADAS-Cog) for female patients only\n# Population: ITT (ITTFL = \"Y\")\n# Dataset: ADADAS\n# PARAMCD: \"ACTOT\" (ADAS-Cog total score)\n# Analysis Variable: CHG (Change from Baseline)\n# Statistical Model: MMRM (Mixed Model Repeated Measures) - inherited from T02\n# ==============================================================================\n\n# ---- 1. Load Required Libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)       # For mixed models\nlibrary(lmerTest)   # For p-values in mixed models\nlibrary(emmeans)    # For LS means and contrasts\nlibrary(ggplot2)    # For diagnostic plots (optional)\n\n# ---- 2. Load and Filter Data ----\n# Load ADADAS dataset\nadadas <- read.csv(\"data/ADADAS.csv\", stringsAsFactors = FALSE)\n\n# Apply ITT population filter and female sex filter\n# ITTFL = \"Y\" for ITT population\n# SEX = \"F\" for female patients\nadadas_female <- adadas %>%\n  filter(ITTFL == \"Y\", SEX == \"F\", PARAMCD == \"ACTOT\") %>%\n  mutate(\n    # Ensure AVISITN is numeric for proper ordering\n    AVISITN = as.numeric(AVISITN),\n    # Create factor for visit with reference to baseline\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 8\", \"WEEK 16\", \"WEEK 24\")),\n    # Ensure TRTP is a factor for treatment groups\n    TRTP = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline High Dose\", \"Xanomeline Low Dose\"))\n  )\n\n# ---- 3. Statistical Analysis: MMRM ----\n# Model specification (inherited from T02):\n# CHG ~ TRTP + AVISIT + TRTP*AVISIT + BASE + SITEGR1 + BASE*AVISIT\n# with unstructured covariance structure (using lmer with random intercepts as approximation)\n\n# Fit MMRM model\nmmrm_model <- lmer(CHG ~ TRTP * AVISIT + BASE + SITEGR1 + BASE:AVISIT + (1 | USUBJID),\n                   data = adadas_female,\n                   REML = TRUE)\n\n# ---- 4. Extract LS Means and Contrasts ----\n# Get LS means for treatment by visit interaction\nlsmeans_results <- emmeans(mmrm_model, ~ TRTP | AVISIT)\n\n# Pairwise comparisons vs Placebo at each visit\npairwise_contrasts <- contrast(lsmeans_results, \n                               method = \"trt.vs.ctrl\", \n                               ref = \"Placebo\",\n                               adjust = \"none\")  # No multiplicity adjustment per SAP\n\n# Convert to data frame for output\nlsmeans_df <- as.data.frame(lsmeans_results)\ncontrasts_df <- as.data.frame(pairwise_contrasts)\n\n# ---- 5. Output Formatting ----\n# Format LS Means table\nlsmeans_output <- lsmeans_df %>%\n  mutate(\n    AVISIT = as.character(AVISIT),\n    Estimate = round(emmean, 2),\n    SE = round(SE, 2),\n    Lower_CL = round(lower.CL, 2),\n    Upper_CL = round(upper.CL, 2),\n    `95% CI` = paste0(\"(\", Lower_CL, \", \", Upper_CL, \")\")\n  ) %>%\n  select(AVISIT, TRTP, Estimate, SE, `95% CI`)\n\n# Format Contrasts table\ncontrasts_output <- contrasts_df %>%\n  mutate(\n    AVISIT = as.character(AVISIT),\n    contrast = gsub(\" - Placebo\", \"\", contrast),\n    Estimate = round(estimate, 2),\n    SE = round(SE, 2),\n    Lower_CL = round(asymp.LCL, 2),\n    Upper_CL = round(asymp.UCL, 2),\n    `95% CI` = paste0(\"(\", Lower_CL, \", \", Upper_CL, \")\"),\n    `p-value` = format.pval(p.value, digits = 3, eps = 0.001)\n  ) %>%\n  select(AVISIT, contrast, Estimate, SE, `95% CI`, `p-value`)\n\n# Print results\ncat(\"\\n========================================\\n\")\ncat(\"A02: Primary Efficacy - Female Patients\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"LS Means Estimates:\\n\")\nprint(lsmeans_output, row.names = FALSE)\n\ncat(\"\\n\\nPairwise Comparisons vs Placebo:\\n\")\nprint(contrasts_output, row.names = FALSE)\n\n# ---- 6. Inline Unit Test Assertions ----\n# Assertion 1: Only female patients included\nstopifnot(all(adadas_female$SEX == \"F\"))\n\n# Assertion 2: Only ITT population\nstopifnot(all(adadas_female$ITTFL == \"Y\"))\n\n# Assertion 3: Only ADAS-Cog total score\nstopifnot(all(adadas_female$PARAMCD == \"ACTOT\"))\n\n# Assertion 4: All three treatment groups present\nstopifnot(length(unique(adadas_female$TRTP)) == 3)\n\n# Assertion 5: Model converged successfully\nstopifnot(length(fixef(mmrm_model)) > 0)\n\n# Assertion 6: LS means have expected structure (3 visits x 3 treatments)\nstopifnot(nrow(lsmeans_df) == 9)\n\n# Assertion 7: Contrasts have expected structure (3 visits x 2 comparisons)\nstopifnot(nrow(contrasts_df) == 6)\n\ncat(\"\\n\\nAll assertions passed successfully.\\n\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex filter applied (SEX = 'F')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output are female",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment differences with 95% CI and p-value",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

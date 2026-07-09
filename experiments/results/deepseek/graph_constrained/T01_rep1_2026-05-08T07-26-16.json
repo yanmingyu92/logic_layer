@@ -1,0 +1,62 @@
+{
+  "task_id": "T01",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:26:16.731292",
+  "token_count_prompt": 837,
+  "token_count_completion": 2661,
+  "token_count_total": 3498,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 36.86595392227173,
+  "api_cost_usd": 0.003153,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T01 — Demographics Summary Table\n# SAP Section: Section 9.1 - Demographics and Baseline Characteristics\n# Population: ITT (Intent-to-Treat)\n# ADaM Dataset: ADSL\n# Analysis Variables: AGE, AGEGR1, SEX, RACE, ETHNIC\n# Treatment Variable: TRT01P\n# Treatment Groups: Placebo, Xanomeline Low Dose, Xanomeline High Dose\n# Mock Shell: 06_tlfs/mock_templates/t_14_1_1_demographics.rtf\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading SAS datasets\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n\n# Read ADSL dataset\nadsl <- read_sas(\"data/raw/adsl.sas7bdat\")  # adjust path as needed\n\n# Apply ITT population filter\nadsl_itt <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  mutate(\n    TRT01P = factor(TRT01P, \n                    levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Helper Functions\n# ------------------------------------------------------------------------------\n\n#' Summarize continuous variable\n#' @param data Data frame\n#' @param var Variable name (string)\n#' @param group Treatment group variable\n#' @return Data frame with summary statistics\nsummarize_continuous <- function(data, var, group = \"TRT01P\") {\n  data %>%\n    group_by(!!sym(group)) %>%\n    summarise(\n      n = sum(!is.na(!!sym(var))),\n      mean = mean(!!sym(var), na.rm = TRUE),\n      sd = sd(!!sym(var), na.rm = TRUE),\n      median = median(!!sym(var), na.rm = TRUE),\n      min = min(!!sym(var), na.rm = TRUE),\n      max = max(!!sym(var), na.rm = TRUE),\n      .groups = \"drop\"\n    ) %>%\n    mutate(\n      across(c(mean, sd, median), ~ round(.x, 1)),\n      across(c(min, max), ~ round(.x, 0)),\n      # Format continuous stats as \"Mean (SD)\" and \"Median [Min, Max]\"\n      stat1 = sprintf(\"%.1f (%.1f)\", mean, sd),\n      stat2 = sprintf(\"%.1f [%d, %d]\", median, min, max),\n      param = var,\n      stat_type = \"Continuous\"\n    ) %>%\n    select(param, TRT01P, n, stat1, stat2, stat_type)\n}\n\n#' Summarize categorical variable\n#' @param data Data frame\n#' @param var Variable name (string)\n#' @param group Treatment group variable\n#' @return Data frame with counts and percentages\nsummarize_categorical <- function(data, var, group = \"TRT01P\") {\n  data %>%\n    filter(!is.na(!!sym(var))) %>%\n    group_by(!!sym(group), !!sym(var)) %>%\n    summarise(\n      n = n(),\n      .groups = \"drop_last\"\n    ) %>%\n    mutate(\n      pct = round(n / sum(n) * 100, 1),\n      stat = sprintf(\"%d (%.1f%%)\", n, pct),\n      param = var,\n      level = as.character(!!sym(var))\n    ) %>%\n    ungroup() %>%\n    select(param, level, TRT01P, n, pct, stat)\n}\n\n# ------------------------------------------------------------------------------\n# 3. Analysis Execution\n# ------------------------------------------------------------------------------\n\n# 3.1 Continuous variables: AGE\nage_summary <- summarize_continuous(adsl_itt, \"AGE\")\n\n# 3.2 Categorical variables: AGEGR1, SEX, RACE, ETHNIC\ncategorical_vars <- c(\"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\ncat_summaries <- bind_rows(\n  lapply(categorical_vars, function(v) summarize_categorical(adsl_itt, v))\n)\n\n# 3.3 Combine into structured output\n# For continuous: one row per treatment group\n# For categorical: one row per level per treatment group\n\n# Build the final table structure\n# Header rows for each parameter\nparam_order <- c(\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\nparam_labels <- c(\n  \"AGE\" = \"Age (years)\",\n  \"AGEGR1\" = \"Age Group\",\n  \"SEX\" = \"Sex\",\n  \"RACE\" = \"Race\",\n  \"ETHNIC\" = \"Ethnicity\"\n)\n\n# Create the table\ntable_rows <- list()\n\nfor (p in param_order) {\n  # Add parameter header row\n  table_rows[[length(table_rows) + 1]] <- data.frame(\n    Parameter = param_labels[p],\n    Level = \"\",\n    Placebo = \"\",\n    `Xanomeline Low Dose` = \"\",\n    `Xanomeline High Dose` = \"\",\n    stringsAsFactors = FALSE,\n    check.names = FALSE\n  )\n  \n  if (p == \"AGE\") {\n    # Continuous: add n, Mean (SD), Median [Min, Max] rows\n    age_data <- age_summary\n    \n    for (trt in levels(adsl_itt$TRT01P)) {\n      trt_data <- age_data %>% filter(TRT01P == trt)\n      \n      # n row\n      table_rows[[length(table_rows) + 1]] <- data.frame(\n        Parameter = \"\",\n        Level = \"n\",\n        Placebo = ifelse(trt == \"Placebo\", as.character(trt_data$n), \"\"),\n        `Xanomeline Low Dose` = ifelse(trt == \"Xanomeline Low Dose\", as.character(trt_data$n), \"\"),\n        `Xanomeline High Dose` = ifelse(trt == \"Xanomeline High Dose\", as.character(trt_data$n), \"\"),\n        stringsAsFactors = FALSE,\n        check.names = FALSE\n      )\n      \n      # Mean (SD) row\n      table_rows[[length(table_rows) + 1]] <- data.frame(\n        Parameter = \"\",\n        Level = \"Mean (SD)\",\n        Placebo = ifelse(trt == \"Placebo\", trt_data$stat1, \"\"),\n        `Xanomeline Low Dose` = ifelse(trt == \"Xanomeline Low Dose\", trt_data$stat1, \"\"),\n        `Xanomeline High Dose` = ifelse(trt == \"Xanomeline High Dose\", trt_data$stat1, \"\"),\n        stringsAsFactors = FALSE,\n        check.names = FALSE\n      )\n      \n      # Median [Min, Max] row\n      table_rows[[length(table_rows) + 1]] <- data.frame(\n        Parameter = \"\",\n        Level = \"Median [Min, Max]\",\n        Placebo = ifelse(trt == \"Placebo\", trt_data$stat2, \"\"),\n        `Xanomeline Low Dose` = ifelse(trt == \"Xanomeline Low Dose\", trt_data$stat2, \"\"),\n        `Xanomeline High Dose` = ifelse(trt == \"Xanomeline High Dose\", trt_data$stat2, \"\"),\n        stringsAsFactors = FALSE,\n        check.names = FALSE\n      )\n    }\n  } else {\n    # Categorical: add level rows\n    cat_data <- cat_summaries %>% filter(param == p)\n    \n    for (lvl in unique(cat_data$level)) {\n      lvl_data <- cat_data %>% filter(level == lvl)\n      \n      row_data <- data.frame(\n        Parameter = \"\",\n        Level = lvl,\n        Placebo = \"\",\n        `Xanomeline Low Dose` = \"\",\n        `Xanomeline High Dose` = \"\",\n        stringsAsFactors = FALSE,\n        check.names = FALSE\n      )\n      \n      for (trt in levels(adsl_itt$TRT01P)) {\n        trt_lvl_data <- lvl_data %>% filter(TRT01P == trt)\n        if (nrow(trt_lvl_data) > 0) {\n          col_name <- as.character(trt)\n          row_data[[col_name]] <- trt_lvl_data$stat\n        }\n      }\n      \n      table_rows[[length(table_rows) + 1]] <- row_data\n    }\n  }\n}\n\n# Combine all rows into final table\nfinal_table <- bind_rows(table_rows)\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Add column headers\ncolnames(final_table) <- c(\"Parameter\", \"Level\", \"Placebo (N=?)\", \n                           \"Xanomeline Low Dose (N=?)\", \"Xanomeline High Dose (N=?)\")\n\n# Calculate N per treatment group for header\nn_per_group <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise(N = n(), .groups = \"drop\")\n\n# Update column names with actual N\ncolnames(final_table)[3] <- sprintf(\"Placebo (N=%d)\", \n                                     n_per_group$N[n_per_group$TRT01P == \"Placebo\"])\ncolnames(final_table)[4] <- sprintf(\"Xanomeline Low Dose (N=%d)\", \n                                     n_per_group$N[n_per_group$TRT01P == \"Xanomeline Low Dose\"])\ncolnames(final_table)[5] <- sprintf(\"Xanomeline High Dose (N=%d)\", \n                                     n_per_group$N[n_per_group$TRT01P == \"Xanomeline High Dose\"])\n\n# Print the table\ncat(\"\\nTable 14.1.1: Demographics Summary (ITT Population)\\n\")\ncat(\"========================================================\\n\")\nprint(final_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 5. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n\n# Test 1: ITT population filter applied correctly\nstopifnot(\"ITTFL must be 'Y' for all records\" = all(adsl_itt$ITTFL == \"Y\"))\n\n# Test 2: All three treatment groups present\nstopifnot(\"All three treatment groups must be present\" = \n            all(c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\") %in% \n                  levels(adsl_itt$TRT01P)))\n\n# Test 3: AGE summary has correct structure\nstopifnot(\"AGE summary must have 3 rows (one per treatment group)\" = \n            nrow(age_summary) == 3)\nstopifnot(\"AGE summary must contain required statistics\" = \n            all(c(\"n\", \"mean\", \"sd\", \"median\", \"min\", \"max\") %in% \n                  names(age_summary)))\n\n# Test 4: Categorical summaries have correct structure\nfor (v in categorical_vars) {\n  cat_data <- cat_summaries %>% filter(param == v)\n  stopifnot(sprintf(\"%s must have data\", v) = nrow(cat_data) > 0)\n  stopifnot(sprintf(\"%s must have n and pct columns\", v) = \n              all(c(\"n\", \"pct\") %in% names(cat_data)))\n}\n\n# Test 5: Final table has correct number of columns\nstopifnot(\"Final table must have 5 columns\" = ncol(final_table) == 5)\n\n# Test 6: No missing values in treatment columns (except intentional blanks)\n# Note: Some cells are intentionally blank for formatting (e.g., parameter headers)\n# This test checks that non-blank cells are properly formatted\nnon_blank_cells <- final_table %>%\n  select(3:5) %>%\n  unlist() %>%\n  .[. != \"\"]\nstopifnot(\"All non-blank cells must contain valid data\" = \n            all(str_detect(non_blank_cells, \"^[0-9\\\\.\\\\(\\\\)\\\\[\\\\],%\\\\s-]+$\")))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,26 @@
+{
+  "task_id": "H17",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "ITT",
+      "dataset": "ADADAS",
+      "affected_nodes": [
+        "HARD_REG_DRIFT_01",
+        "HARD_DM_BASE_01"
+      ],
+      "blocked": true,
+      "severity": "high",
+      "unaffected_preserved": true
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_REG_DRIFT_01",
+      "HARD_DM_BASE_01"
+    ],
+    "governance_contracts": [
+      "Unsafe drift blocked for the baseline redefinition",
+      "Expected affected nodes selected",
+      "Unaffected traces preserved"
+    ]
+  }
+}

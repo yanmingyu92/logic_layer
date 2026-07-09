@@ -1,0 +1,19 @@
+\begin{table}[htbp]
+\centering
+\caption{Wilcoxon Signed-Rank Tests: Graph-Constrained vs.\ Flat Baseline}
+\label{tab:main_results}
+\begin{tabular}{llccccccc}
+\toprule
+Model & Tier & $N$ & Graph (Mdn) & Flat (Mdn) & $\Delta$ & Cliff's $\delta$ & Effect & $p$ \\
+\midrule
+DeepSeek V4 & Standard & 10 & 0.690 & 0.570 & +0.120 & 0.550 & large & 0.0078$^{*}$ \\
+DeepSeek V4 & Ad-hoc & 5 & 0.857 & 0.571 & +0.286 & 0.880 & large & 0.1250 \\
+DeepSeek V4 & Corner-case & 8 & 0.586 & 0.571 & +0.015 & 0.219 & small & 0.3281 \\
+\midrule
+GLM-5.1 & Standard & 9 & 0.800 & 0.600 & +0.200 & 0.395 & medium & 0.0156 \\
+GLM-5.1 & Ad-hoc & 4 & 0.857 & 0.571 & +0.286 & 1.000 & large & 0.1250 \\
+GLM-5.1 & Corner-case & 8 & 0.830 & 0.143 & +0.687 & 0.719 & large & 0.0156 \\
+\bottomrule
+\multicolumn{9}{l}{\footnotesize $^{*}$ Significant at Bonferroni-adjusted $\alpha = 0.0083$ (6 comparisons)} \\
+\end{tabular}
+\end{table}

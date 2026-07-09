@@ -1,0 +1,67 @@
+{
+  "task_id": "T03",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:32:41.263946",
+  "token_count_prompt": 813,
+  "token_count_completion": 1789,
+  "token_count_total": 2602,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 26.559332847595215,
+  "api_cost_usd": 0.002187,
+  "generated_code": "# ==============================================================================\n# Adverse Events Summary Table (TEAEs by SOC and PT)\n# Graph Node: T03\n# SAP Section: Section 11.1 - Overall Summary of Adverse Events\n# Population: Safety (SAFFL = 'Y')\n# ADaM Dataset: ADAE\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Read ADaM dataset and apply population filter\n# ------------------------------------------------------------------------------\nadae <- read_sas(\"data/adae.sas7bdat\")  # adjust path as needed\n\n# Filter to Safety population and TEAEs only\nadae_sub <- adae %>%\n  filter(SAFFL == \"Y\", TRTEMFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 3. Define treatment groups and order\n# ------------------------------------------------------------------------------\ntrt_levels <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\ntrt_labels <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\n\n# Ensure TRTA is a factor with correct ordering\nadae_sub <- adae_sub %>%\n  mutate(TRTA = factor(TRTA, levels = trt_levels, labels = trt_labels))\n\n# ------------------------------------------------------------------------------\n# 4. Count unique subjects per SOC and PT by treatment group\n#    Counting rule: unique subjects per preferred term (AEDECOD)\n#    SOC = AEBODSYS, PT = AEDECOD\n# ------------------------------------------------------------------------------\n\n# 4a. Subject-level counts per SOC and PT\n#     For each SOC/PT combination, count unique USUBJID per treatment group\nsoc_pt_counts <- adae_sub %>%\n  group_by(TRTA, AEBODSYS, AEDECOD) %>%\n  summarise(n_subjects = n_distinct(USUBJID), .groups = \"drop\")\n\n# 4b. Subject-level counts per SOC (any PT within SOC)\nsoc_counts <- adae_sub %>%\n  group_by(TRTA, AEBODSYS) %>%\n  summarise(n_subjects_soc = n_distinct(USUBJID), .groups = \"drop\")\n\n# 4c. Total subjects per treatment group (denominator)\ntotal_subjects <- adae_sub %>%\n  distinct(TRTA, USUBJID) %>%\n  group_by(TRTA) %>%\n  summarise(N = n(), .groups = \"drop\")\n\n# ------------------------------------------------------------------------------\n# 5. Determine sort order: descending frequency in High Dose group\n# ------------------------------------------------------------------------------\n\n# Get frequency of each SOC in High Dose group\nsoc_freq_high <- soc_counts %>%\n  filter(TRTA == \"Xanomeline High Dose\") %>%\n  arrange(desc(n_subjects_soc)) %>%\n  mutate(soc_order = row_number())\n\n# Get frequency of each PT within SOC in High Dose group\npt_freq_high <- soc_pt_counts %>%\n  filter(TRTA == \"Xanomeline High Dose\") %>%\n  group_by(AEBODSYS) %>%\n  arrange(desc(n_subjects)) %>%\n  mutate(pt_order = row_number()) %>%\n  ungroup()\n\n# Join ordering back to main data\nsoc_pt_counts <- soc_pt_counts %>%\n  left_join(soc_freq_high %>% select(AEBODSYS, soc_order), by = \"AEBODSYS\") %>%\n  left_join(pt_freq_high %>% select(AEBODSYS, AEDECOD, pt_order), by = c(\"AEBODSYS\", \"AEDECOD\"))\n\n# For SOCs/PTs not in High Dose, assign order after those that are\nmax_soc_order <- ifelse(nrow(soc_freq_high) > 0, max(soc_freq_high$soc_order, na.rm = TRUE), 0)\nmax_pt_order <- ifelse(nrow(pt_freq_high) > 0, max(pt_freq_high$pt_order, na.rm = TRUE), 0)\n\nsoc_pt_counts <- soc_pt_counts %>%\n  mutate(\n    soc_order = ifelse(is.na(soc_order), max_soc_order + 1, soc_order),\n    pt_order = ifelse(is.na(pt_order), max_pt_order + 1, pt_order)\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Build the summary table\n# ------------------------------------------------------------------------------\n\n# 6a. SOC-level rows\nsoc_table <- soc_counts %>%\n  left_join(total_subjects, by = \"TRTA\") %>%\n  mutate(\n    label = as.character(AEBODSYS),\n    level = \"SOC\",\n    pct = round(n_subjects_soc / N * 100, 1),\n    display = paste0(n_subjects_soc, \" (\", sprintf(\"%.1f\", pct), \"%)\")\n  ) %>%\n  left_join(soc_freq_high %>% select(AEBODSYS, soc_order), by = \"AEBODSYS\") %>%\n  mutate(soc_order = ifelse(is.na(soc_order), max_soc_order + 1, soc_order))\n\n# 6b. PT-level rows\npt_table <- soc_pt_counts %>%\n  left_join(total_subjects, by = \"TRTA\") %>%\n  mutate(\n    label = paste0(\"  \", as.character(AEDECOD)),\n    level = \"PT\",\n    pct = round(n_subjects / N * 100, 1),\n    display = paste0(n_subjects, \" (\", sprintf(\"%.1f\", pct), \"%)\")\n  )\n\n# 6c. Combine SOC and PT rows, sorted\nfinal_table <- bind_rows(soc_table, pt_table) %>%\n  arrange(soc_order, pt_order, TRTA) %>%\n  select(TRTA, label, display, level, soc_order, pt_order)\n\n# ------------------------------------------------------------------------------\n# 7. Pivot to wide format (one column per treatment group)\n# ------------------------------------------------------------------------------\nwide_table <- final_table %>%\n  select(label, TRTA, display) %>%\n  pivot_wider(\n    names_from = TRTA,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  ) %>%\n  # Add a header row for N\n  bind_rows(\n    total_subjects %>%\n      mutate(label = \"Total Subjects\", display = paste0(\"N = \", N)) %>%\n      select(label, TRTA, display) %>%\n      pivot_wider(names_from = TRTA, values_from = display)\n  ) %>%\n  # Reorder columns\n  select(label, all_of(trt_labels))\n\n# ------------------------------------------------------------------------------\n# 8. Output the table\n# ------------------------------------------------------------------------------\nprint(wide_table)\n\n# Optionally write to CSV\n# write.csv(wide_table, \"outputs/t03_ae_summary.csv\", row.names = FALSE)\n\n# ==============================================================================\n# Unit Test Assertions (inline)\n# ==============================================================================\n# Test 1: Population filter applied correctly\nstopifnot(all(adae_sub$SAFFL == \"Y\"))\nstopifnot(all(adae_sub$TRTEMFL == \"Y\"))\n\n# Test 2: Treatment groups are as expected\nstopifnot(all(levels(adae_sub$TRTA) == trt_labels))\n\n# Test 3: Counting rule - unique subjects per PT\n# Verify that for a given SOC/PT/TRTA, n_subjects <= total subjects in that group\nsoc_pt_counts_check <- soc_pt_counts %>%\n  left_join(total_subjects, by = \"TRTA\") %>%\n  mutate(check = n_subjects <= N)\nstopifnot(all(soc_pt_counts_check$check))\n\n# Test 4: Denominators are correct\nstopifnot(all(total_subjects$N > 0))\n\n# Test 5: Sort order - High Dose frequency descending\n# Check that SOC order is non-decreasing within the table\nsoc_order_check <- soc_table %>%\n  filter(TRTA == \"Xanomeline High Dose\") %>%\n  arrange(soc_order) %>%\n  pull(n_subjects_soc)\nstopifnot(all(diff(soc_order_check) <= 0))  # descending\n\ncat(\"All unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only TEAEs included (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects counted once per PT (not per occurrence)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against safety population N",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC/PT sorted by descending frequency in high dose group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present with correct N headers",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Big N in header matches safety population count per arm",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

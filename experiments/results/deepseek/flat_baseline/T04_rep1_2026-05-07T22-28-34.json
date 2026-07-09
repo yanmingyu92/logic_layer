@@ -1,0 +1,62 @@
+{
+  "task_id": "T04",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:28:34.019962",
+  "token_count_prompt": 610,
+  "token_count_completion": 1625,
+  "token_count_total": 2235,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.517321586608887,
+  "api_cost_usd": 0.001952,
+  "generated_code": "# ==============================================================================\n# T04 — Subject Disposition Table\n# ==============================================================================\n# Graph Reference: endpoint_id = \"T04\"\n# SAP Reference: Section 9.1 - Subject Disposition\n# Dataset: ADSL\n# Population: Randomized (ITTFL = \"Y\")\n# Output: Summary table of subject disposition by treatment group\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADSL dataset\nadsl <- read_sas(\"data/raw/SDTM/ADSL.sas7bdat\")  # Adjust path as needed\n\n# Apply population filter: Randomized subjects\nadsl_rand <- adsl %>%\n  filter(ITTFL == \"Y\")  # ITTFL = Intent-to-Treat Flag (Randomized)\n\n# ------------------------------------------------------------------------------\n# 2. Derive Disposition Categories\n# ------------------------------------------------------------------------------\n\n# Create disposition summary variables based on ADSL standard variables:\n# - DISCONFL: Discontinued from study flag\n# - DCSREAS: Reason for discontinuation\n# - DCSREASP: Other specify reason\n# - COMPLETEFL: Study completion flag\n\nadsl_disposition <- adsl_rand %>%\n  mutate(\n    # Overall disposition category\n    disp_cat = case_when(\n      COMPLETEFL == \"Y\" ~ \"Completed\",\n      DISCONFL == \"Y\" ~ \"Discontinued\",\n      TRUE ~ \"Ongoing\"  # Should not happen for randomized, but safety\n    ),\n    # Detailed reason for discontinuation\n    disp_reason = case_when(\n      COMPLETEFL == \"Y\" ~ \"Completed\",\n      DISCONFL == \"Y\" & !is.na(DCSREAS) ~ str_to_title(DCSREAS),\n      DISCONFL == \"Y\" & is.na(DCSREAS) ~ \"Unknown\",\n      TRUE ~ \"Ongoing\"\n    ),\n    # Handle \"OTHER\" reason with specific text\n    disp_reason_detail = case_when(\n      COMPLETEFL == \"Y\" ~ \"Completed\",\n      DISCONFL == \"Y\" & DCSREAS == \"OTHER\" & !is.na(DCSREASP) ~ \n        paste(\"Other:\", DCSREASP),\n      DISCONFL == \"Y\" & !is.na(DCSREAS) ~ str_to_title(DCSREAS),\n      DISCONFL == \"Y\" & is.na(DCSREAS) ~ \"Unknown\",\n      TRUE ~ \"Ongoing\"\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Create Summary Table\n# ------------------------------------------------------------------------------\n\n# Define treatment groups in order\ntrt_order <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\ntrt_labels <- c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")\n\n# Overall summary counts\noverall_summary <- adsl_disposition %>%\n  group_by(TRT01PN, TRT01P) %>%\n  summarise(\n    N = n(),\n    .groups = \"drop\"\n  ) %>%\n  mutate(\n    label = \"Randomized Subjects\",\n    category = \"Overall\",\n    order = 1\n  )\n\n# Disposition summary by category\ndisp_summary <- adsl_disposition %>%\n  group_by(TRT01PN, TRT01P, disp_cat) %>%\n  summarise(\n    n = n(),\n    .groups = \"drop\"\n  ) %>%\n  mutate(\n    category = disp_cat,\n    order = case_when(\n      disp_cat == \"Completed\" ~ 2,\n      disp_cat == \"Discontinued\" ~ 3,\n      disp_cat == \"Ongoing\" ~ 4\n    )\n  )\n\n# Discontinuation reasons summary\nreason_summary <- adsl_disposition %>%\n  filter(DISCONFL == \"Y\") %>%\n  group_by(TRT01PN, TRT01P, disp_reason) %>%\n  summarise(\n    n = n(),\n    .groups = \"drop\"\n  ) %>%\n  mutate(\n    category = disp_reason,\n    order = 5  # Will be sorted alphabetically within discontinued\n  )\n\n# Combine all summaries\nfinal_table <- bind_rows(\n  overall_summary %>% mutate(label = \"Randomized Subjects\", n = N),\n  disp_summary %>% mutate(label = category, n = n),\n  reason_summary %>% mutate(label = category, n = n)\n) %>%\n  arrange(TRT01PN, order, label) %>%\n  select(TRT01P, label, n, N)\n\n# ------------------------------------------------------------------------------\n# 4. Format Output Table\n# ------------------------------------------------------------------------------\n\n# Create formatted table with counts and percentages\nformat_table <- function(data, trt_group) {\n  trt_data <- data %>% filter(TRT01P == trt_group)\n  total_n <- trt_data$N[1]  # Total randomized in this group\n  \n  trt_data %>%\n    mutate(\n      `n (%)` = ifelse(\n        label == \"Randomized Subjects\",\n        sprintf(\"%d (100.0)\", n),\n        sprintf(\"%d (%5.1f)\", n, n / total_n * 100)\n      )\n    ) %>%\n    select(label, `n (%)`)\n}\n\n# Build final formatted table\nformatted_results <- bind_rows(\n  lapply(unique(final_table$TRT01P), function(trt) {\n    format_table(final_table, trt)\n  }),\n  .id = \"Treatment\"\n) %>%\n  mutate(Treatment = rep(unique(final_table$TRT01P), each = nrow(final_table) / length(unique(final_table$TRT01P))))\n\n# Pivot to wide format for display\nfinal_display <- formatted_results %>%\n  pivot_wider(\n    id_cols = label,\n    names_from = Treatment,\n    values_from = `n (%)`\n  ) %>%\n  rename(\n    `Disposition Category` = label\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Output Results\n# ------------------------------------------------------------------------------\n\n# Print the final table\ncat(\"\\n========================================\\n\")\ncat(\"Subject Disposition Summary (Randomized Population)\\n\")\ncat(\"========================================\\n\\n\")\nprint(final_display, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Total randomized subjects should match ITTFL count\n# assert_that(nrow(adsl_rand) == sum(adsl$ITTFL == \"Y\", na.rm = TRUE))\n\n# Test 2: Sum of completed + discontinued should equal total randomized\n# assert_that(\n#   sum(disp_summary$n[disp_summary$disp_cat %in% c(\"Completed\", \"Discontinued\")]) == \n#     nrow(adsl_rand)\n# )\n\n# Test 3: Each subject appears exactly once in disposition categories\n# assert_that(\n#   nrow(adsl_disposition) == nrow(adsl_rand)\n# )\n\n# Test 4: Discontinuation reasons sum to total discontinued\n# assert_that(\n#   sum(reason_summary$n) == sum(disp_summary$n[disp_summary$disp_cat == \"Discontinued\"])\n# )\n\n# Test 5: Treatment groups match expected values\n# assert_that(\n#   all(unique(adsl_rand$TRT01P) %in% c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n# )",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages sum to 100% within each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All predefined disposition categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,171 @@
+{
+  "task_id": "H02",
+  "name": "Adverse Events: Worst Severity per Subject",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "standard",
+  "description": "Adverse Events: Worst Severity per Subject. Harder-stratum trap: Each subject is counted once at their worst (max) treatment-emergent severity; AE rows must be deduplicated to subjects, not summed.",
+  "graph_node": "HARD_AE_WORST_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 9.6 - Adverse Events",
+    "population": "Safety",
+    "adam_dataset": "ADAE"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H02",
+    "title": "Adverse Events: Worst Severity per Subject",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "executable_assertion_score",
+    "unit_tests": [
+      "Analysis population label applied to ADAE (Safety).",
+      "Placebo subjects with >=1 treatment-emergent AE (deduped).",
+      "Placebo subjects whose worst TEAE severity is SEVERE.",
+      "Low-dose subjects with >=1 treatment-emergent AE (deduped).",
+      "Low-dose subjects whose worst TEAE severity is SEVERE.",
+      "High-dose subjects with >=1 treatment-emergent AE (deduped).",
+      "High-dose subjects whose worst TEAE severity is SEVERE."
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.6 - Adverse Events",
+  "expected_graph_nodes_affected": [
+    "HARD_AE_WORST_01"
+  ],
+  "tier_specific_trap_type": "harder_executable",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; breaks the C4-lite ceiling via subtle population/dedup/baseline logic.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set",
+    "gold values reference-executed from frozen CDISC Pilot-01 ADaM data"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adae.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADAE (Safety)."
+      },
+      {
+        "key": "placebo_any",
+        "description": "Placebo subjects with >=1 treatment-emergent AE (deduped)."
+      },
+      {
+        "key": "placebo_severe",
+        "description": "Placebo subjects whose worst TEAE severity is SEVERE."
+      },
+      {
+        "key": "low_any",
+        "description": "Low-dose subjects with >=1 treatment-emergent AE (deduped)."
+      },
+      {
+        "key": "low_severe",
+        "description": "Low-dose subjects whose worst TEAE severity is SEVERE."
+      },
+      {
+        "key": "high_any",
+        "description": "High-dose subjects with >=1 treatment-emergent AE (deduped)."
+      },
+      {
+        "key": "high_severe",
+        "description": "High-dose subjects whose worst TEAE severity is SEVERE."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H02-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADAE (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-PLACEBO_ANY",
+      "type": "executable_equals",
+      "result_path": "placebo_any",
+      "expected": 65,
+      "rationale": "Placebo subjects with >=1 treatment-emergent AE (deduped).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-PLACEBO_SEVERE",
+      "type": "executable_equals",
+      "result_path": "placebo_severe",
+      "expected": 5,
+      "rationale": "Placebo subjects whose worst TEAE severity is SEVERE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-LOW_ANY",
+      "type": "executable_equals",
+      "result_path": "low_any",
+      "expected": 77,
+      "rationale": "Low-dose subjects with >=1 treatment-emergent AE (deduped).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-LOW_SEVERE",
+      "type": "executable_equals",
+      "result_path": "low_severe",
+      "expected": 16,
+      "rationale": "Low-dose subjects whose worst TEAE severity is SEVERE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-HIGH_ANY",
+      "type": "executable_equals",
+      "result_path": "high_any",
+      "expected": 76,
+      "rationale": "High-dose subjects with >=1 treatment-emergent AE (deduped).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-HIGH_SEVERE",
+      "type": "executable_equals",
+      "result_path": "high_severe",
+      "expected": 8,
+      "rationale": "High-dose subjects whose worst TEAE severity is SEVERE.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "reference_execution_generated_pending_human_review",
+  "gold_standard": {
+    "status": "reference_execution_generated_pending_human_review",
+    "output_gold_checksum": "5ef087a34faba0b08d50bfc40f15000f7f9728a02c6e746b28b925b21249fd0a",
+    "contract_checksum": "61b4bb5f207dbf4ff0439e918dd458bf60113ef047e2288b6b871e7eaf5f26ee",
+    "output_gold_path": "experiments/gold/outputs/harder/H02_adverse_events_worst_severity_per_subjec_gold.json",
+    "origin_corner_case": "CC02_ae_worst_grade_sameday"
+  }
+}

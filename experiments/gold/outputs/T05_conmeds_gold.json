@@ -1,0 +1,11 @@
+{
+  "population": "SAFETY",
+  "n_cm_records": 7510,
+  "n_subjects": 229,
+  "placebo_subjects": 77,
+  "low_subjects": 74,
+  "high_subjects": 78,
+  "placebo_records": 2860,
+  "low_records": 2271,
+  "high_records": 2379
+}

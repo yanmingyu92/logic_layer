@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:43:24.469704",
+  "token_count_prompt": 629,
+  "token_count_completion": 1879,
+  "token_count_total": 2508,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 26.393341302871704,
+  "api_cost_usd": 0.002237,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T07 — Vital Signs Summary\n# SAP Section: 11.3 - Vital Signs\n# Dataset: ADVS\n# Population: SAFETY (SAFFL == \"Y\")\n# Output: Descriptive statistics table for vital signs parameters by visit and treatment group\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\nlibrary(stringr)\n\n# ---- 2. Read ADVS dataset ----\nadvs <- read_sas(\"data/advs.sas7bdat\")\n\n# ---- 3. Apply population filter (SAFETY) ----\nadvs_safety <- advs %>%\n  filter(SAFFL == \"Y\")\n\n# ---- 4. Filter for vital signs parameters of interest ----\n# PARAMCD: SYSBP (Systolic BP), DIABP (Diastolic BP), PULSE, TEMP\nparam_list <- c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")\n\nadvs_vs <- advs_safety %>%\n  filter(PARAMCD %in% param_list)\n\n# ---- 5. Create analysis dataset with needed variables ----\n# AVAL: analysis value (the actual measurement)\n# ADY: analysis day (relative day)\n# VISITNUM: visit number for ordering\n# VISIT: visit label\n# TRT01P: planned treatment for period 01\n# BASE: baseline value (AVAL at the earliest ADY with non-missing value before first dose)\n# CHG: change from baseline (AVAL - BASE)\n\n# Ensure we have baseline flag (ABLFL) and use it to get baseline values\nadvs_analysis <- advs_vs %>%\n  mutate(\n    # Use AVAL as the analysis variable\n    analysis_var = AVAL,\n    # Treatment group label\n    TRTGRP = case_when(\n      TRT01P == \"Placebo\" ~ \"Placebo\",\n      TRT01P == \"Xanomeline Low Dose\" ~ \"Xanomeline Low\",\n      TRT01P == \"Xanomeline High Dose\" ~ \"Xanomeline High\",\n      TRUE ~ as.character(TRT01P)\n    ),\n    # Visit label for display (use planned visit name)\n    VISIT_LABEL = case_when(\n      VISITNUM == 0 ~ \"Baseline\",\n      VISITNUM == 2 ~ \"Week 2\",\n      VISITNUM == 4 ~ \"Week 4\",\n      VISITNUM == 6 ~ \"Week 6\",\n      VISITNUM == 8 ~ \"Week 8\",\n      VISITNUM == 12 ~ \"Week 12\",\n      VISITNUM == 16 ~ \"Week 16\",\n      VISITNUM == 20 ~ \"Week 20\",\n      VISITNUM == 24 ~ \"Week 24\",\n      TRUE ~ as.character(VISIT)\n    ),\n    # Parameter label for display\n    PARAM_LABEL = case_when(\n      PARAMCD == \"SYSBP\" ~ \"Systolic BP (mmHg)\",\n      PARAMCD == \"DIABP\" ~ \"Diastolic BP (mmHg)\",\n      PARAMCD == \"PULSE\" ~ \"Pulse (beats/min)\",\n      PARAMCD == \"TEMP\" ~ \"Temperature (C)\",\n      TRUE ~ as.character(PARAM)\n    )\n  )\n\n# ---- 6. Compute descriptive statistics by parameter, visit, and treatment ----\n# For baseline: use AVISIT == \"BASELINE\" or VISITNUM == 0\n# For post-baseline: use scheduled visits (VISITNUM > 0)\n\nvs_summary <- advs_analysis %>%\n  group_by(PARAMCD, PARAM_LABEL, VISITNUM, VISIT_LABEL, TRTGRP) %>%\n  summarise(\n    n = sum(!is.na(analysis_var)),\n    mean = mean(analysis_var, na.rm = TRUE),\n    sd = sd(analysis_var, na.rm = TRUE),\n    median = median(analysis_var, na.rm = TRUE),\n    min = min(analysis_var, na.rm = TRUE),\n    max = max(analysis_var, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  arrange(PARAMCD, VISITNUM, TRTGRP)\n\n# ---- 7. Format statistics for display ----\nvs_formatted <- vs_summary %>%\n  mutate(\n    # Format each statistic to desired decimal places\n    n_str = as.character(n),\n    mean_str = sprintf(\"%.1f\", mean),\n    sd_str = sprintf(\"%.1f\", sd),\n    median_str = sprintf(\"%.1f\", median),\n    min_str = sprintf(\"%.1f\", min),\n    max_str = sprintf(\"%.1f\", max),\n    # Combine into display strings\n    `n` = n_str,\n    `Mean (SD)` = paste0(mean_str, \" (\", sd_str, \")\"),\n    `Median` = median_str,\n    `Min, Max` = paste0(min_str, \", \", max_str)\n  )\n\n# ---- 8. Pivot to wide format for table display ----\n# Create a table with rows = Parameter / Visit, columns = Treatment groups with statistics\n\nvs_table <- vs_formatted %>%\n  select(PARAM_LABEL, VISIT_LABEL, VISITNUM, TRTGRP, n, `Mean (SD)`, Median, `Min, Max`) %>%\n  pivot_longer(\n    cols = c(n, `Mean (SD)`, Median, `Min, Max`),\n    names_to = \"Statistic\",\n    values_to = \"Value\"\n  ) %>%\n  mutate(\n    # Create column header combining treatment and statistic\n    col_header = paste0(TRTGRP, \" - \", Statistic)\n  ) %>%\n  select(PARAM_LABEL, VISIT_LABEL, VISITNUM, col_header, Value) %>%\n  pivot_wider(\n    id_cols = c(PARAM_LABEL, VISIT_LABEL, VISITNUM),\n    names_from = col_header,\n    values_from = Value\n  ) %>%\n  arrange(PARAM_LABEL, VISITNUM)\n\n# ---- 9. Clean up for final output ----\n# Remove VISITNUM helper column\nvs_table_final <- vs_table %>%\n  select(-VISITNUM) %>%\n  rename(\n    Parameter = PARAM_LABEL,\n    Visit = VISIT_LABEL\n  )\n\n# ---- 10. Print the table ----\nprint(vs_table_final, n = Inf)\n\n# ---- 11. Save output (optional) ----\nwrite.csv(vs_table_final, \"t07_vital_signs_summary.csv\", row.names = FALSE)\n\n# ==============================================================================\n# Unit Test Assertions (as comments)\n# ==============================================================================\n# Test 1: Population filter applied correctly\n# stopifnot(all(advs_safety$SAFFL == \"Y\"))\n\n# Test 2: Only selected parameters are included\n# stopifnot(all(unique(advs_vs$PARAMCD) %in% param_list))\n\n# Test 3: Summary statistics computed correctly for a known subset\n# Example: For SYSBP at baseline in Placebo group\n# test_data <- advs_analysis %>%\n#   filter(PARAMCD == \"SYSBP\", VISITNUM == 0, TRTGRP == \"Placebo\")\n# test_n <- sum(!is.na(test_data$analysis_var))\n# test_mean <- mean(test_data$analysis_var, na.rm = TRUE)\n# stopifnot(vs_summary$n[vs_summary$PARAMCD == \"SYSBP\" & \n#                         vs_summary$VISITNUM == 0 & \n#                         vs_summary$TRTGRP == \"Placebo\"] == test_n)\n# stopifnot(abs(vs_summary$mean[vs_summary$PARAMCD == \"SYSBP\" & \n#                                vs_summary$VISITNUM == 0 & \n#                                vs_summary$TRTGRP == \"Placebo\"] - test_mean) < 0.01)\n\n# Test 4: No missing values in key grouping variables\n# stopifnot(all(!is.na(vs_summary$PARAMCD)))\n# stopifnot(all(!is.na(vs_summary$TRTGRP)))\n\n# Test 5: All treatment groups present\n# expected_trt <- c(\"Placebo\", \"Xanomeline Low\", \"Xanomeline High\")\n# stopifnot(all(expected_trt %in% unique(vs_summary$TRTGRP)))",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

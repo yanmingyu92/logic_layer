@@ -1,0 +1,33 @@
+{
+  "by_treatment": {
+    "Placebo": {
+      "n_sae_subjects": 0,
+      "events": []
+    },
+    "Xanomeline Low Dose": {
+      "n_sae_subjects": 1,
+      "events": [
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "SYNCOPE",
+          "n": 1
+        }
+      ]
+    },
+    "Xanomeline High Dose": {
+      "n_sae_subjects": 2,
+      "events": [
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "PARTIAL SEIZURES WITH SECONDARY GENERALISATION",
+          "n": 1
+        },
+        {
+          "soc": "NERVOUS SYSTEM DISORDERS",
+          "pt": "SYNCOPE",
+          "n": 1
+        }
+      ]
+    }
+  }
+}

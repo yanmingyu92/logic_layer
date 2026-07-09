@@ -1,0 +1,12 @@
+{
+  "task_id": "H08",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "Safety",
+    "total_serious_subjects": 3,
+    "placebo_n": 0,
+    "low_n": 1,
+    "high_n": 2
+  },
+  "trap": "Serious-AE incidence is per-subject (deduped) among treatment-emergent serious events (TRTEMFL=='Y' AND AESER=='Y')."
+}

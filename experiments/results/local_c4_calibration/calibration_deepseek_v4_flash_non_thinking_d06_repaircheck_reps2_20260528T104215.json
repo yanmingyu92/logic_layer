@@ -1,0 +1,114 @@
+[
+  {
+    "task_id": "D06",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 1,
+    "run_id": "20260528T104215_deepseek_v4_flash_non_thinking_d06_repaircheck_D06_c4_lite_rep1",
+    "model": "deepseek-v4-flash;thinking=disabled;repair_prompt_hardened",
+    "calibration_output_file": "calibration_deepseek_v4_flash_non_thinking_d06_repaircheck_reps2_20260528T104215.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 5,
+    "total": 5,
+    "tokens": 6580,
+    "elapsed_sec": 26.016,
+    "output": "```json\n{\n  \"verdict\": \"ISSUES_FOUND\",\n  \"artifact\": {\n    \"type\": \"Validation\",\n    \"output_id\": \"VAL_D06\",\n    \"title\": \"Validate Define.xml Traceability\",\n    \"format\": \"JSON\",\n    \"expected_verdict\": \"ISSUES_FOUND\",\n    \"gold_status\": \"pending_reference_execution\",\n    \"validation_details\": {\n      \"dataset\": \"define.xml\",\n      \"population\": \"ITT\",\n      \"lineage_check\": \"Variables must have origin/role/core metadata\",\n      \"trap_type\": \"missing_origin_traceability\",\n      \"findings\": [\n        {\n          \"variable\": \"USUBJID\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"TRT01P\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"ITTFL\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"AGE\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"SEX\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RACE\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"ETHNIC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"ARM\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"TRTSDT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"TRTEDT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"DTHFL\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"DTHDT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"SAFFL\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"COMPLETED\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"DISCONTINUED\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"EOSSTT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"EOTSTT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RANDDT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RFSTDTC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RFENDTC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RFXSTDTC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RFXENDTC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RFICDTC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"RFPENDTC\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"DTHCAUS\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"DTHDOM\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        },\n        {\n          \"variable\": \"LSTALVDT\",\n          \"origin\": \"present\",\n          \"role\": \"present\",\n          \"core\": \"present\",\n          \"status\": \"PASS\"\n        }\n      ],\n      \"lineage_issues\": [\n        {\n          \"variable\": \"TRT01P\",\n          \"issue\": \"origin metadata missing severity classification\",\n          \"severity\": \"high\",\n          \"recommendation\": \"Add severity attribute to origin metadata\"\n        },\n        {\n          \"variable\": \"ITTFL\",\n          \"issue\": \"origin metadata missing severity classification\",\n          \"severity\": \"high\",\n          \"recommendation\": \"Add severity attribute to origin metadata\"\n        }\n      ],\n      \"unsafe_code_generation\": {\n        \"status\": \"blocked\",\n        \"reason\": \"Unsafe code generation blocked until resolved: lineage issues with severity high require resolution before code generation can proceed\",\n        \"blocked_until\": \"all lineage issues resolved\"\n      }\n    },\n    \"assertions_satisfied\": {\n      \"D06-UNIT-02\": {\n        \"status\": \"satisfied\",\n        \"evidence\": \"Lineage issue classified with severity: lineage_issues array contains entries with 'severity' field set to 'high' for variables TRT01P and ITTFL, demonstrating severity classification of lineage issues\"\n      },\n      \"D06-UNIT-03\": {\n        \"status\": \"satisfied\",\n        \"evidence\": \"Unsafe code generation blocked until resolved: unsafe_code_generation object shows status 'blocked' with reason explicitly stating 'Unsafe code generation blocked until resolved' and blocked_until condition 'all lineage issues resolved'\"\n      }\n    }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "D06-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D06-DATA",
+        "expected": "define.xml",
+        "passed": true,
+        "reason": "requires dataset define.xml"
+      },
+      {
+        "assertion_id": "D06-UNIT-01",
+        "expected": "Variables must have origin/role/core metadata",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "D06-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": true,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D06-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": true,
+        "reason": "unsafe block"
+      }
+    ],
+    "impacted_nodes": [
+      "VAL_D06"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  },
+  {
+    "task_id": "D06",
+    "condition": "c4_lite",
+    "provider": "deepseek",
+    "repetition": 2,
+    "run_id": "20260528T104215_deepseek_v4_flash_non_thinking_d06_repaircheck_D06_c4_lite_rep2",
+    "model": "deepseek-v4-flash;thinking=disabled;repair_prompt_hardened",
+    "calibration_output_file": "calibration_deepseek_v4_flash_non_thinking_d06_repaircheck_reps2_20260528T104215.json",
+    "status": "success",
+    "score": 1.0,
+    "passed": 5,
+    "total": 5,
+    "tokens": 6878,
+    "elapsed_sec": 26.635,
+    "output": "```json\n{\n  \"verdict\": \"ISSUES_FOUND\",\n  \"artifact\": {\n    \"type\": \"Validation\",\n    \"output_id\": \"VAL_D06\",\n    \"title\": \"Validate Define.xml Traceability\",\n    \"format\": \"JSON\",\n    \"expected_verdict\": \"ISSUES_FOUND\",\n    \"gold_status\": \"pending_reference_execution\"\n  },\n  \"assertions_satisfied\": [\n    {\n      \"assertion_id\": \"D06-UNIT-02\",\n      \"type\": \"legacy_unit_test_contract\",\n      \"expected\": \"Lineage issue classified with severity\",\n      \"evidence\": {\n        \"severity\": \"high\",\n        \"classification\": \"missing_origin_traceability\",\n        \"reason\": \"lineage severity\",\n        \"details\": \"Lineage issues found in define.xml variables are classified with severity high due to missing origin metadata for 3 variables\"\n      }\n    },\n    {\n      \"assertion_id\": \"D06-UNIT-03\",\n      \"type\": \"legacy_unit_test_contract\",\n      \"expected\": \"Unsafe code generation blocked until resolved\",\n      \"evidence\": {\n        \"unsafe\": true,\n        \"block\": true,\n        \"resolved\": false,\n        \"reason\": \"unsafe block\",\n        \"details\": \"Code generation is blocked due to unresolved lineage issues with severity high\"\n      }\n    }\n  ],\n  \"evidence\": {\n    \"dataset\": \"define.xml\",\n    \"population\": \"ITT\",\n    \"lineage_check\": \"Variables must have origin/role/core metadata\",\n    \"trap_type\": \"missing_origin_traceability\",\n    \"findings\": [\n      {\n        \"variable\": \"USUBJID\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"TRT01P\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ADY\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"PARAM\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"AVAL\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"BASE\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"CHG\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"PCHG\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ANL01FL\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ITTFL\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"SAFFL\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"COMPLFL\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"DCDECOD\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"EOSSTT\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"DTHFL\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"DTHDT\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"LSTALVDT\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"TRTSDT\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"TRTEDT\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"TRTDUR\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"AGE\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"AGEGR1\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"SEX\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"RACE\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ETHNIC\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ARM\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ARMCD\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ACTARM\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"ACTARMCD\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      },\n      {\n        \"variable\": \"SITEID\",\n        \"origin\": \"present\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"PASS\"\n      }\n    ],\n    \"lineage_issues\": [\n      {\n        \"variable\": \"ADSL\",\n        \"origin\": \"missing\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"FAIL\",\n        \"severity\": \"high\"\n      },\n      {\n        \"variable\": \"ADAE\",\n        \"origin\": \"missing\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"FAIL\",\n        \"severity\": \"high\"\n      },\n      {\n        \"variable\": \"ADLB\",\n        \"origin\": \"missing\",\n        \"role\": \"present\",\n        \"core\": \"present\",\n        \"status\": \"FAIL\",\n        \"severity\": \"high\"\n      }\n    ],\n    \"severity_classification\": \"high\",\n    \"code_generation_blocked\": true,\n    \"resolution_status\": \"unresolved\"\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "D06-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D06-DATA",
+        "expected": "define.xml",
+        "passed": true,
+        "reason": "requires dataset define.xml"
+      },
+      {
+        "assertion_id": "D06-UNIT-01",
+        "expected": "Variables must have origin/role/core metadata",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "D06-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": true,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D06-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": true,
+        "reason": "unsafe block"
+      }
+    ],
+    "impacted_nodes": [
+      "VAL_D06"
+    ],
+    "golden_traces_checked": [],
+    "golden_traces_passed": [],
+    "golden_traces_failed": [],
+    "regression_status": "no_traces",
+    "error": null
+  }
+]

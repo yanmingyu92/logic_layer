@@ -1,0 +1,62 @@
+{
+  "task_id": "T04",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:36:13.841143",
+  "token_count_prompt": 610,
+  "token_count_completion": 1408,
+  "token_count_total": 2018,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 19.983289003372192,
+  "api_cost_usd": 0.001714,
+  "generated_code": "# ==============================================================================\n# T04 — Subject Disposition Table\n# ==============================================================================\n# Graph Reference: endpoint_id = \"T04\"\n# SAP Reference: Section 9.1 - Subject Disposition\n# Dataset: ADSL\n# Population: Randomized (ITTFL = \"Y\")\n# Output: Summary table of subject disposition by treatment group\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADSL dataset\nadsl <- read_sas(\"data/raw/SAS/adsl.sas7bdat\")  # Adjust path as needed\n\n# Filter to randomized population\nadsl_rand <- adsl %>%\n  filter(ITTFL == \"Y\")  # ITTFL = Intent-to-Treat Flag (randomized)\n\n# ------------------------------------------------------------------------------\n# 2. Define Disposition Categories\n# ------------------------------------------------------------------------------\n# Based on standard CDISC ADSL variables:\n# - DISCONFL: Discontinued from study flag\n# - DCSREAS: Reason for discontinuation\n# - COMPLETED: Study completion flag (derived from DISCONFL)\n\n# Create disposition categories\nadsl_rand <- adsl_rand %>%\n  mutate(\n    # Overall disposition\n    DISP_CAT = case_when(\n      DISCONFL == \"N\" ~ \"Completed\",\n      DISCONFL == \"Y\" ~ \"Discontinued\",\n      TRUE ~ \"Unknown\"\n    ),\n    # Reason for discontinuation (if discontinued)\n    DISP_REASON = case_when(\n      DISCONFL == \"Y\" & !is.na(DCSREAS) ~ as.character(DCSREAS),\n      DISCONFL == \"Y\" & is.na(DCSREAS) ~ \"Reason not specified\",\n      TRUE ~ NA_character_\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Generate Summary Table\n# ------------------------------------------------------------------------------\n\n# Count subjects by treatment group and disposition category\ndisp_summary <- adsl_rand %>%\n  group_by(TRT01PN, TRT01P, DISP_CAT, DISP_REASON) %>%\n  summarise(\n    n = n(),\n    .groups = \"drop\"\n  ) %>%\n  arrange(TRT01PN, DISP_CAT, DISP_REASON)\n\n# Calculate total per treatment group\ntrt_totals <- adsl_rand %>%\n  group_by(TRT01PN, TRT01P) %>%\n  summarise(\n    total = n(),\n    .groups = \"drop\"\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Format Output Table\n# ------------------------------------------------------------------------------\n\n# Create formatted table structure\nformat_table <- function(data, totals) {\n  \n  # Initialize empty list to collect rows\n  rows <- list()\n  \n  # Add header row\n  rows[[1]] <- data.frame(\n    Category = \"Subject Disposition\",\n    stringsAsFactors = FALSE\n  )\n  \n  # For each treatment group, add rows\n  for (trt in unique(data$TRT01PN)) {\n    trt_name <- unique(data$TRT01P[data$TRT01PN == trt])\n    trt_total <- totals$total[totals$TRT01PN == trt]\n    \n    # Add treatment group header\n    rows[[length(rows) + 1]] <- data.frame(\n      Category = paste0(\"  \", trt_name, \" (N=\", trt_total, \")\"),\n      stringsAsFactors = FALSE\n    )\n    \n    # Add completed\n    completed_n <- sum(data$n[data$TRT01PN == trt & data$DISP_CAT == \"Completed\"])\n    rows[[length(rows) + 1]] <- data.frame(\n      Category = paste0(\"    Completed: \", completed_n, \" (\", \n                        round(completed_n/trt_total*100, 1), \"%)\"),\n      stringsAsFactors = FALSE\n    )\n    \n    # Add discontinued with reasons\n    discont_data <- data[data$TRT01PN == trt & data$DISP_CAT == \"Discontinued\", ]\n    discont_total <- sum(discont_data$n)\n    \n    rows[[length(rows) + 1]] <- data.frame(\n      Category = paste0(\"    Discontinued: \", discont_total, \" (\", \n                        round(discont_total/trt_total*100, 1), \"%)\"),\n      stringsAsFactors = FALSE\n    )\n    \n    # Add individual reasons\n    for (i in seq_len(nrow(discont_data))) {\n      reason <- discont_data$DISP_REASON[i]\n      reason_n <- discont_data$n[i]\n      rows[[length(rows) + 1]] <- data.frame(\n        Category = paste0(\"      \", reason, \": \", reason_n, \" (\", \n                          round(reason_n/trt_total*100, 1), \"%)\"),\n        stringsAsFactors = FALSE\n      )\n    }\n  }\n  \n  # Combine all rows\n  result <- bind_rows(rows)\n  return(result)\n}\n\n# Generate formatted table\nfinal_table <- format_table(disp_summary, trt_totals)\n\n# ------------------------------------------------------------------------------\n# 5. Output Results\n# ------------------------------------------------------------------------------\n\n# Print table\ncat(\"\\n========================================\\n\")\ncat(\"Subject Disposition Summary (Randomized Population)\\n\")\ncat(\"========================================\\n\\n\")\nprint(final_table, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 6. Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: Total subjects should match randomized population\n# assert_that(nrow(adsl_rand) == sum(trt_totals$total))\n\n# Test 2: Completed + Discontinued should equal total per treatment group\n# for each treatment group:\n#   completed_n + discont_total == trt_total\n\n# Test 3: All subjects should have a disposition category\n# assert_that(all(!is.na(adsl_rand$DISP_CAT)))\n\n# Test 4: No duplicate entries for same treatment + reason combination\n# assert_that(nrow(disp_summary) == nrow(distinct(disp_summary, TRT01PN, DISP_CAT, DISP_REASON)))\n\n# Test 5: Percentages should sum to 100% within each treatment group\n# for each treatment group:\n#   sum(completed_pct + discont_pct) == 100%\n\n# ==============================================================================\n# End of T04 Subject Disposition Table\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages sum to 100% within each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All predefined disposition categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

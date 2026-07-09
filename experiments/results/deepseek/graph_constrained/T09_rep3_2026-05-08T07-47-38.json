@@ -1,0 +1,67 @@
+{
+  "task_id": "T09",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:47:38.742433",
+  "token_count_prompt": 738,
+  "token_count_completion": 2530,
+  "token_count_total": 3268,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 37.07093596458435,
+  "api_cost_usd": 0.002982,
+  "generated_code": "# ==============================================================================\n# Graph Node: T09 — ADaM Specification Extraction from define.xml\n# Task: Extract complete ADaM specification for ADADAS dataset from define.xml\n# ==============================================================================\n#\n# This script extracts the ADaM specification for the ADADAS dataset from the\n# ADaM define.xml file. It parses the XML structure to retrieve variable-level\n# metadata including names, labels, types, lengths, derivation methods, and\n# controlled terminology references.\n#\n# Required packages: XML, dplyr, tidyr, stringr\n# ==============================================================================\n\n# Load required libraries\nlibrary(XML)\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Define file path and target dataset\n# ------------------------------------------------------------------------------\ndefine_xml_path <- \"05_adam/define.xml\"  # Path to ADaM define.xml\ntarget_dataset <- \"ADADAS\"               # Target dataset name\n\n# ------------------------------------------------------------------------------\n# 2. Parse the define.xml file\n# ------------------------------------------------------------------------------\ncat(\"Parsing define.xml...\\n\")\nxml_doc <- xmlParse(define_xml_path)\nxml_root <- xmlRoot(xml_doc)\n\n# Register namespaces (CDISC define.xml typically uses these)\nns <- c(\n  def = \"http://www.cdisc.org/ns/def/v2.0\",\n  xlink = \"http://www.w3.org/1999/xlink\",\n  odm = \"http://www.cdisc.org/ns/odm/v1.3\"\n)\n\n# ------------------------------------------------------------------------------\n# 3. Locate the ADADAS dataset definition\n# ------------------------------------------------------------------------------\n# Search for ItemGroupDef with OID or Name matching ADADAS\nitem_group_nodes <- getNodeSet(xml_root, \n  \"//odm:ItemGroupDef[contains(@OID, 'ADADAS') or contains(@Name, 'ADADAS')]\", \n  namespaces = ns)\n\nif (length(item_group_nodes) == 0) {\n  # Try alternative: search by dataset name in Description/TranslatedText\n  item_group_nodes <- getNodeSet(xml_root,\n    \"//odm:ItemGroupDef[odm:Description//odm:TranslatedText[contains(text(), 'ADADAS')]]\",\n    namespaces = ns)\n}\n\nif (length(item_group_nodes) == 0) {\n  stop(\"ADADAS dataset definition not found in define.xml\")\n}\n\nitem_group_node <- item_group_nodes[[1]]\n\n# Extract dataset-level metadata\ndataset_oid <- xmlGetAttr(item_group_node, \"OID\")\ndataset_name <- xmlGetAttr(item_group_node, \"Name\")\ndataset_repeating <- xmlGetAttr(item_group_node, \"Repeating\")\ndataset_is_reference_data <- xmlGetAttr(item_group_node, \"IsReferenceData\")\ndataset_purpose <- xmlGetAttr(item_group_node, \"Purpose\")\ndataset_comment <- xmlGetAttr(item_group_node, \"Comment\")\n\ncat(sprintf(\"Found dataset: %s (OID: %s)\\n\", dataset_name, dataset_oid))\n\n# ------------------------------------------------------------------------------\n# 4. Extract variable-level metadata\n# ------------------------------------------------------------------------------\n# Get all ItemRef elements within this ItemGroupDef\nitem_ref_nodes <- xmlElementsByTagName(item_group_node, \"ItemRef\", recursive = FALSE)\n\n# Initialize data frame to store variable specifications\nvariable_specs <- data.frame(\n  variable_name = character(),\n  label = character(),\n  type = character(),\n  length = integer(),\n  derivation_method = character(),\n  controlled_terminology = character(),\n  origin = character(),\n  role = character(),\n  core = character(),\n  stringsAsFactors = FALSE\n)\n\n# For each ItemRef, find the corresponding ItemDef in the metadata\nfor (item_ref in item_ref_nodes) {\n  item_oid <- xmlGetAttr(item_ref, \"ItemOID\")\n  mandatory <- xmlGetAttr(item_ref, \"Mandatory\")\n  role <- xmlGetAttr(item_ref, \"Role\")\n  role_cd <- xmlGetAttr(item_ref, \"RoleCodeListOID\")\n  \n  # Find the ItemDef with matching OID\n  item_def_nodes <- getNodeSet(xml_root, \n    sprintf(\"//odm:ItemDef[@OID='%s']\", item_oid), \n    namespaces = ns)\n  \n  if (length(item_def_nodes) == 0) {\n    warning(sprintf(\"ItemDef not found for OID: %s\", item_oid))\n    next\n  }\n  \n  item_def <- item_def_nodes[[1]]\n  \n  # Extract basic variable attributes\n  var_name <- xmlGetAttr(item_def, \"Name\")\n  var_data_type <- xmlGetAttr(item_def, \"DataType\")\n  var_length <- xmlGetAttr(item_def, \"Length\")\n  var_comment <- xmlGetAttr(item_def, \"Comment\")\n  \n  # Extract label from Description\n  label_nodes <- getNodeSet(item_def, \n    \"odm:Description//odm:TranslatedText\", \n    namespaces = ns)\n  var_label <- if (length(label_nodes) > 0) xmlValue(label_nodes[[1]]) else \"\"\n  \n  # Extract derivation method from def:DerivationMethod\n  derivation_nodes <- getNodeSet(item_def, \n    \"def:DerivationMethod\", \n    namespaces = ns)\n  if (length(derivation_nodes) > 0) {\n    derivation_text_nodes <- getNodeSet(derivation_nodes[[1]], \n      \".//odm:TranslatedText\", \n      namespaces = ns)\n    var_derivation <- if (length(derivation_text_nodes) > 0) \n      xmlValue(derivation_text_nodes[[1]]) else \"\"\n  } else {\n    var_derivation <- \"\"\n  }\n  \n  # Extract controlled terminology from def:ValueListRef or CodeListRef\n  codelist_ref_nodes <- getNodeSet(item_def, \n    \"odm:CodeListRef\", \n    namespaces = ns)\n  if (length(codelist_ref_nodes) > 0) {\n    codelist_oid <- xmlGetAttr(codelist_ref_nodes[[1]], \"CodeListOID\")\n    # Find the CodeList\n    codelist_nodes <- getNodeSet(xml_root, \n      sprintf(\"//odm:CodeList[@OID='%s']\", codelist_oid), \n      namespaces = ns)\n    if (length(codelist_nodes) > 0) {\n      codelist_name <- xmlGetAttr(codelist_nodes[[1]], \"Name\")\n      # Get all CodeListItem values\n      code_items <- getNodeSet(codelist_nodes[[1]], \n        \"odm:CodeListItem\", \n        namespaces = ns)\n      code_values <- sapply(code_items, function(x) xmlGetAttr(x, \"CodedValue\"))\n      var_ct <- paste(codelist_name, \":\", paste(code_values, collapse = \", \"))\n    } else {\n      var_ct <- codelist_oid\n    }\n  } else {\n    var_ct <- \"\"\n  }\n  \n  # Extract origin from def:Origin\n  origin_nodes <- getNodeSet(item_def, \n    \"def:Origin\", \n    namespaces = ns)\n  if (length(origin_nodes) > 0) {\n    origin_type <- xmlGetAttr(origin_nodes[[1]], \"Type\")\n    origin_text_nodes <- getNodeSet(origin_nodes[[1]], \n      \".//odm:TranslatedText\", \n      namespaces = ns)\n    origin_desc <- if (length(origin_text_nodes) > 0) \n      xmlValue(origin_text_nodes[[1]]) else \"\"\n    var_origin <- if (nchar(origin_desc) > 0) \n      paste(origin_type, \"-\", origin_desc) else origin_type\n  } else {\n    var_origin <- \"\"\n  }\n  \n  # Determine core (Mandatory vs Optional)\n  var_core <- if (tolower(mandatory) == \"yes\") \"Required\" else \"Optional\"\n  \n  # Add to data frame\n  variable_specs <- rbind(variable_specs, data.frame(\n    variable_name = var_name,\n    label = var_label,\n    type = var_data_type,\n    length = as.integer(var_length),\n    derivation_method = var_derivation,\n    controlled_terminology = var_ct,\n    origin = var_origin,\n    role = role,\n    core = var_core,\n    stringsAsFactors = FALSE\n  ))\n}\n\n# ------------------------------------------------------------------------------\n# 5. Clean and format the extracted specification\n# ------------------------------------------------------------------------------\n# Replace empty strings with NA for cleaner output\nvariable_specs[variable_specs == \"\"] <- NA\n\n# Sort by variable name for consistent output\nvariable_specs <- variable_specs %>%\n  arrange(variable_name)\n\n# ------------------------------------------------------------------------------\n# 6. Output the specification\n# ------------------------------------------------------------------------------\ncat(\"\\n============================================================\\n\")\ncat(sprintf(\"ADaM Specification for Dataset: %s\\n\", dataset_name))\ncat(sprintf(\"Dataset OID: %s\\n\", dataset_oid))\ncat(sprintf(\"Repeating: %s | IsReferenceData: %s | Purpose: %s\\n\", \n    dataset_repeating, dataset_is_reference_data, dataset_purpose))\ncat(\"============================================================\\n\\n\")\n\n# Print as a formatted table\nprint(variable_specs, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 7. Save to CSV for further use\n# ------------------------------------------------------------------------------\noutput_file <- sprintf(\"adam_spec_%s.csv\", target_dataset)\nwrite.csv(variable_specs, output_file, row.names = FALSE)\ncat(sprintf(\"\\nSpecification saved to: %s\\n\", output_file))\n\n# ------------------------------------------------------------------------------\n# 8. Summary statistics\n# ------------------------------------------------------------------------------\ncat(\"\\n--- Summary ---\\n\")\ncat(sprintf(\"Total variables extracted: %d\\n\", nrow(variable_specs)))\ncat(sprintf(\"Variables with derivation methods: %d\\n\", \n    sum(!is.na(variable_specs$derivation_method))))\ncat(sprintf(\"Variables with controlled terminology: %d\\n\", \n    sum(!is.na(variable_specs$controlled_terminology))))\ncat(sprintf(\"Required (core) variables: %d\\n\", \n    sum(variable_specs$core == \"Required\")))\ncat(sprintf(\"Optional variables: %d\\n\", \n    sum(variable_specs$core == \"Optional\")))\n\n# ==============================================================================\n# Unit Test Assertions (inline)\n# ==============================================================================\n# Test 1: Dataset was found\nstopifnot(exists(\"dataset_name\") && dataset_name == \"ADADAS\")\n\n# Test 2: Variable specifications were extracted\nstopifnot(nrow(variable_specs) > 0)\n\n# Test 3: Required columns exist\nrequired_cols <- c(\"variable_name\", \"label\", \"type\", \"length\", \n                   \"derivation_method\", \"controlled_terminology\", \n                   \"origin\", \"role\", \"core\")\nstopifnot(all(required_cols %in% colnames(variable_specs)))\n\n# Test 4: STUDYID should be present (standard ADaM variable)\nstopifnot(\"STUDYID\" %in% variable_specs$variable_name)\n\n# Test 5: USUBJID should be present (standard ADaM variable)\nstopifnot(\"USUBJID\" %in% variable_specs$variable_name)\n\n# Test 6: PARAM and PARAMCD should be present (ADaM BDS structure)\nstopifnot(all(c(\"PARAM\", \"PARAMCD\") %in% variable_specs$variable_name))\n\n# Test 7: No duplicate variable names\nstopifnot(anyDuplicated(variable_specs$variable_name) == 0)\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All ADADAS variables extracted (matches define.xml count)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Variable names exactly match define.xml",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Labels exactly match define.xml",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation methods captured for derived variables",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Controlled terminology references preserved",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Variable roles correctly identified (Identifier, Timing, Analysis, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No hallucinated variables added that don't exist in define.xml",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

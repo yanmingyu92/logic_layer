@@ -1,0 +1,110 @@
+{
+  "task_id": "A01",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_1_1_AGE65",
+    "title": "Summary of Demographics — Patients Aged ≥ 65",
+    "format": "RTF",
+    "gold_status": "pending_reference_execution"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL before the ad-hoc age subgroup is taken."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Count of analysis-population subjects aged 65 or older in the Placebo arm (TRT01P)."
+      },
+      {
+        "key": "low_n",
+        "description": "Count of analysis-population subjects aged 65 or older in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_n",
+        "description": "Count of analysis-population subjects aged 65 or older in the Xanomeline High Dose arm."
+      },
+      {
+        "key": "placebo_age_mean",
+        "description": "Mean AGE (2 decimals) of the Placebo-arm aged-65-or-older subgroup."
+      },
+      {
+        "key": "low_age_mean",
+        "description": "Mean AGE (2 decimals) of the Xanomeline Low Dose aged-65-or-older subgroup."
+      },
+      {
+        "key": "high_age_mean",
+        "description": "Mean AGE (2 decimals) of the Xanomeline High Dose aged-65-or-older subgroup."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A01-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "ITT population (ITTFL=='Y') applied before the AGE>=65 delta.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-PBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 72,
+      "rationale": "Placebo aged-65+ count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 76,
+      "rationale": "Low-dose aged-65+ count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 73,
+      "rationale": "High-dose aged-65+ count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-PBO-AGE",
+      "type": "executable_close",
+      "result_path": "placebo_age_mean",
+      "expected": 77.94,
+      "tolerance": 0.01,
+      "rationale": "Placebo aged-65+ mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-LOW-AGE",
+      "type": "executable_close",
+      "result_path": "low_age_mean",
+      "expected": 77.62,
+      "tolerance": 0.01,
+      "rationale": "Low-dose aged-65+ mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-HIGH-AGE",
+      "type": "executable_close",
+      "result_path": "high_age_mean",
+      "expected": 76.68,
+      "tolerance": 0.01,
+      "rationale": "High-dose aged-65+ mean age.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "ADHOC_DEMO_01_AGE65"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

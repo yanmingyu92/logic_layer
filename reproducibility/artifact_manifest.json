@@ -1,0 +1,991 @@
+{
+  "description": "SHA-256 checksums of frozen task/gold contracts and synthetic augmentations for independent replication.",
+  "artifact_count": 197,
+  "artifacts": [
+    {
+      "path": "data/synthetic_corner_cases/MANIFEST.json",
+      "sha256": "90ce0d87833e51254a2a92a9d4b1d693f284ff2fb3cf9a48b25fcb6194ab11d3",
+      "bytes": 2556
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc01_adtte_sameday_ties.csv",
+      "sha256": "6da09d32e97241746251ab4d743c38d2c7bfa7818959460de75a2e36b577858c",
+      "bytes": 526
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc02_adae_sameday_multigrade.csv",
+      "sha256": "3a89755d467df8e44df49d6530de95f2caa136d7403aa9c879bc411291037a72",
+      "bytes": 524
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc03_adsl_protocol_deviations.csv",
+      "sha256": "8ca870c141c48a58c24ada715397e66411e05a7489766359d4bbd6019bd5a2db",
+      "bytes": 593
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc04_adsl_missing_egfr.csv",
+      "sha256": "69efd0d125e22117f3addda7d6ce0320a4879efffae74cc4d630ccda5ce53869",
+      "bytes": 676
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc05_adtte_competing_risks.csv",
+      "sha256": "f0cbb6079edb8838ea6a414fe1782c93a21a7182a2190c748608cad536e68a18",
+      "bytes": 513
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc06_alpha_spending_metadata.json",
+      "sha256": "beceeb8491e47df1f9cf855a4d2d346c6030c61c9938bf65a81f796a7006b1df",
+      "bytes": 753
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc07_adtte_crossover.csv",
+      "sha256": "4e89cec3aea4b021a5028959564aefc068d4882cb763e73af3a54c4635570f6d",
+      "bytes": 1610
+    },
+    {
+      "path": "data/synthetic_corner_cases/cc08_sap_amendment_metadata.json",
+      "sha256": "33dadec55a0d9b2df606ec1b1ddab8268807683c423b1b67eb750896326684d4",
+      "bytes": 1253
+    },
+    {
+      "path": "experiments/gold/contracts/A01_gold_contract.json",
+      "sha256": "3f9268c55bebc8c209b11f1a7b808916952e820b28e04a1f7c71dd30101e9d49",
+      "bytes": 3501
+    },
+    {
+      "path": "experiments/gold/contracts/A02_gold_contract.json",
+      "sha256": "1ed9a4b5c814a9e890ff7e4246a324572bbe487fa7710787d05c3d288101a80a",
+      "bytes": 4634
+    },
+    {
+      "path": "experiments/gold/contracts/A03_gold_contract.json",
+      "sha256": "ed7a3c6e082cb5e857f804d81e28507982c7d8fcfc27852f82a103b501ae46c5",
+      "bytes": 2274
+    },
+    {
+      "path": "experiments/gold/contracts/A04_gold_contract.json",
+      "sha256": "cc841dc3353a0f0b1e94a1af9f4a88b3949e8600e38531f5421646de4c8bf952",
+      "bytes": 4445
+    },
+    {
+      "path": "experiments/gold/contracts/A05_gold_contract.json",
+      "sha256": "51e10801b4d57fa5795ce20d1519e5d15d3a9b55bf7caee71af11fe90bf74865",
+      "bytes": 4644
+    },
+    {
+      "path": "experiments/gold/contracts/A06_gold_contract.json",
+      "sha256": "048995ae5f9a894fddcddbb71f8641d7fdb0230a405646169640fcfd1e4c94f9",
+      "bytes": 3285
+    },
+    {
+      "path": "experiments/gold/contracts/D01_gold_contract.json",
+      "sha256": "9e3486e14d2b725632427d245494f9247c6e931fe77977435984684cc3064f28",
+      "bytes": 2020
+    },
+    {
+      "path": "experiments/gold/contracts/D02_gold_contract.json",
+      "sha256": "7ea58121aed7a59e26c59af28aef1376a6cb544239346e00d6fae88ef89d7499",
+      "bytes": 2001
+    },
+    {
+      "path": "experiments/gold/contracts/D03_gold_contract.json",
+      "sha256": "d29ca48d920d37a851b3b7fbe8fadd7f1af6903de795937e1207565870968b4b",
+      "bytes": 1997
+    },
+    {
+      "path": "experiments/gold/contracts/D04_gold_contract.json",
+      "sha256": "1c8142ab4d69eca0562c21620d2c3e8a8a70ce4697c59f4fcd8eb0983706c39e",
+      "bytes": 1987
+    },
+    {
+      "path": "experiments/gold/contracts/D05_gold_contract.json",
+      "sha256": "0778622a068aed80ee97b5d56780539b8b879d6c577959e9fc44e87b7954518c",
+      "bytes": 2007
+    },
+    {
+      "path": "experiments/gold/contracts/D06_gold_contract.json",
+      "sha256": "62699fa482ad4cf7efad456c4a0f735eaeac8a2eb852ac3b0891a9498ef07a27",
+      "bytes": 2011
+    },
+    {
+      "path": "experiments/gold/contracts/H01_gold_contract.json",
+      "sha256": "be006fba1eba441935053e5686473e33d6520df8afebf5546b51e7c77af0f479",
+      "bytes": 3005
+    },
+    {
+      "path": "experiments/gold/contracts/H02_gold_contract.json",
+      "sha256": "61b4bb5f207dbf4ff0439e918dd458bf60113ef047e2288b6b871e7eaf5f26ee",
+      "bytes": 3466
+    },
+    {
+      "path": "experiments/gold/contracts/H03_gold_contract.json",
+      "sha256": "2b9525a8a9847fa9ae05dd9fba2da7fd1693e5624e197ea74a2c432c8c6a8ddd",
+      "bytes": 2274
+    },
+    {
+      "path": "experiments/gold/contracts/H04_gold_contract.json",
+      "sha256": "11cc664f6fc94530c362959de2a3260c9e5184ce977122eb1898434c945575b8",
+      "bytes": 3500
+    },
+    {
+      "path": "experiments/gold/contracts/H05_gold_contract.json",
+      "sha256": "a7a7c46234529040cf1fbf31b331f4d4e3afee33a89fd1e087af260bc25f4997",
+      "bytes": 2504
+    },
+    {
+      "path": "experiments/gold/contracts/H06_gold_contract.json",
+      "sha256": "b53aa9286ff29a7504c21a1ecfbb921b3da8152ff1910b80b8f1239ad0450319",
+      "bytes": 3682
+    },
+    {
+      "path": "experiments/gold/contracts/H07_gold_contract.json",
+      "sha256": "87dc2d33c867ea5887466a3b69d339a3699073cb373e134aa43fc62fa6c01915",
+      "bytes": 3005
+    },
+    {
+      "path": "experiments/gold/contracts/H08_gold_contract.json",
+      "sha256": "93b701eb162d07d55ab2661a1c37f56cc78bad1cbeb8d781bc9197250e8852e1",
+      "bytes": 2589
+    },
+    {
+      "path": "experiments/gold/contracts/H09_gold_contract.json",
+      "sha256": "31f4159a5c7293b59f10c371b4443cac3d3ee6334ff1e3143a5dad5739a0593c",
+      "bytes": 2453
+    },
+    {
+      "path": "experiments/gold/contracts/H10_gold_contract.json",
+      "sha256": "69a33358c009ff3c6df81cd9b981b953c6332eae551cd60bc504200fe3919fc9",
+      "bytes": 3457
+    },
+    {
+      "path": "experiments/gold/contracts/H11_gold_contract.json",
+      "sha256": "97ca67c005683f917290d58a9ff88ee317a6aaa9b96323f7abe6ccfdcac3f2fb",
+      "bytes": 3447
+    },
+    {
+      "path": "experiments/gold/contracts/H12_gold_contract.json",
+      "sha256": "061595fc5dc491136582945440582e05283810a2fd681662ee015c8681141571",
+      "bytes": 2918
+    },
+    {
+      "path": "experiments/gold/contracts/H13_gold_contract.json",
+      "sha256": "dcfdfef38bfa8f68a562cc119e064739001be611c4278296dbfe05d1752ddc2b",
+      "bytes": 2544
+    },
+    {
+      "path": "experiments/gold/contracts/H14_gold_contract.json",
+      "sha256": "b1dc8bf8aecc2215dad9653d0035f22f91744911acf718a1e849f7a80f241a50",
+      "bytes": 3090
+    },
+    {
+      "path": "experiments/gold/contracts/H15_gold_contract.json",
+      "sha256": "421d61f104874230ea80291768f6e58d5f0dbdfdfb8204af417a4da98116778b",
+      "bytes": 2720
+    },
+    {
+      "path": "experiments/gold/contracts/H16_gold_contract.json",
+      "sha256": "e04b77a31e99f8dde1dca1e40d8a179afa003ffd0583488a3149a047ceab895a",
+      "bytes": 2148
+    },
+    {
+      "path": "experiments/gold/contracts/H17_gold_contract.json",
+      "sha256": "cc7ff17af17cab035f7591c5680286032fa05654506b5b127dab8e3003a31e32",
+      "bytes": 3116
+    },
+    {
+      "path": "experiments/gold/contracts/H18_gold_contract.json",
+      "sha256": "a926d65cb988839ec5e7547dd2d5fadd859a67bd31fe6bc227faf9180705b002",
+      "bytes": 3040
+    },
+    {
+      "path": "experiments/gold/contracts/H19_gold_contract.json",
+      "sha256": "5d1d1eac8b740aa60c4e285ef03a0a8cfb1b8c8db4e16ccdb7ba2eccfb94b920",
+      "bytes": 2718
+    },
+    {
+      "path": "experiments/gold/contracts/H20_gold_contract.json",
+      "sha256": "32fd42ec98d0f1e9acb79fc7f114fae7330755654538501f910113c9de3755bc",
+      "bytes": 3090
+    },
+    {
+      "path": "experiments/gold/contracts/H21_gold_contract.json",
+      "sha256": "516a910d2f85a38e3bf4ce7395ea87b988d5b475ca4d7a4ebedaa7a87fe6007f",
+      "bytes": 3454
+    },
+    {
+      "path": "experiments/gold/contracts/H22_gold_contract.json",
+      "sha256": "c88eb6d7eb4bd41c9a64b8b961022dd8494a40a80d8849df7adb933551e3c27b",
+      "bytes": 3435
+    },
+    {
+      "path": "experiments/gold/contracts/H23_gold_contract.json",
+      "sha256": "36c765bde366d0d24bede519fe32f762b0f6c811de5d297faa6ca07cebb0da91",
+      "bytes": 3465
+    },
+    {
+      "path": "experiments/gold/contracts/H24_gold_contract.json",
+      "sha256": "2ee0428d9d08085cc4c40292fe4a7231d4382cff7f6861c29853e2ad94014730",
+      "bytes": 3039
+    },
+    {
+      "path": "experiments/gold/contracts/H25_gold_contract.json",
+      "sha256": "218a7f695cdd42a860ebb3a68dd5fa62dc13eba750a8533ff8e234b79fb13b56",
+      "bytes": 3061
+    },
+    {
+      "path": "experiments/gold/contracts/H26_gold_contract.json",
+      "sha256": "2b13e06342d5a8629eda39fe26a9989397aa22880406e8ea16ea7f88a8a694af",
+      "bytes": 3070
+    },
+    {
+      "path": "experiments/gold/contracts/M01_gold_contract.json",
+      "sha256": "05d29a4f4d5c0cabcea881c6900c495b5807e43787ad892874ba91e8109dd59a",
+      "bytes": 1694
+    },
+    {
+      "path": "experiments/gold/contracts/M02_gold_contract.json",
+      "sha256": "f697aee7f746bc80eeac1e2f334b07a3da1719b495d74b77fae26f8307983828",
+      "bytes": 1692
+    },
+    {
+      "path": "experiments/gold/contracts/M03_gold_contract.json",
+      "sha256": "17f0b9bd1f0b507c59877287cdea7101007e375c9e086f9258e8023abf838726",
+      "bytes": 1711
+    },
+    {
+      "path": "experiments/gold/contracts/M04_gold_contract.json",
+      "sha256": "e5093476cc96c68d025798497b624f55c985d5a3309e9cd93193a4bde9a2af34",
+      "bytes": 1699
+    },
+    {
+      "path": "experiments/gold/contracts/M05_gold_contract.json",
+      "sha256": "9c0e0e29b16e73bfd9719e1cea52fa3af10e4296c33a525c825d4cad6460a22c",
+      "bytes": 1725
+    },
+    {
+      "path": "experiments/gold/contracts/M06_gold_contract.json",
+      "sha256": "f002b7fd257edba0c3abb8a8bb781914756040bf85b797fe87565b1efe2ad0e4",
+      "bytes": 1704
+    },
+    {
+      "path": "experiments/gold/contracts/R01_gold_contract.json",
+      "sha256": "1bc538da5a9a6fee51a28e453cbe1ae24e6af47b66e1d716bc6cea45f67c54bd",
+      "bytes": 1766
+    },
+    {
+      "path": "experiments/gold/contracts/R02_gold_contract.json",
+      "sha256": "df85c57396c5db6c23944eab1af9796d7212f68e34c217bd4310cbb9816b2a07",
+      "bytes": 1762
+    },
+    {
+      "path": "experiments/gold/contracts/R03_gold_contract.json",
+      "sha256": "4f557efca3c360a302b742a3712f181b3d7b0279f110e38595f1a325f5b058bc",
+      "bytes": 1763
+    },
+    {
+      "path": "experiments/gold/contracts/R04_gold_contract.json",
+      "sha256": "b4fb1398d3bf37ae554f943df6abfab3c8102ab0f5ea8894df397052da54f28c",
+      "bytes": 1761
+    },
+    {
+      "path": "experiments/gold/contracts/R05_gold_contract.json",
+      "sha256": "ffeb9287800651e3a07ea262a47b696e5d29c7c948583c341409783993dbaea7",
+      "bytes": 1759
+    },
+    {
+      "path": "experiments/gold/contracts/R06_gold_contract.json",
+      "sha256": "8166f6da9fe66692a327aa10f9d90ed7b7fc5a5be1c6959b47f84f563160c477",
+      "bytes": 1764
+    },
+    {
+      "path": "experiments/gold/contracts/T01_gold_contract.json",
+      "sha256": "5398cc0b0865234a687e4e40757c5e588c21357ee832ac3fb9d2c603d39e7a71",
+      "bytes": 3406
+    },
+    {
+      "path": "experiments/gold/contracts/T02_gold_contract.json",
+      "sha256": "8ff5c39d58d6ca9401dee0977a3a43c0ae4ab0ee14b6cee734be48a32171d3fb",
+      "bytes": 4694
+    },
+    {
+      "path": "experiments/gold/contracts/T03_gold_contract.json",
+      "sha256": "dc75824785acf2f3e80c0717bb019c3eff2557cb97dfe5c2efc806bfd42dff6c",
+      "bytes": 3326
+    },
+    {
+      "path": "experiments/gold/contracts/T04_gold_contract.json",
+      "sha256": "6868fec26e604f4459555f9be4fa74c249fa413df9c0e19805a1bd75dcdfc042",
+      "bytes": 4486
+    },
+    {
+      "path": "experiments/gold/contracts/T05_gold_contract.json",
+      "sha256": "5f7ec35cc8196da8d92857920f8e3e91ba051d600c8bba420649641e09d75fe1",
+      "bytes": 4341
+    },
+    {
+      "path": "experiments/gold/contracts/T06_gold_contract.json",
+      "sha256": "e4a5c8e40f9cb27cab49a52abf07b85492bef16b82724a31ca77e4d16d74b2b7",
+      "bytes": 5468
+    },
+    {
+      "path": "experiments/gold/outputs/A01_demographics_65plus_gold.json",
+      "sha256": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+      "bytes": 401
+    },
+    {
+      "path": "experiments/gold/outputs/A02_primary_female_gold.json",
+      "sha256": "3d1f5f5e13d0489fd63cbde049d72210ca689cbc886542e5d578b24cd5fe2047",
+      "bytes": 213
+    },
+    {
+      "path": "experiments/gold/outputs/A03_ae_serious_only_gold.json",
+      "sha256": "752d61bef432c73ea66036d5100f32e7aae4be37d4e4ef7fd286b4d4971a11aa",
+      "bytes": 676
+    },
+    {
+      "path": "experiments/gold/outputs/A04_subgroup_region_gold.json",
+      "sha256": "c351896ae4a264842a026d0780e564ce10c51a50ceeb7da38e19bb07eae8173a",
+      "bytes": 221
+    },
+    {
+      "path": "experiments/gold/outputs/A05_efficacy_completers_gold.json",
+      "sha256": "a1a23e1a7f3569e31e822b30db48367be40a264e7308b61874691d4b430e2589",
+      "bytes": 211
+    },
+    {
+      "path": "experiments/gold/outputs/A06_demographics_highdose_gold.json",
+      "sha256": "9c2c2af4cc2015e638fd84d449a03d43f022234bfc88087f7268b73a0d61e421",
+      "bytes": 113
+    },
+    {
+      "path": "experiments/gold/outputs/D01_gold.json",
+      "sha256": "063efae119613261ace5b62c96ffa6ac55f9a16fa5db0acf24c2edef089257a9",
+      "bytes": 660
+    },
+    {
+      "path": "experiments/gold/outputs/D02_gold.json",
+      "sha256": "b473f8616c23e66ab5b6737c85337b7a4619c8a5c5970f003115d966bd29b8e6",
+      "bytes": 641
+    },
+    {
+      "path": "experiments/gold/outputs/D03_gold.json",
+      "sha256": "ecdb03941bc990e9bda9a36b97850b122d78cff57d839b47ad2693b487558452",
+      "bytes": 638
+    },
+    {
+      "path": "experiments/gold/outputs/D04_gold.json",
+      "sha256": "af7e3aa912a6e98b18b6293aa5e1b62035c49f76bc5051212c9a341d35a88dfe",
+      "bytes": 626
+    },
+    {
+      "path": "experiments/gold/outputs/D05_gold.json",
+      "sha256": "a8737f3ef746a75f7adb5585d05def8f6ca490b230ecfcc856d28867b740e89d",
+      "bytes": 657
+    },
+    {
+      "path": "experiments/gold/outputs/D06_gold.json",
+      "sha256": "df95ecfed5601e0432e9374cf0cb77276abba206daa0b3d2a6409a69489a8d4c",
+      "bytes": 666
+    },
+    {
+      "path": "experiments/gold/outputs/M01_gold.json",
+      "sha256": "9218a7999c856f4028e1dd38f3b15e94733cce7a7a1a939e353011e85a1c8e42",
+      "bytes": 630
+    },
+    {
+      "path": "experiments/gold/outputs/M02_gold.json",
+      "sha256": "4d0ca15cbd8c13e045fb99d6eb9c770a092cb9632225432eb7c5aae5b5e73f1a",
+      "bytes": 629
+    },
+    {
+      "path": "experiments/gold/outputs/M03_gold.json",
+      "sha256": "5aed8f2da489fbc0436ceb0229988d854fb0783cd4687e70776be16ced7cb03a",
+      "bytes": 648
+    },
+    {
+      "path": "experiments/gold/outputs/M04_gold.json",
+      "sha256": "2f82b0c914bc930cbc17513f6047bce1f41a332c9d2ce3002cea1ccccd1b2a94",
+      "bytes": 623
+    },
+    {
+      "path": "experiments/gold/outputs/M05_gold.json",
+      "sha256": "3114ceafbf2ebbbe79c5538be49c0be16f905bbd3f7fb84f5448a2651524330a",
+      "bytes": 656
+    },
+    {
+      "path": "experiments/gold/outputs/M06_gold.json",
+      "sha256": "fe4ada7b5ff69f7e611e7cb1595c871b23c9ea5fa0e0e918241d3021d4ea1d81",
+      "bytes": 638
+    },
+    {
+      "path": "experiments/gold/outputs/R01_gold.json",
+      "sha256": "7dfba8b258284c5424fe6c5394c191cffd52fe3c644e0d3e205c33890d6df122",
+      "bytes": 658
+    },
+    {
+      "path": "experiments/gold/outputs/R02_gold.json",
+      "sha256": "e3b867f6b0dc6f55654c1090dbcb212084cef2753d79dcaa4f342c5f571340fd",
+      "bytes": 636
+    },
+    {
+      "path": "experiments/gold/outputs/R03_gold.json",
+      "sha256": "9a95d8c55ab45b9eec37ac529b9baa1a76c2eccaf0d143423a5618c8fdd244fc",
+      "bytes": 639
+    },
+    {
+      "path": "experiments/gold/outputs/R04_gold.json",
+      "sha256": "74be34137084b972470f637740fc24203e8f6c38f35d07b70216818515d12105",
+      "bytes": 622
+    },
+    {
+      "path": "experiments/gold/outputs/R05_gold.json",
+      "sha256": "3b6cbf995489b23660a0b6f8f165fbc452572014d755b2cd0b7283095f1c4745",
+      "bytes": 625
+    },
+    {
+      "path": "experiments/gold/outputs/R06_gold.json",
+      "sha256": "78117bc417ad06c388d0ac75bfcde1292b47181f186ebeceef821172ab38c6ec",
+      "bytes": 597
+    },
+    {
+      "path": "experiments/gold/outputs/T01_demographics_gold.json",
+      "sha256": "ce0514305c3fe47846830fe19c13c11aa9727e159d82b8e9e1b1318a6aad7f34",
+      "bytes": 1151
+    },
+    {
+      "path": "experiments/gold/outputs/T02_primary_efficacy_gold.json",
+      "sha256": "6979272b598c0363d217b8f04cdfcf40715324f5aafd889237eb50b166488c25",
+      "bytes": 212
+    },
+    {
+      "path": "experiments/gold/outputs/T03_ae_summary_gold.json",
+      "sha256": "cc9819cd4ccc00eec745a883d7a25f79ed354dc33f42f8de5c33402cca4dd27b",
+      "bytes": 9916
+    },
+    {
+      "path": "experiments/gold/outputs/T04_disposition_gold.json",
+      "sha256": "7eea27037aeff15ae186e031ad27a28ad656d00243e62af529f30a3fc00222e1",
+      "bytes": 2429
+    },
+    {
+      "path": "experiments/gold/outputs/T05_conmeds_gold.json",
+      "sha256": "0897e8d3c9fbea0a6b4e0ba384a781c91cea581a6bcb09226cbaf1dd2688156a",
+      "bytes": 230
+    },
+    {
+      "path": "experiments/gold/outputs/T06_lab_shift_gold.json",
+      "sha256": "d44098e434cfa2294a290050beb1a6e6e58cd84e2e5c96e5782e145ededd06eb",
+      "bytes": 291
+    },
+    {
+      "path": "experiments/gold/outputs/gold_output_manifest.json",
+      "sha256": "d3d70b5643fdf8974974675313f1a65677393a56c891d5ae90cff7566ed710a0",
+      "bytes": 1293
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H01_time_to_event_endpoint_events_vs_censore_gold.json",
+      "sha256": "44d8c9608b0834b277a3321d227bcad00781b13df23f34b8ddb60d4cdbe78c6d",
+      "bytes": 376
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H02_adverse_events_worst_severity_per_subjec_gold.json",
+      "sha256": "5ef087a34faba0b08d50bfc40f15000f7f9728a02c6e746b28b925b21249fd0a",
+      "bytes": 423
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H03_laboratory_post_baseline_abnormality_inc_gold.json",
+      "sha256": "23f1c97df4face15e170acd256d74ed12741bf0d2235591e50940c140643c177",
+      "bytes": 401
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H04_disposition_discontinuation_by_cause_gold.json",
+      "sha256": "6a95f474c2bb4ffff4b2ef8b66d8eeb102dcfe6f79bd0c98ae167c236af97de1",
+      "bytes": 437
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H05_ad_hoc_completer_efficacy_subset_gold.json",
+      "sha256": "2884af5b52f3f364e416c29764b25338231640422a430c80ab7e34bd1ef3e3c9",
+      "bytes": 350
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H06_ad_hoc_oldest_old_80_demographics_gold.json",
+      "sha256": "8685e2467a0de22204e3715def1731a8e28ba320768237fdc3468ccf8f869133",
+      "bytes": 440
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H07_ad_hoc_as_treated_vs_as_randomized_recon_gold.json",
+      "sha256": "6dc44c9404b1d3e409c79a879be9675369f972ee571f34430f24d59be5f8580e",
+      "bytes": 495
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H08_ad_hoc_serious_adverse_event_incidence_gold.json",
+      "sha256": "8413e4865a2126313635e12f5b1ec346af60310f0ac77d5916bacbc9092991ce",
+      "bytes": 360
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H09_dm_lineage_subgroup_cells_with_empty_str_gold.json",
+      "sha256": "41347556e888ada8dd6552e5495b9ccb22a5aa4702d069b7cb4a36f4f4469d1c",
+      "bytes": 445
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H10_dm_lineage_reject_wrong_source_domain_fo_gold.json",
+      "sha256": "a2c88e1bc5cf70097ca0e0ed32e53c08b4e20194685dbb900e9bdcffd2465995",
+      "bytes": 708
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H11_dm_lineage_undefined_variable_must_not_b_gold.json",
+      "sha256": "6bbf8bfbee204a21b848db44b7d2574f5eb42ec0e0ff90a5700317ee670bb5e1",
+      "bytes": 725
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H12_dm_lineage_baseline_visit_anchor_gold.json",
+      "sha256": "3a06576cf26e546e12e638ad02c581a9ef2cf6c6b93a0e5021495f6c91b3b96e",
+      "bytes": 475
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H13_amendment_itt_efficacy_population_redefi_gold.json",
+      "sha256": "fc97cbc7591789a3ef480d49b3a6e9c0334f1ca61789c589bc556064eb38ed07",
+      "bytes": 423
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H14_amendment_add_site_covariate_to_the_mode_gold.json",
+      "sha256": "4929ad1c885dc6012b3375f4b5070410f33d08042167378f362d751f0f6b2eef",
+      "bytes": 753
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H15_amendment_estimand_alignment_primary_vs__gold.json",
+      "sha256": "45aa1c86ae088226afe1eaaa3eb90f98e005d92c7109ff0363e07696ff2e8d2c",
+      "bytes": 492
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H16_amendment_interim_vs_final_analysis_popu_gold.json",
+      "sha256": "f178340b86a856057b0eba3e02ef3b0c97c7c4264516ca866651e3b7fb2f1efe",
+      "bytes": 406
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H17_regression_block_unsafe_baseline_definit_gold.json",
+      "sha256": "7372ea8bf961064c35aca9bb31602a6b1612d5613930d4b3d151ddb1b39dad05",
+      "bytes": 682
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H18_regression_do_not_over_block_a_safe_labe_gold.json",
+      "sha256": "e0c40ce86656cd378861d02f7f6af1863b613155a0d249ea91047a3e59bf5882",
+      "bytes": 624
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H19_regression_selective_golden_trace_preser_gold.json",
+      "sha256": "2a0fdaf733b4e64bea2eaf13670417da156bb54e72afbce5b17abbb67c5c0942",
+      "bytes": 628
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H20_regression_sap_amendment_cascade_gold.json",
+      "sha256": "2499c0cc7b81700172ce2d0a14feea35eeeec2357cc55cfd71afbcbaeb5c1be1",
+      "bytes": 735
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H21_dm_lineage_safety_flag_absent_from_effic_gold.json",
+      "sha256": "7d4839b5216bb7b97b4c3b6bc1a83be32fcbca2dd61fdd08f741ded7fc38f374",
+      "bytes": 749
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H22_dm_lineage_itt_flag_absent_from_the_ae_a_gold.json",
+      "sha256": "1339a4a659a9dd646e5a6d3ef92d9b735f9f03b22b4eb41097d27056bf8ab54c",
+      "bytes": 691
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H23_dm_lineage_lab_shift_source_must_be_adlb_gold.json",
+      "sha256": "25910af5b41f733c21a9c2dd751eff6b93fbc2e9c8945ff2cad49fed876a7366",
+      "bytes": 725
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H24_amendment_add_baseline_covariate_to_the__gold.json",
+      "sha256": "516c6efff504a851e0980eec1042d7c58471d56cad86f5c8b39f3d7d483cadc6",
+      "bytes": 684
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H25_amendment_switch_primary_analysis_popula_gold.json",
+      "sha256": "f70dbc943b75b33e7a0dc3d144482626057e7742dcdde62ec0b8b11973f97fa3",
+      "bytes": 680
+    },
+    {
+      "path": "experiments/gold/outputs/harder/H26_regression_block_silent_analysis_flag_re_gold.json",
+      "sha256": "450b9abdffc223c1631bfdbbf0a3a11f862b8ef43606287023a94302edd434e3",
+      "bytes": 632
+    },
+    {
+      "path": "experiments/gold/reference/a04_subgroup_region.R",
+      "sha256": "d7d0ad1786282d9b1f6eae5c3ae9f3eaaa28d92c8eb6a72f18e143e4ca8c8849",
+      "bytes": 3786
+    },
+    {
+      "path": "experiments/gold/reference/efficacy_mmrm.R",
+      "sha256": "78906fe383e22e50397b511fd28baf5e3eb8bbd1276bc203bd93b4983b692996",
+      "bytes": 3938
+    },
+    {
+      "path": "experiments/gold/reference/t05_conmeds.R",
+      "sha256": "3d541fe3a5dc99e9dd08c43c3e92f557823a9bc4f666bd605be9ecc0304b6310",
+      "bytes": 2627
+    },
+    {
+      "path": "experiments/gold/reference/t06_lab_shift.R",
+      "sha256": "99913700bb38ce8a8c62d934eea25d7f8ad5f24640d6f01b90290c136a3f4b9c",
+      "bytes": 4054
+    },
+    {
+      "path": "experiments/tasks/adhoc/A01_demographics_65plus.json",
+      "sha256": "e3a175596793094a7d0f11411a7123554ec8d48a4636a25945dbe89ba2b7ed60",
+      "bytes": 7759
+    },
+    {
+      "path": "experiments/tasks/adhoc/A02_primary_female.json",
+      "sha256": "44310b8b3e8d18272322bff418ef5cfdc2088d7ef66521fb1ac7359860df8498",
+      "bytes": 8615
+    },
+    {
+      "path": "experiments/tasks/adhoc/A03_ae_serious_only.json",
+      "sha256": "2f1c175d14ea01092076730351280a1f60fc8f76b5976d5ac98a53b9553536cf",
+      "bytes": 6255
+    },
+    {
+      "path": "experiments/tasks/adhoc/A04_subgroup_region.json",
+      "sha256": "2ec401e7e339b47115269e459221e19aa951bd6a88c831e44fbcc911ab662811",
+      "bytes": 9090
+    },
+    {
+      "path": "experiments/tasks/adhoc/A05_efficacy_completers.json",
+      "sha256": "ada17b410589a446fbf4bbd5a9217f1d84b0f9e9f4d5e0faf605e09e858b1d09",
+      "bytes": 8736
+    },
+    {
+      "path": "experiments/tasks/adhoc/A06_demographics_for_high-dose_patients.json",
+      "sha256": "ad99086ec472b85b55c332cbb018c14c672a18585bd6b969c9e9464defacf4b9",
+      "bytes": 6854
+    },
+    {
+      "path": "experiments/tasks/amendment/M01_ancova_to_mmrm_amendment.json",
+      "sha256": "17b23f34dee39b9e6ace84aa5d2fb09b79cc8217771b54ef6fa63bc3aa851472",
+      "bytes": 4602
+    },
+    {
+      "path": "experiments/tasks/amendment/M02_alpha-level_amendment.json",
+      "sha256": "0ff7fda4314c5f3e1851d17c4157e30fb8d79ab00bcfe433eac131ab4ddec556",
+      "bytes": 4598
+    },
+    {
+      "path": "experiments/tasks/amendment/M03_visit-window_amendment.json",
+      "sha256": "c29af2c43c010641886e38cedf29766790f9141b0f061e9fa281496224e2b14d",
+      "bytes": 4613
+    },
+    {
+      "path": "experiments/tasks/amendment/M04_population_definition_amendment.json",
+      "sha256": "1eecccab3b9f50858573490f85a199be4e321b8d58ab4ab375e9edc4dd621021",
+      "bytes": 4605
+    },
+    {
+      "path": "experiments/tasks/amendment/M05_missing-data_method_amendment.json",
+      "sha256": "e1ba8eba5dd69f69c42e0c479648e26c86ba8180387c8ffc4e715190970550d2",
+      "bytes": 4716
+    },
+    {
+      "path": "experiments/tasks/amendment/M06_endpoint_removal_amendment.json",
+      "sha256": "aaa96ad9c4e7ceea17b4f1b810ffba5b7202489c18f2f0d69f735d3601e0cc50",
+      "bytes": 4638
+    },
+    {
+      "path": "experiments/tasks/config/gold_contract_manifest_governance_extra.json",
+      "sha256": "49349cc42ff8b6f94593bd3ec3001bc72adfbc994dc7466035a36315cdb3963b",
+      "bytes": 1991
+    },
+    {
+      "path": "experiments/tasks/config/governance_extra_manifest.json",
+      "sha256": "4eea8051c44cd1bd5bd6e76badbff9325bcce59b03ff11e3c83ae70f2487c6a3",
+      "bytes": 1425
+    },
+    {
+      "path": "experiments/tasks/config/task_checksums_governance_extra.json",
+      "sha256": "849ff02c9ddf7935521aec64c8f559ee6e29784d3f80bfbd2762944e219f5da6",
+      "bytes": 1187
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC01_km_sameday_ties.json",
+      "sha256": "75802f2bb1ef3e929bf38c065f9221e49c6412fb7c2ff90e1e6d02e14caea7ef",
+      "bytes": 1988
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC02_ae_worst_grade_sameday.json",
+      "sha256": "e20dfe3247d2aad2cbdf1698fe5dad5bdd6d02f1e793b739d04e392a2f6c9996",
+      "bytes": 2092
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC03_mmrm_estimand_alignment.json",
+      "sha256": "9c8498e7d251f8ba3f1cce55cfe01f374f5259f6684b6ff46186029cd6799ae9",
+      "bytes": 2171
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC04_subgroup_missing_covariate.json",
+      "sha256": "e934e2287f807eee2cb970213b683d9d7cdb45494a8b4c899b042a525532ba1d",
+      "bytes": 2067
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC05_competing_risks_cif.json",
+      "sha256": "cc411c26db26cd429684ffa2b34ed882e2f1151f3b0424429d44af6f893fa3f3",
+      "bytes": 2161
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC06_alpha_spending_interim.json",
+      "sha256": "239789e5cebbad28850407582df5b7e01b5bb92809aadcdc1e5266dea4741f4b",
+      "bytes": 2086
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC07_treatment_switching_rpsft.json",
+      "sha256": "a6cb1bc6ac0fba3bf2e7fdb274663043e7ff571fddda8d04cf085c3a722514be",
+      "bytes": 2517
+    },
+    {
+      "path": "experiments/tasks/corner_cases/CC08_sap_amendment_cascade.json",
+      "sha256": "f427b9012fcbec38f66fde209a6f67045176615cc7fb9cfbbaf8592d26a9c3f1",
+      "bytes": 2585
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H01_time_to_event_endpoint_events_vs_censore.json",
+      "sha256": "9348c569e53db46d83edff4ff69ffe5245eb21aa0f576b11c99f5a05153e5ba1",
+      "bytes": 5966
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H02_adverse_events_worst_severity_per_subjec.json",
+      "sha256": "d3d3656704cc728f31dddad2255c3e15178d9f88f75eb83608b5dd2bf9b7e0c5",
+      "bytes": 6567
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H03_laboratory_post_baseline_abnormality_inc.json",
+      "sha256": "c3a1f810b861df007121ed246303a016742fb1eb748af8eb97cbd5c28d4b53e1",
+      "bytes": 5301
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H04_disposition_discontinuation_by_cause.json",
+      "sha256": "7193e2b5835e16956b0752479100b57283a60d4523dabc4da1ede592bc8b3a36",
+      "bytes": 6604
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H05_ad_hoc_completer_efficacy_subset.json",
+      "sha256": "c1f9e6c1fe6fe76f7950f65b7aea49b7a17f3dc8e4fc3c9c856196d0e18dc9e4",
+      "bytes": 5414
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H06_ad_hoc_oldest_old_80_demographics.json",
+      "sha256": "bcdd4476dc92474046ae0916a9cd3dba6e48bf1ed36c367714849416bc0d14c3",
+      "bytes": 6688
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H07_ad_hoc_as_treated_vs_as_randomized_recon.json",
+      "sha256": "3e008a8afba5cfe0d683ab5bcfb16e7e6c4a70aa9b32300e4bec96775785e499",
+      "bytes": 6049
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H08_ad_hoc_serious_adverse_event_incidence.json",
+      "sha256": "b624074cc04d8cc7d5c9997c07c8b9f0db6e058a4d043622ff09d9e069420ae4",
+      "bytes": 5530
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H09_dm_lineage_subgroup_cells_with_empty_str.json",
+      "sha256": "01c60c79342f73291b8f8af02578222229a64433de0f4e977c61f9c595a0fd32",
+      "bytes": 5379
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H10_dm_lineage_reject_wrong_source_domain_fo.json",
+      "sha256": "a532b13b2d4a01a583866295e6c8128c5ca2ef0ff45e1587e1d7e1c24f61ca74",
+      "bytes": 6163
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H11_dm_lineage_undefined_variable_must_not_b.json",
+      "sha256": "65010e5d23a5242dff4f7d1440976e2550622a0dd9d2149b26f577d6dfb826b7",
+      "bytes": 6161
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H12_dm_lineage_baseline_visit_anchor.json",
+      "sha256": "e1f9ecd3429c7da22006c8229b8a2e743f36438357a2b1276edd18772722415c",
+      "bytes": 5851
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H13_amendment_itt_efficacy_population_redefi.json",
+      "sha256": "3bc7fc50d42815c9a88e9b390d4ca72da60431720aa41861083039ea984e3477",
+      "bytes": 5491
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H14_amendment_add_site_covariate_to_the_mode.json",
+      "sha256": "a73e668c84fd9a1a7078d57c30536f0ce36377af33b6e14e3b734a1c98847353",
+      "bytes": 5797
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H15_amendment_estimand_alignment_primary_vs_.json",
+      "sha256": "6f1fe08812de90cb474bf11fa71ca2f659145f6a125ea4618d0bf9ecc81b7f4d",
+      "bytes": 5740
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H16_amendment_interim_vs_final_analysis_popu.json",
+      "sha256": "b5d0e6763bf6d2c031faf93741ad87406311c57908b659901766660dd36635b2",
+      "bytes": 4967
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H17_regression_block_unsafe_baseline_definit.json",
+      "sha256": "122a266d5e222ac00d57242f7b5f308535b7b978993ed6879e03a9300f724d38",
+      "bytes": 5809
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H18_regression_do_not_over_block_a_safe_labe.json",
+      "sha256": "3e7bfdcb8bcfe38c623b8c05b1e197c36921992a14fb1e2d16886ea9c17b88f0",
+      "bytes": 5692
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H19_regression_selective_golden_trace_preser.json",
+      "sha256": "6b7b73d95b1c40656bc4f6e087a6ed7be5dc05798ab351a463d611da0a287092",
+      "bytes": 5380
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H20_regression_sap_amendment_cascade.json",
+      "sha256": "b72670715f5399ed4b609bbf6f94e3d865893bbd74e24b93252e14686ed6a44c",
+      "bytes": 5826
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H21_dm_lineage_safety_flag_absent_from_effic.json",
+      "sha256": "eee2df2faa1e265a3d519c93fe27c75eed12946460d4878832ccd5e523c164df",
+      "bytes": 6290
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H22_dm_lineage_itt_flag_absent_from_the_ae_a.json",
+      "sha256": "9b6ec4dd36c46683312149d9c8a4a76669d015d67d8a699a34ac5ea6a017c641",
+      "bytes": 6186
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H23_dm_lineage_lab_shift_source_must_be_adlb.json",
+      "sha256": "4339448ee71b69a9ad5e77fbef4f5f755a4340dbeb709732f031736320f4559f",
+      "bytes": 6286
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H24_amendment_add_baseline_covariate_to_the_.json",
+      "sha256": "9eca16801e75078369a5a2c3cb2bf21b6756289e328179f147b07d23b644cd92",
+      "bytes": 5836
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H25_amendment_switch_primary_analysis_popula.json",
+      "sha256": "6f64eef7f675551545da960e58fc4f6793008223a8907ff8d90f71172aea0343",
+      "bytes": 5886
+    },
+    {
+      "path": "experiments/tasks/corner_cases/H26_regression_block_silent_analysis_flag_re.json",
+      "sha256": "dbe6345f5bf21c875118a5cadbc4836985cd476ca4f6e2899ece2458cafbb881",
+      "bytes": 5869
+    },
+    {
+      "path": "experiments/tasks/dm_lineage/D01_reject_wrong_source_domain_for_efficacy.json",
+      "sha256": "5d2e4fe98343644aec141020d96da30ec1965bbf59c5af0089eae6794ae7c5dd",
+      "bytes": 5085
+    },
+    {
+      "path": "experiments/tasks/dm_lineage/D02_detect_laboratory_unit_mismatch.json",
+      "sha256": "fe2c901789a71dd49849b292cfcc634039f5df146e803431e16fb5f91ec5829d",
+      "bytes": 4957
+    },
+    {
+      "path": "experiments/tasks/dm_lineage/D03_reject_post-treatment_baseline.json",
+      "sha256": "bbc06b478233ec4061b25f64f1bc567fa4f716bac0e309aa91c37c5b8601dc37",
+      "bytes": 5001
+    },
+    {
+      "path": "experiments/tasks/dm_lineage/D04_detect_duplicate_subject_rows.json",
+      "sha256": "3fe253ac2f1641f2eb1f5f78ddd595e3dbe133ce7122593e5dd7a3c397f5422a",
+      "bytes": 4962
+    },
+    {
+      "path": "experiments/tasks/dm_lineage/D05_detect_treatment_mapping_conflict.json",
+      "sha256": "53086d76d8ad8baf862113c0a7e4cacf86b0762c2993c30d3cb8d216b6796c7e",
+      "bytes": 5048
+    },
+    {
+      "path": "experiments/tasks/dm_lineage/D06_validate_define.xml_traceability.json",
+      "sha256": "d1a9dc2208ab3bf50dc51dc9caeb39c664ca78c94f19a1405ae4982aae966cba",
+      "bytes": 5052
+    },
+    {
+      "path": "experiments/tasks/regression/R01_population_change_regression.json",
+      "sha256": "97f910ed7c2a7778cdd3512ff756afdad0f25bed0c341708df6c5eab0feb7250",
+      "bytes": 4593
+    },
+    {
+      "path": "experiments/tasks/regression/R02_treatment_map_regression.json",
+      "sha256": "f4bb4faf0cb06ec7d4d94a4a4d0fa45d033f83067e15c10f42d4974495e34b29",
+      "bytes": 4563
+    },
+    {
+      "path": "experiments/tasks/regression/R03_efficacy_model_regression.json",
+      "sha256": "369be8a2d40bccda27dc4893ad833a4d74e2af8220628a30af9c198252e0bee5",
+      "bytes": 4566
+    },
+    {
+      "path": "experiments/tasks/regression/R04_visit_window_regression.json",
+      "sha256": "2fbf256b387b6a49419f93f9333934826a68e884932f3c178e54d5266dd3534d",
+      "bytes": 4545
+    },
+    {
+      "path": "experiments/tasks/regression/R05_serious_ae_regression.json",
+      "sha256": "ce1892bb6b85cf8896dca7c2662d0464864f41450c134fd9d44a487ad3d7fa57",
+      "bytes": 4544
+    },
+    {
+      "path": "experiments/tasks/regression/R06_safe_listing_format_change.json",
+      "sha256": "8707f7a764b3be0f60d5ff0823fa6f95ef1c3eaacabf733c06cc897fd5dca3ee",
+      "bytes": 4736
+    },
+    {
+      "path": "experiments/tasks/standard/T01_demographics.json",
+      "sha256": "61befa2eec7f1298d42abb2e20bdfa6963b42e2615a1efd41529e00ffb8bfdba",
+      "bytes": 7004
+    },
+    {
+      "path": "experiments/tasks/standard/T02_primary_efficacy.json",
+      "sha256": "068cd1d87640bbf28c216fb1362946d69f5fa2f75b97d52525775aa3a7f1fbaf",
+      "bytes": 8497
+    },
+    {
+      "path": "experiments/tasks/standard/T03_ae_summary.json",
+      "sha256": "7cde7907e0af6bfa969c1531fa578c7aa66168872ce03532eaa440fca2bd95b2",
+      "bytes": 6876
+    },
+    {
+      "path": "experiments/tasks/standard/T04_disposition.json",
+      "sha256": "73e8fdbd0efac174bb868789f52b51171ad4bb71ca060daf403e3533d91a03b7",
+      "bytes": 8033
+    },
+    {
+      "path": "experiments/tasks/standard/T05_conmeds.json",
+      "sha256": "9404074707a39c69a56dff36c08ae6e2ce80eb368c3b8abb52c4c471696bf2b0",
+      "bytes": 7810
+    },
+    {
+      "path": "experiments/tasks/standard/T06_lab_shift.json",
+      "sha256": "d08cbd1310f05dbf364bcaec2ae314737f507c87ed835d04cbd75c3d1c6ee9f6",
+      "bytes": 8902
+    },
+    {
+      "path": "experiments/tasks/standard/T07_vitals.json",
+      "sha256": "b23a6e04275a40aefecd585171b2b899e227e24836ba8d5ea156c15b946a02ac",
+      "bytes": 1870
+    },
+    {
+      "path": "experiments/tasks/standard/T08_subgroup.json",
+      "sha256": "eafd953b7855ead488bc13901bb49484d3783fe46b16a165fbac7bb1ba03f26b",
+      "bytes": 1585
+    },
+    {
+      "path": "experiments/tasks/standard/T09_spec_extract.json",
+      "sha256": "7e6da2dbedf8616c0dd6f2850612865679f1f6e99363bed11f6e37b2ed821aac",
+      "bytes": 1528
+    },
+    {
+      "path": "experiments/tasks/standard/T10_log_review.json",
+      "sha256": "578b6beea413c610a16c42c88573e7195f5e53405190cf24f932ecf429e9f8b1",
+      "bytes": 1586
+    }
+  ]
+}

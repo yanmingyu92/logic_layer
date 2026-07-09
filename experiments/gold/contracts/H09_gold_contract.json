@@ -1,0 +1,83 @@
+{
+  "task_id": "H09",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H09",
+    "title": "DM-Lineage: Subgroup Cells with Empty Strata",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population applied to ADSL (ITT)."
+      },
+      {
+        "key": "total_cells",
+        "description": "SITEGR1 x AGEGR1 x arm grid cell count."
+      },
+      {
+        "key": "empty_cells",
+        "description": "Cells with zero subjects."
+      },
+      {
+        "key": "nonempty_cells",
+        "description": "Cells with >=1 subject."
+      },
+      {
+        "key": "total_subjects",
+        "description": "Total ITT subjects across all cells."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H09-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Analysis population applied to ADSL (ITT).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H09-EXEC-TOTAL_CELLS",
+      "type": "executable_equals",
+      "result_path": "total_cells",
+      "expected": 99,
+      "rationale": "SITEGR1 x AGEGR1 x arm grid cell count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H09-EXEC-EMPTY_CELLS",
+      "type": "executable_equals",
+      "result_path": "empty_cells",
+      "expected": 22,
+      "rationale": "Cells with zero subjects.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H09-EXEC-NONEMPTY_CELLS",
+      "type": "executable_equals",
+      "result_path": "nonempty_cells",
+      "expected": 77,
+      "rationale": "Cells with >=1 subject.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H09-EXEC-TOTAL_SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "total_subjects",
+      "expected": 254,
+      "rationale": "Total ITT subjects across all cells.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_DM_CELLS_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

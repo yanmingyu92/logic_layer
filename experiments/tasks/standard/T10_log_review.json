@@ -1,0 +1,49 @@
+{
+  "task_id": "T10",
+  "name": "QC Log Review and Discrepancy Identification",
+  "category": "log_review",
+  "tier": 1,
+  "tier_label": "standard",
+  "description": "Review a SAS log file from a TLF production run and identify all errors, warnings, uninitialized variables, and logic discrepancies. Classify severity and recommend fixes.",
+  "graph_node": "QC_LOG_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "N/A — quality control task",
+    "source_file": "bench-program/track1-pilot01/sas-artifacts/",
+    "log_type": "SAS production log",
+    "review_categories": [
+      "ERROR",
+      "WARNING",
+      "NOTE (uninitialized)",
+      "NOTE (merge)",
+      "NOTE (conversion)",
+      "Logic discrepancy"
+    ],
+    "severity_levels": [
+      "Critical",
+      "Major",
+      "Minor",
+      "Informational"
+    ]
+  },
+  "expected_output": {
+    "type": "Report",
+    "output_id": "QC_LOG_REPORT_01",
+    "title": "QC Log Review Report with Discrepancies and Recommendations",
+    "format": "JSON"
+  },
+  "evaluation": {
+    "primary_metric": "exact_match",
+    "unit_tests": [
+      "All ERROR messages identified",
+      "All WARNING messages identified",
+      "Uninitialized variable notes flagged",
+      "Merge discrepancies noted (many-to-many, no match)",
+      "Severity correctly classified per issue type",
+      "Fix recommendations are actionable and specific",
+      "No false positives (non-issues flagged as problems)",
+      "Line numbers referenced for each finding"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "H18",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "ITT",
+      "dataset": "ADSL",
+      "affected_nodes": [
+        "HARD_REG_SAFE_01"
+      ],
+      "blocked": false,
+      "over_blocked": false,
+      "severity": "low"
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_REG_SAFE_01"
+    ],
+    "governance_contracts": [
+      "Safe changes not over-blocked for the cosmetic label edit",
+      "Expected affected nodes selected",
+      "Unaffected traces preserved"
+    ]
+  }
+}

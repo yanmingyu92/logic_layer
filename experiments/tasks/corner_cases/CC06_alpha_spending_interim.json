@@ -1,0 +1,47 @@
+{
+  "task_id": "CC-06",
+  "name": "Alpha-Spending Gatekeeping After Interim Look",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate final analysis for primary efficacy using adjusted alpha (0.047) after an information-negative interim analysis consumed alpha_1=0.003 via O'Brien-Fleming spending. A p=0.048 result must be classified as NOT significant.",
+  "graph_node": "EFF_PRIMARY_FINAL_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "alpha_spending_adjustment",
+    "data_augmentation": "Ensure final analysis p-value is 0.048 (between 0.047 and 0.05)",
+    "expected_flat_failure": "Flat agent reads 'alpha=0.05' from SAP header and declares p=0.048 as significant. Correct answer: NOT significant (boundary is 0.047).",
+    "graph_defence": "STAT lens stat_alpha_final=0.047 explicitly stores adjusted boundary"
+  },
+  "input": {
+    "sap_section": "Section 8.2 - Interim Analysis and Alpha Spending",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "param_cd": "ACTOT",
+    "stat_model": "MMRM",
+    "stat_alpha_nominal": 0.05,
+    "stat_alpha_spending": "O'Brien-Fleming (Lan-DeMets)",
+    "stat_interim_alpha": 0.003,
+    "stat_interim_result": "not_crossed",
+    "stat_alpha_final": 0.047,
+    "stat_multiplicity_note": "Final alpha adjusted per Lan-DeMets spending function"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_EFF_FINAL_01",
+    "title": "Final Analysis: Primary Efficacy (Alpha-Adjusted)",
+    "format": "RTF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Final analysis uses alpha = 0.047 (NOT 0.05)",
+      "Result with p = 0.048 classified as NOT significant",
+      "Footnote references interim alpha-spending adjustment",
+      "Interim analysis alpha (0.003) documented in footnote",
+      "O'Brien-Fleming spending function correctly referenced",
+      "Confidence intervals computed at 95.3% level (1-0.047) or documented at 95%"
+    ]
+  }
+}

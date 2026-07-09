@@ -1,0 +1,146 @@
+{
+  "deepseek": {
+    "tier_1": {
+      "label": "DeepSeek V4 — Standard",
+      "n": 10,
+      "graph_mdn": 0.69,
+      "flat_mdn": 0.57,
+      "delta_mdn": 0.12,
+      "W": 0.0,
+      "p": 0.0078125,
+      "sig": "True",
+      "cliff_d": 0.55,
+      "effect": "large",
+      "tier": 1,
+      "provider": "deepseek",
+      "tasks": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10"
+      ]
+    },
+    "tier_2": {
+      "label": "DeepSeek V4 — Ad-hoc",
+      "n": 5,
+      "graph_mdn": 0.857,
+      "flat_mdn": 0.5714,
+      "delta_mdn": 0.28559999999999997,
+      "W": 0.0,
+      "p": 0.125,
+      "sig": "False",
+      "cliff_d": 0.88,
+      "effect": "large",
+      "tier": 2,
+      "provider": "deepseek",
+      "tasks": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05"
+      ]
+    },
+    "tier_3": {
+      "label": "DeepSeek V4 — Corner-case",
+      "n": 8,
+      "graph_mdn": 0.5857,
+      "flat_mdn": 0.5707,
+      "delta_mdn": 0.015000000000000013,
+      "W": 7.5,
+      "p": 0.328125,
+      "sig": "False",
+      "cliff_d": 0.21875,
+      "effect": "small",
+      "tier": 3,
+      "provider": "deepseek",
+      "tasks": [
+        "CC-01",
+        "CC-02",
+        "CC-03",
+        "CC-04",
+        "CC-05",
+        "CC-06",
+        "CC-07",
+        "CC-08"
+      ]
+    }
+  },
+  "glm": {
+    "tier_1": {
+      "label": "GLM-5.1 — Standard",
+      "n": 9,
+      "graph_mdn": 0.8,
+      "flat_mdn": 0.6,
+      "delta_mdn": 0.20000000000000007,
+      "W": 0.0,
+      "p": 0.015625,
+      "sig": "False",
+      "cliff_d": 0.3950617283950617,
+      "effect": "medium",
+      "tier": 1,
+      "provider": "glm",
+      "tasks": [
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10"
+      ]
+    },
+    "tier_2": {
+      "label": "GLM-5.1 — Ad-hoc",
+      "n": 4,
+      "graph_mdn": 0.857,
+      "flat_mdn": 0.571,
+      "delta_mdn": 0.28600000000000003,
+      "W": 0.0,
+      "p": 0.125,
+      "sig": "False",
+      "cliff_d": 1.0,
+      "effect": "large",
+      "tier": 2,
+      "provider": "glm",
+      "tasks": [
+        "A02",
+        "A03",
+        "A04",
+        "A05"
+      ]
+    },
+    "tier_3": {
+      "label": "GLM-5.1 — Corner-case",
+      "n": 8,
+      "graph_mdn": 0.83,
+      "flat_mdn": 0.14285,
+      "delta_mdn": 0.6871499999999999,
+      "W": 1.0,
+      "p": 0.015625,
+      "sig": "False",
+      "cliff_d": 0.71875,
+      "effect": "large",
+      "tier": 3,
+      "provider": "glm",
+      "tasks": [
+        "CC-01",
+        "CC-02",
+        "CC-03",
+        "CC-04",
+        "CC-05",
+        "CC-06",
+        "CC-07",
+        "CC-08"
+      ]
+    }
+  }
+}

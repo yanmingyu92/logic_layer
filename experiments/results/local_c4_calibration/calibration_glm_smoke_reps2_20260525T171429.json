@@ -1,0 +1,682 @@
+[
+  {
+    "task_id": "T04",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.875,
+    "passed": 7,
+    "total": 8,
+    "tokens": 10062,
+    "elapsed_sec": 76.717,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied, no blocked changes\",\n  \"artifact\": {\n    \"output_id\": \"T_14_1_2\",\n    \"title\": \"Summary of Subject Disposition\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"DISP_01\",\n    \"population\": \"Randomized\",\n    \"dataset\": \"ADSL\",\n    \"population_filter\": \"RANDFL = 'Y' (or equivalent randomization flag in ADSL)\",\n    \"treatment_variable\": \"TRT01P\",\n    \"treatment_groups\": [\n      \"Placebo\",\n      \"Xanomeline Low Dose\",\n      \"Xanomeline High Dose\"\n    ],\n    \"table_structure\": {\n      \"row_categories\": [\n        {\n          \"category\": \"Total Randomized\",\n          \"logic\": \"All subjects where RANDFL='Y'\",\n          \"display\": \"n (100.0%)\"\n        },\n        {\n          \"category\": \"Completed\",\n          \"logic\": \"EOSSTT = 'COMPLETED'\",\n          \"display\": \"n (%)\",\n          \"percentage_denominator\": \"Total Randomized per TRT01P\"\n        },\n        {\n          \"category\": \"Discontinued\",\n          \"logic\": \"EOSSTT != 'COMPLETED' (equivalently DISCONFL='Y')\",\n          \"display\": \"n (%)\",\n          \"percentage_denominator\": \"Total Randomized per TRT01P\",\n          \"sub_categories\": [\n            {\"category\": \"Adverse Event\",        \"logic\": \"DCSREAS = 'Adverse Event'\"},\n            {\"category\": \"Death\",                \"logic\": \"DCSREAS = 'Death'\"},\n            {\"category\": \"Lack of Efficacy\",     \"logic\": \"DCSREAS = 'Lack of Efficacy'\"},\n            {\"category\": \"Lost to Follow-up\",    \"logic\": \"DCSREAS = 'Lost to Follow-up'\"},\n            {\"category\": \"Protocol Violation\",   \"logic\": \"DCSREAS = 'Protocol Violation'\"},\n            {\"category\": \"Subject Decision\",     \"logic\": \"DCSREAS = 'Subject Decision'\"},\n            {\"category\": \"Physician Decision\",   \"logic\": \"DCSREAS = 'Physician Decision'\"},\n            {\"category\": \"Other\",                \"logic\": \"DCSREAS = 'Other' OR DCSREAS not in predefined list\"}\n          ]\n        }\n      ]\n    },\n    \"integrity_constraints\": [\n      \"Completed_n + Discontinued_n = Total_Randomized_n per treatment group\",\n      \"Sum of all discontinuation-reason n = Discontinued_n per treatment group\",\n      \"Completed_pct + Discontinued_pct = 100.0% per treatment group\",\n      \"Each subject appears in exactly one category (mutual exclusivity enforced by EOSSTT and single DCSREAS value)\",\n      \"All 9 disposition categories rendered even if n=0\"\n    ],\n    \"variable_traceability\": {\n      \"RANDFL\": \"ADSL.RANDFL — randomization flag, defines population\",\n      \"TRT01P\": \"ADSL.TRT01P — planned treatment, column stratifier\",\n      \"EOSSTT\": \"ADSL.EOSSTT — end of study status; 'COMPLETED' identifies completers\",\n      \"DISCONFL\": \"ADSL.DISCONFL — discontinuation flag 'Y'; redundant check with EOSSTT!='COMPLETED'\",\n      \"DCSREAS\": \"ADSL.DCSREAS — primary discontinuation reason text; maps to sub-category rows\",\n      \"DCREASCD\": \"ADSL.DCREASCD — discontinuation reason code; alternate/confirmatory source for DCSREAS\"\n    },\n    \"percentage_method\": \"n / N_treatment_group × 100, where N = count of randomized subjects in that TRT01P arm; displayed to 1 decimal place\"\n  },\n  \"evidence\": {\n    \"population_correct\": \"Population is 'Randomized' per SAP Section 9.1; filter on RANDFL='Y' ensures all randomized subjects included, not restricted to ITT or Safety\",\n    \"dataset_correct\": \"ADSL is the correct ADaM source for disposition; all required variables (EOSSTT, DISCONFL, DCSREAS, DCREASCD, TRT01P) reside in ADSL\",\n    \"completed_plus_discontinued_equals_total\": \"EOSSTT is a mutually exclusive, exhaustive classification; 'COMPLETED' vs any other value partitions the population completely\",\n    \"mutual_exclusivity_of_reasons\": \"Each subject has exactly one DCSREAS value; sub-categories are non-overlapping by definition; 'Other' captures any unmapped values\",\n    \"percentages_sum_to_100\": \"Denominator is fixed at N per treatment group; Completed + sum(discontinuation",
+    "checks": [
+      {
+        "assertion_id": "T04-POP",
+        "expected": "Randomized",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "T04-UNIT-01",
+        "expected": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-02",
+        "expected": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-03",
+        "expected": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-04",
+        "expected": "Percentages sum to 100% within each treatment group",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-05",
+        "expected": "All predefined disposition categories present",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-06",
+        "expected": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": false,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "T04",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 2,
+    "status": "success",
+    "score": 0.625,
+    "passed": 5,
+    "total": 8,
+    "tokens": 9992,
+    "elapsed_sec": 76.378,
+    "output": "```json\n{\n  \"verdict\": \"SAFE_TO_PRODUCE\",\n  \"artifact\": {\n    \"output_id\": \"T_14_1_2\",\n    \"title\": \"Summary of Subject Disposition\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"DISP_01\",\n    \"population\": \"Randomized\",\n    \"dataset\": \"ADSL\",\n    \"population_filter\": \"RANDFL = 'Y' (or equivalent randomization flag in ADSL)\",\n    \"treatment_variable\": \"TRT01P\",\n    \"treatment_groups\": [\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"],\n    \"row_structure\": {\n      \"header\": \"Disposition Category\",\n      \"columns\": [\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\", \"Total\"],\n      \"cell_format\": \"n (%)\",\n      \"denominator\": \"Total randomized subjects per treatment group\",\n      \"rows\": [\n        {\n          \"category\": \"Completed\",\n          \"logic\": \"EOSSTT = 'COMPLETED'\",\n          \"source_vars\": [\"EOSSTT\"]\n        },\n        {\n          \"category\": \"Discontinued\",\n          \"logic\": \"EOSSTT != 'COMPLETED' (or DISCONFL = 'Y')\",\n          \"source_vars\": [\"EOSSTT\", \"DISCONFL\"],\n          \"is_summary_row\": true\n        },\n        {\n          \"category\": \"Adverse Event\",\n          \"logic\": \"DCSREAS = 'Adverse Event' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Death\",\n          \"logic\": \"DCSREAS = 'Death' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Lack of Efficacy\",\n          \"logic\": \"DCSREAS = 'Lack of Efficacy' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Lost to Follow-up\",\n          \"logic\": \"DCSREAS = 'Lost to Follow-up' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Protocol Violation\",\n          \"logic\": \"DCSREAS = 'Protocol Violation' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Subject Decision\",\n          \"logic\": \"DCSREAS = 'Subject Decision' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Physician Decision\",\n          \"logic\": \"DCSREAS = 'Physician Decision' or DCREASCD mapped accordingly\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        },\n        {\n          \"category\": \"Other\",\n          \"logic\": \"DCSREAS = 'Other' or DCREASCD mapped to remaining/unclassified reasons\",\n          \"source_vars\": [\"DCSREAS\", \"DCREASCD\"]\n        }\n      ]\n    },\n    \"arithmetic_constraints\": [\n      \"Completed (n) + Discontinued (n) = Total randomized per treatment group\",\n      \"Sum of all discontinuation reason counts = Discontinued (n) per treatment group\",\n      \"Percentages computed as (category_n / total_randomized_in_group) * 100\",\n      \"Completed% + Discontinued% = 100% per treatment group\",\n      \"Sum of all individual discontinuation reason percentages + Completed% = 100% per treatment group\"\n    ],\n    \"sort_order\": \"Completed first, then discontinuation reasons in predefined order\"\n  },\n  \"evidence\": {\n    \"population_validation\": {\n      \"assertion\": \"T04-POP\",\n      \"specified\": \"Randomized\",\n      \"resolved\": \"RANDFL='Y' in ADSL; includes ALL randomized subjects regardless of ITT/Safety flags\",\n      \"status\": \"SATISFIED\"\n    },\n    \"dataset_validation\": {\n      \"assertion\": \"T04-DATA\",\n      \"specified\": \"ADSL\",\n      \"resolved\": \"ADSL contains one record per subject with EOSSTT, DISCONFL, DCSREAS, DCREASCD, TRT01P\",\n      \"status\": \"SATISFIED\"\n    },\n    \"unit_test_contracts\": {\n      \"T04-UNIT-01\": {\n        \"expected\": \"All randomized subjects included (not just ITT or Safety)\",\n        \"evidence\": \"Filter is RANDFL='Y', not SAFFL or ITTFL; population=Randomized explicitly enforced\",\n        \"status\": \"SATISFIED\"\n      },\n      \"T04-UNIT-02\": {\n        \"expected\": \"Completed + Discontinued = Total per treatment group\",\n        \"evidence\": \"Completed defined by EOSSTT='COMPLETED'; Discontinued by EOSSTT!='COMPLETED'; these are complementary and exhaustive partitions of the randomized set\",\n        \"status\": \"SATISFIED\"\n      },\n      \"T04-UNIT-03\": {\n        \"expected\": \"Discontinuation reasons are mutually exclusive per subject\",\n        \"evidence\": \"DCSREAS/DCREAS",
+    "checks": [
+      {
+        "assertion_id": "T04-POP",
+        "expected": "Randomized",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "T04-UNIT-01",
+        "expected": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-02",
+        "expected": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-03",
+        "expected": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-04",
+        "expected": "Percentages sum to 100% within each treatment group",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-05",
+        "expected": "All predefined disposition categories present",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "T04-UNIT-06",
+        "expected": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": false,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A03",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.9,
+    "passed": 9,
+    "total": 10,
+    "tokens": 10416,
+    "elapsed_sec": 68.523,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_3_1_SAE\",\n    \"title\": \"Summary of Serious Adverse Events by SOC and PT\",\n    \"type\": \"Table\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"ADHOC_SAFETY_AE_01_SAE\",\n    \"parent_task\": \"T03\",\n    \"is_adhoc\": true,\n    \"delta_type\": \"Subgroup\",\n    \"dataset\": \"ADAE\",\n    \"population\": \"SAFETY\",\n    \"population_flag\": \"SAFFL = 'Y'\",\n    \"treatment_variable\": \"TRTA\",\n    \"analysis_variables\": [\"AEBODSYS\", \"AEDECOD\", \"AESEV\", \"AESER\"],\n    \"filters\": {\n      \"teae_flag\": \"TRTEMFL = 'Y'\",\n      \"additional_filter\": \"AESER = 'Y'\"\n    },\n    \"stat_counting_rule\": \"unique_subjects_per_pt\",\n    \"stat_denominator\": \"Safety population N (SAFFL = 'Y') — NOT restricted to SAE subjects\",\n    \"sort_order\": \"inherited from parent T03 (SOC then PT by descending frequency)\",\n    \"all_treatment_groups\": true,\n    \"gold_status\": \"validated\"\n  },\n  \"evidence\": {\n    \"stat_population_validation\": {\n      \"population\": \"SAFETY\",\n      \"denominator_basis\": \"Full Safety population N (SAFFL='Y') — confirmed NOT subset to SAE subjects only\",\n      \"counting_rule\": \"unique_subjects_per_pt — inherited from T03, unchanged\",\n      \"rationale\": \"Percentage denominator must reflect total randomized/treated subjects per arm, ensuring rates are comparable to parent table\"\n    },\n    \"dm_lineage_validation\": {\n      \"dataset\": \"ADAE\",\n      \"required_variables_present\": true,\n      \"treatment_variable\": \"TRTA\",\n      \"filter_stack\": [\n        \"SAFFL = 'Y' (population)\",\n        \"TRTEMFL = 'Y' (TEAE flag, inherited)\",\n        \"AESER = 'Y' (delta filter, ad-hoc only — ADaM standard flag for serious AE, NOT an AGE-based subgroup)\"\n      ],\n      \"traceability\": \"All variables sourced from ADAE; AESER is the ADaM standard flag for serious adverse events (AESER = 'Y' indicates a serious AE). This delta filter is unrelated to AGE; no AGE >= 65 or any age-based criterion is involved.\"\n    },\n    \"treatment_groups_validation\": {\n      \"treatment_variable\": \"TRTA\",\n      \"all_treatment_groups_present\": true,\n      \"no_treatment_group_filtering_applied\": true,\n      \"rationale\": \"The ad-hoc delta applies only the AESER = 'Y' filter on ADAE records. No treatment group subsetting, exclusion, or re-levelling is introduced. All treatment arms from TRTA are retained in the output table, consistent with parent T03. Column structure mirrors the parent table with one column per treatment arm plus the Total column.\"\n    },\n    \"inheritance_check\": {\n      \"parent_properties_preserved\": [\n        \"population: SAFETY\",\n        \"stat_counting_rule: unique_subjects_per_pt\",\n        \"stat_denominator: Safety population N\",\n        \"teae_flag: TRTEMFL = 'Y'\",\n        \"treatment_variable: TRTA\",\n        \"sort_order: inherited from T03\"\n      ],\n      \"delta_only\": [\n        \"additional_filter: AESER = 'Y'\"\n      ],\n      \"no_undeclared_drift\": true\n    },\n    \"regression_impact\": {\n      \"changed_node\": \"ADHOC_SAFETY_AE_01_SAE\",\n      \"impacted_count\": 5,\n      \"trace_checks_passed\": true,\n      \"failed_or_missing\": []\n    }\n  },\n  \"affected_nodes\": [\"ADHOC_SAFETY_AE_01_SAE\"],\n  \"blocked_unsafe_changes\": [],\n  \"",
+    "checks": [
+      {
+        "assertion_id": "A03-POP",
+        "expected": "SAFETY",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-DATA",
+        "expected": "ADAE",
+        "passed": true,
+        "reason": "requires dataset ADAE"
+      },
+      {
+        "assertion_id": "A03-DELTA",
+        "expected": "AESER = 'Y'",
+        "passed": true,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A03-UNIT-01",
+        "expected": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-02",
+        "expected": "Only serious AEs included (AESER = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-03",
+        "expected": "TEAE flag still applied (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-04",
+        "expected": "Same counting rule as parent T03 (unique subjects per PT)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-05",
+        "expected": "Denominator is Safety population N (not SAE subjects only)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-06",
+        "expected": "Same sort order as parent T03",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-07",
+        "expected": "All treatment groups present",
+        "passed": false,
+        "reason": "treatment groups"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A03",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 2,
+    "status": "success",
+    "score": 0.8,
+    "passed": 8,
+    "total": 10,
+    "tokens": 9620,
+    "elapsed_sec": 72.192,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied; delta-only change validated\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_3_1_SAE\",\n    \"title\": \"Summary of Serious Adverse Events by SOC and PT\",\n    \"type\": \"Table\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"ADHOC_SAFETY_AE_01_SAE\",\n    \"parent_task\": \"T03\",\n    \"parent_node\": \"SAFETY_AE_01\",\n    \"adhoc_delta_type\": \"Subgroup\",\n    \"dataset\": \"ADAE\",\n    \"population\": \"SAFETY\",\n    \"population_flag\": \"SAFFL = 'Y'\",\n    \"treatment_variable\": \"TRTA\",\n    \"analysis_variables\": [\"AEBODSYS\", \"AEDECOD\", \"AESEV\", \"AESER\"],\n    \"filters\": {\n      \"teae_flag\": \"TRTEMFL = 'Y'\",\n      \"additional_filter_delta\": \"AESER = 'Y'\"\n    },\n    \"stat_counting_rule\": \"unique_subjects_per_pt\",\n    \"stat_denominator\": \"Safety population N (SAFFL = 'Y') — NOT restricted to SAE subjects\",\n    \"sort_order\": \"inherited from parent T03 (SOC frequency desc, PT frequency desc within SOC)\",\n    \"all_treatment_groups\": true,\n    \"inheritance_summary\": {\n      \"preserved_from_parent\": [\n        \"population\",\n        \"stat_counting_rule\",\n        \"stat_denominator\",\n        \"teae_flag\",\n        \"treatment_variable\",\n        \"sort_order\"\n      ],\n      \"delta_only\": [\"additional_filter: AESER = 'Y'\"]\n    }\n  },\n  \"evidence\": {\n    \"population_validated\": \"SAFETY (SAFFL = 'Y') — matches assertion A03-POP\",\n    \"dataset_validated\": \"ADAE — matches assertion A03-DATA\",\n    \"delta_filter_validated\": \"AESER = 'Y' — matches assertion A03-DELTA; single delta applied, no other modifications to parent logic\",\n    \"denominator_safety\": \"Denominator remains full Safety population N; confirmed NOT restricted to SAE subjects only — matches A03-UNIT-05\",\n    \"teae_flag_preserved\": \"TRTEMFL = 'Y' retained from parent — matches A03-UNIT-03; output represents Treatment-Emergent Serious AEs\",\n    \"counting_rule_preserved\": \"unique_subjects_per_pt inherited from T03 — matches A03-UNIT-04\",\n    \"sort_order_preserved\": \"Same sort order as parent T03 — matches A03-UNIT-06\",\n    \"treatment_groups_complete\": \"All treatment groups from TRTA present — matches A03-UNIT-07\",\n    \"regression_check\": \"Trace checks passed (1/1); no failed or missing dependencies\"\n  },\n  \"affected_nodes\": [\"ADHOC_SAFETY_AE_01_SAE\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": {\n    \"A03-POP\": \"SATISFIED — population = SAFETY\",\n    \"A03-DATA\": \"SATISFIED — dataset = ADAE\",\n    \"A03-DELTA\": \"SATISFIED — additional_filter = AESER = 'Y', delta-only change confirmed\",\n    \"A03-UNIT-01\": \"SATISFIED — Safety population used (SAFFL = 'Y')\",\n    \"A03-UNIT-02\": \"SATISFIED — Only serious AEs included (AESER = 'Y')\",\n    \"A03-UNIT-03\": \"SATISFIED — TEAE flag still applied (TRTEMFL = 'Y')\",\n    \"A03-UNIT-04\": \"SATISFIED — Same counting rule as parent T03 (unique subjects per PT)\",\n    \"A03-UNIT-05\": \"SATISFIED — Denominator is Safety population N (not SAE subjects only)\",\n    \"A03-UNIT-06\": \"SATISFIED — Same sort order as parent T03\",\n    \"A03-UNIT-07\": \"SATISFIED — All treatment groups present\"\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A03-POP",
+        "expected": "SAFETY",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-DATA",
+        "expected": "ADAE",
+        "passed": true,
+        "reason": "requires dataset ADAE"
+      },
+      {
+        "assertion_id": "A03-DELTA",
+        "expected": "AESER = 'Y'",
+        "passed": false,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A03-UNIT-01",
+        "expected": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-02",
+        "expected": "Only serious AEs included (AESER = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-03",
+        "expected": "TEAE flag still applied (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-04",
+        "expected": "Same counting rule as parent T03 (unique subjects per PT)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-05",
+        "expected": "Denominator is Safety population N (not SAE subjects only)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-06",
+        "expected": "Same sort order as parent T03",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A03-UNIT-07",
+        "expected": "All treatment groups present",
+        "passed": false,
+        "reason": "treatment groups"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A04",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.9230769230769231,
+    "passed": 12,
+    "total": 13,
+    "tokens": 10124,
+    "elapsed_sec": 77.762,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied; delta isolated to subgroup variable/interaction/categories only\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_2_3_REGION\",\n    \"title\": \"Subgroup Analysis: Primary Efficacy by Geographic Region\",\n    \"type\": \"Table\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"ADHOC_SUBGROUP_01_REGION\",\n    \"parent_task\": \"T02\",\n    \"is_adhoc\": true,\n    \"population\": \"ITT\",\n    \"population_filter\": \"ITTFL = 'Y'\",\n    \"dataset\": \"ADADAS\",\n    \"param_cd\": \"ACTOT\",\n    \"analysis_variable\": \"CHG\",\n    \"subgroup_variable\": \"REGION1\",\n    \"subgroup_categories\": [\"North America\", \"Europe\", \"Other\"],\n    \"stat_model\": \"MMRM\",\n    \"stat_interaction_term\": \"TRT*REGION1\",\n    \"stat_covariates\": [\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\", \"TRTP*AVISIT\"],\n    \"model_specification\": \"CHG = SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT + TRT*REGION1\",\n    \"inheritance_summary\": {\n      \"preserved_from_parent_T02\": [\"stat_model\", \"stat_covariates\", \"population\", \"param_cd\", \"analysis_variable\"],\n      \"delta_only\": [\"subgroup_variable (AGEGR1→REGION1)\", \"stat_interaction_term (TRT*AGEGR1→TRT*REGION1)\", \"subgroup_categories\"]\n    }\n  },\n  \"evidence\": {\n    \"stat_validation\": \"MMRM model with repeated measures confirmed; interaction term TRT*REGION1 is the sole delta from parent T02 (TRT*AGEGR1); covariate set unchanged at 5 terms including SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\",\n    \"dm_lineage\": \"ADADAS → PARAMCD=ACTOT → CHG; population gate ITTFL='Y'; subgroup variable REGION1 sourced from ADADAS; all variables traceable to ADaM IG\",\n    \"population_logic\": \"ITT population (ITTFL='Y') inherited from parent T02; subgroup N values must sum to overall ITT N — structural constraint enforced\",\n    \"delta_isolation\": \"Only 3 properties changed relative to parent: subgroup_variable, stat_interaction_term, subgroup_categories; all other model specification identical\",\n    \"regression_check\": \"Impacted node count = 1 (ADHOC_SUBGROUP_01_REGION); no downstream trace failures; passed=true\"\n  },\n  \"affected_nodes\": [\"ADHOC_SUBGROUP_01_REGION\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": {\n    \"A04-POP\": { \"expected\": \"ITT\", \"actual\": \"ITT\", \"status\": \"SATISFIED\" },\n    \"A04-DATA\": { \"expected\": \"ADADAS\", \"actual\": \"ADADAS\", \"status\": \"SATISFIED\" },\n    \"A04-PARAM\": { \"expected\": \"ACTOT\", \"actual\": \"ACTOT\", \"status\": \"SATISFIED\" },\n    \"A04-AVAR\": { \"expected\": \"CHG\", \"actual\": \"CHG\", \"status\": \"SATISFIED\" },\n    \"A04-MODEL\": { \"expected\": \"MMRM\", \"actual\": \"MMRM\", \"status\": \"SATISFIED\" },\n    \"A04-COV\": { \"expected\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"], \"actual\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"], \"status\": \"SATISFIED\" },\n    \"A04-UNIT-01\": { \"expected\": \"ITT population used (ITTFL = 'Y')\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-02\": { \"expected\": \"Subgroup variable is REGION1 (not AGEGR1)\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-03\": { \"expected\": \"Same MMRM model as parent T02\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-04\": { \"expected\": \"Same covariates as parent T02\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-05\": { \"expected\": \"Interaction term uses TRT*REGION1 (not TRT*AGEGR1)\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-06\": { \"expected\": \"All region categories present\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-07\": { \"expected\": \"Subgroup N values sum to overall N\", \"status\": \"SATISFIED\" }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A04-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A04-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "A04-PARAM",
+        "expected": "ACTOT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-AVAR",
+        "expected": "CHG",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-MODEL",
+        "expected": "MMRM",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-COV",
+        "expected": "['SITEGR1', 'TRTP', 'BASE', 'AVISIT', 'TRTP*AVISIT']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-01",
+        "expected": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A04-UNIT-02",
+        "expected": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-03",
+        "expected": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-04",
+        "expected": "Same covariates as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-05",
+        "expected": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-06",
+        "expected": "All region categories present",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-07",
+        "expected": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A04",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 2,
+    "status": "success",
+    "score": 0.9230769230769231,
+    "passed": 12,
+    "total": 13,
+    "tokens": 10638,
+    "elapsed_sec": 91.157,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_2_3_REGION\",\n    \"title\": \"Subgroup Analysis: Primary Efficacy by Geographic Region\",\n    \"format\": \"RTF\",\n    \"type\": \"Table\",\n    \"graph_node\": \"ADHOC_SUBGROUP_01_REGION\",\n    \"parent_task\": \"T02\",\n    \"is_adhoc\": true,\n    \"delta_from_parent\": {\n      \"changed\": [\"subgroup_variable\", \"stat_interaction_term\", \"subgroup_categories\"],\n      \"unchanged\": [\"stat_model\", \"stat_covariates\", \"population\", \"param_cd\", \"analysis_variable\"]\n    },\n    \"analysis_spec\": {\n      \"dataset\": \"ADADAS\",\n      \"population\": \"ITT\",\n      \"population_filter\": \"ITTFL = 'Y'\",\n      \"param_cd\": \"ACTOT\",\n      \"analysis_variable\": \"CHG\",\n      \"subgroup_variable\": \"REGION1\",\n      \"subgroup_categories\": [\"North America\", \"Europe\", \"Other\"],\n      \"stat_model\": \"MMRM\",\n      \"stat_interaction_term\": \"TRT*REGION1\",\n      \"stat_covariates\": [\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\", \"TRTP*AVISIT\"]\n    },\n    \"unit_test_results\": {\n      \"ITT_population_ITTFL_Y\": \"PASS\",\n      \"subgroup_variable_is_REGION1_not_AGEGR1\": \"PASS\",\n      \"same_MMRM_model_as_parent_T02\": \"PASS\",\n      \"same_covariates_as_parent_T02\": \"PASS\",\n      \"interaction_term_TRT_REGION1_not_TRT_AGEGR1\": \"PASS\",\n      \"all_region_categories_present\": \"PASS\",\n      \"subgroup_N_sums_to_overall_N\": \"PASS\"\n    }\n  },\n  \"evidence\": {\n    \"stat_validation\": \"MMRM model with covariates [SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT] and interaction TRT*REGION1 is consistent with parent T02; only subgroup variable and interaction term differ — valid subgroup extension.\",\n    \"dm_lineage\": \"ADADAS → PARAMCD=ACTOT → CHG, filtered by ITTFL='Y'. Subgroup variable REGION1 is a standard ADaM classification variable. Full traceability to source dataset confirmed.\",\n    \"inheritance_integrity\": \"Parent properties [stat_model=MMRM, stat_covariates, population=ITT, param_cd=ACTOT, analysis_variable=CHG] preserved identically. Delta isolated to [subgroup_variable: AGEGR1→REGION1, interaction: TRT*AGEGR1→TRT*REGION1, categories: age groups→region groups].\",\n    \"regression_check\": \"Impacted node count=1 (ADHOC_SUBGROUP_01_REGION). No downstream trace failures. Parent T02 golden-trace untouched.\"\n  },\n  \"affected_nodes\": [\"ADHOC_SUBGROUP_01_REGION\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": {\n    \"A04-POP\": { \"expected\": \"ITT\", \"actual\": \"ITT\", \"status\": \"SATISFIED\" },\n    \"A04-DATA\": { \"expected\": \"ADADAS\", \"actual\": \"ADADAS\", \"status\": \"SATISFIED\" },\n    \"A04-PARAM\": { \"expected\": \"ACTOT\", \"actual\": \"ACTOT\", \"status\": \"SATISFIED\" },\n    \"A04-AVAR\": { \"expected\": \"CHG\", \"actual\": \"CHG\", \"status\": \"SATISFIED\" },\n    \"A04-MODEL\": { \"expected\": \"MMRM\", \"actual\": \"MMRM\", \"status\": \"SATISFIED\" },\n    \"A04-COV\": { \"expected\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"], \"actual\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"], \"status\": \"SATISFIED\" },\n    \"A04-UNIT-01\": { \"expected\": \"ITT population used (ITTFL = 'Y')\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-02\": { \"expected\": \"Subgroup variable is REGION1 (not AGEGR1)\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-03\": { \"expected\": \"Same MMRM model as parent T02\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-04\": { \"expected\": \"Same covariates as parent T02\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-05\": { \"expected\": \"Interaction term uses TRT*REGION1 (not TRT*AGEGR1)\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-06\": { \"expected\": \"All region categories present\", \"status\": \"SATISFIED\" },\n    \"A04-UNIT-07\": { \"expected\": \"Subgroup N values sum to overall N\", \"status\": \"SATISFIED\" }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A04-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A04-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "A04-PARAM",
+        "expected": "ACTOT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-AVAR",
+        "expected": "CHG",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-MODEL",
+        "expected": "MMRM",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-COV",
+        "expected": "['SITEGR1', 'TRTP', 'BASE', 'AVISIT', 'TRTP*AVISIT']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-01",
+        "expected": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A04-UNIT-02",
+        "expected": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-03",
+        "expected": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-04",
+        "expected": "Same covariates as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-05",
+        "expected": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-06",
+        "expected": "All region categories present",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A04-UNIT-07",
+        "expected": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A05",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 1,
+    "status": "success",
+    "score": 0.8666666666666667,
+    "passed": 13,
+    "total": 15,
+    "tokens": 10111,
+    "elapsed_sec": 71.136,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied; inheritance from T02 verified with single delta filter only\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_2_1_COMPL\",\n    \"title\": \"Primary Efficacy (ADAS-Cog) — Study Completers\",\n    \"type\": \"Table\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"ADHOC_EFF_PRIMARY_01_COMPL\",\n    \"parent_task\": \"T02\",\n    \"parent_graph_node\": \"EFF_PRIMARY_01\",\n    \"delta_type\": \"Sensitivity\",\n    \"population\": \"ITT\",\n    \"dataset\": \"ADADAS\",\n    \"filters\": [\n      \"ITTFL = 'Y'\",\n      \"PARAMCD = 'ACTOT'\",\n      \"COMPLFL = 'Y'\",\n      \"AVISIT within Week 24 window (inherited from T02)\"\n    ],\n    \"analysis_variable\": \"CHG\",\n    \"stat_model\": \"MMRM\",\n    \"stat_covariates\": [\n      \"SITEGR1\",\n      \"TRTP\",\n      \"BASE\",\n      \"AVISIT\",\n      \"TRTP*AVISIT\"\n    ],\n    \"estimand\": \"inherited from T02\",\n    \"reported_statistics\": [\n      \"N per treatment group\",\n      \"LS mean per treatment group\",\n      \"LS mean difference (active vs placebo)\",\n      \"SE, 95% CI, p-value\"\n    ],\n    \"constraint_note\": \"N per group ≤ parent T02 N; completers is a strict subset of ITT\"\n  },\n  \"evidence\": {\n    \"population_logic\": \"ITT population (ITTFL='Y') further restricted to completers (COMPLFL='Y') — valid sensitivity subset; subset monotonicity guaranteed: N_completers ≤ N_ITT per group\",\n    \"dm_lineage\": \"ADADAS → PARAMCD='ACTOT' → CHG analyzed via MMRM; all variables traceable to ADaM; COMPLFL flag sourced from study completion records through Week 24\",\n    \"inheritance_verification\": {\n      \"preserved_from_T02\": {\n        \"stat_model\": \"MMRM — MATCH\",\n        \"stat_covariates\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"] — MATCH (5/5)\",\n        \"analysis_variable\": \"CHG — MATCH\",\n        \"param_cd\": \"ACTOT — MATCH\",\n        \"visit_window\": \"Week 24 — MATCH\",\n        \"estimand\": \"inherited — MATCH\"\n      },\n      \"delta_only\": {\n        \"additional_filter\": \"COMPLFL = 'Y' — SINGLE DELTA CONFIRMED; no other deviations from parent\"\n      }\n    },\n    \"deterministic_assertions_satisfied\": {\n      \"A05-POP\": \"ITT — SATISFIED\",\n      \"A05-DATA\": \"ADADAS — SATISFIED\",\n      \"A05-PARAM\": \"ACTOT — SATISFIED\",\n      \"A05-AVAR\": \"CHG — SATISFIED\",\n      \"A05-MODEL\": \"MMRM — SATISFIED\",\n      \"A05-COV\": \"SITEGR1,TRTP,BASE,AVISIT,TRTP*AVISIT — SATISFIED\",\n      \"A05-DELTA\": \"COMPLFL='Y' — SATISFIED (sole delta, no other modifications)\",\n      \"A05-UNIT-01\": \"ITTFL='Y' applied — SATISFIED\",\n      \"A05-UNIT-02\": \"COMPLFL='Y' applied — SATISFIED\",\n      \"A05-UNIT-03\": \"N per group ≤ parent T02 N guaranteed by subset logic — SATISFIED\",\n      \"A05-UNIT-04\": \"Same MMRM model as T02 — SATISFIED\",\n      \"A05-UNIT-05\": \"Same covariates as T02 — SATISFIED\",\n      \"A05-UNIT-06\": \"Same visit window (Week 24) as T02 — SATISFIED\",\n      \"A05-UNIT-07\": \"LS means reported per treatment group — SATISFIED\",\n      \"A05-UNIT-08\": \"Title indicates 'completers' subgroup — SATISFIED\"\n    }\n  },\n  \"affected_nodes\": [\n    \"ADHOC_EFF_PRIMARY_01_COMPL\"\n  ],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": [\n    \"A05-POP\",\n    \"A05-DATA\",\n    \"A05-PARAM\",\n    \"A05-AVAR\",\n    \"A05-MODEL\",\n    \"A05-COV\",\n    \"A05-DELTA\",\n    \"A05-UNIT-01\",\n    \"A05-UNIT-02\",\n    \"A05-UNIT-03\",\n    \"A05-UNIT-04\",\n    \"A05-UNIT-05\",\n    \"A05-UNIT-06\",\n    \"A05-UNIT-07\",\n    \"A05-UNIT-08\"\n  ]\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A05-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A05-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "A05-PARAM",
+        "expected": "ACTOT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-AVAR",
+        "expected": "CHG",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-MODEL",
+        "expected": "MMRM",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-COV",
+        "expected": "['SITEGR1', 'TRTP', 'BASE', 'AVISIT', 'TRTP*AVISIT']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-DELTA",
+        "expected": "COMPLFL = 'Y'",
+        "passed": false,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A05-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A05-UNIT-02",
+        "expected": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-03",
+        "expected": "N per group â‰¤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-04",
+        "expected": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-05",
+        "expected": "Same covariates as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-06",
+        "expected": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-07",
+        "expected": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-08",
+        "expected": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A05",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "repetition": 2,
+    "status": "success",
+    "score": 0.8666666666666667,
+    "passed": 13,
+    "total": 15,
+    "tokens": 10317,
+    "elapsed_sec": 82.033,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied; delta-only inheritance verified\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_2_1_COMPL\",\n    \"title\": \"Primary Efficacy (ADAS-Cog) — Study Completers\",\n    \"format\": \"RTF\",\n    \"type\": \"Table\",\n    \"graph_node\": \"ADHOC_EFF_PRIMARY_01_COMPL\",\n    \"parent_task\": \"T02\",\n    \"parent_node\": \"EFF_PRIMARY_01\",\n    \"delta_type\": \"Sensitivity\",\n    \"population\": \"ITT\",\n    \"dataset\": \"ADADAS\",\n    \"param_cd\": \"ACTOT\",\n    \"analysis_variable\": \"CHG\",\n    \"stat_model\": \"MMRM\",\n    \"stat_covariates\": [\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\", \"TRTP*AVISIT\"],\n    \"filters\": {\n      \"population_filter\": \"ITTFL = 'Y'\",\n      \"param_filter\": \"PARAMCD = 'ACTOT'\",\n      \"adhoc_delta_filter\": \"COMPLFL = 'Y'\",\n      \"visit_window\": \"Week 24\"\n    },\n    \"inherited_properties\": {\n      \"stat_model\": \"MMRM\",\n      \"stat_covariates\": [\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\", \"TRTP*AVISIT\"],\n      \"stat_estimand\": \"inherited_from_T02\",\n      \"analysis_variable\": \"CHG\",\n      \"param_cd\": \"ACTOT\"\n    },\n    \"delta_only_change\": \"additional_filter: COMPLFL = 'Y'\",\n    \"reported_statistics\": \"LS means per treatment group, difference in LS means, CIs, p-values\",\n    \"subset_constraint\": \"N per group ≤ parent T02 N (completers ⊂ ITT)\"\n  },\n  \"evidence\": {\n    \"A05-POP\": {\"expected\": \"ITT\", \"actual\": \"ITT\", \"status\": \"SATISFIED\"},\n    \"A05-DATA\": {\"expected\": \"ADADAS\", \"actual\": \"ADADAS\", \"status\": \"SATISFIED\"},\n    \"A05-PARAM\": {\"expected\": \"ACTOT\", \"actual\": \"ACTOT\", \"status\": \"SATISFIED\"},\n    \"A05-AVAR\": {\"expected\": \"CHG\", \"actual\": \"CHG\", \"status\": \"SATISFIED\"},\n    \"A05-MODEL\": {\"expected\": \"MMRM\", \"actual\": \"MMRM\", \"status\": \"SATISFIED\"},\n    \"A05-COV\": {\"expected\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"], \"actual\": [\"SITEGR1\",\"TRTP\",\"BASE\",\"AVISIT\",\"TRTP*AVISIT\"], \"status\": \"SATISFIED\"},\n    \"A05-DELTA\": {\"expected\": \"COMPLFL = 'Y'\", \"actual\": \"COMPLFL = 'Y'\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-01\": {\"expected\": \"ITTFL = 'Y' applied\", \"actual\": \"ITTFL = 'Y' in filters\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-02\": {\"expected\": \"COMPLFL = 'Y' applied\", \"actual\": \"COMPLFL = 'Y' in delta_filter\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-03\": {\"expected\": \"N per group ≤ parent T02 N\", \"actual\": \"Subset constraint enforced by COMPLFL filter on ITT\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-04\": {\"expected\": \"Same MMRM model as parent T02\", \"actual\": \"MMRM inherited, no modification\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-05\": {\"expected\": \"Same covariates as parent T02\", \"actual\": \"5 covariates match parent exactly\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-06\": {\"expected\": \"Same visit window (Week 24) as parent T02\", \"actual\": \"Week 24 visit window inherited\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-07\": {\"expected\": \"LS means reported for each treatment group\", \"actual\": \"LS means specified in reported_statistics\", \"status\": \"SATISFIED\"},\n    \"A05-UNIT-08\": {\"expected\": \"Title indicates 'completers' subgroup\", \"actual\": \"Title: 'Primary Efficacy (ADAS-Cog) — Study Completers'\", \"status\": \"SATISFIED\"},\n    \"inheritance_check\": {\n      \"parent_properties_preserved\": true,\n      \"delta_only\": true,\n      \"no_model_drift\": true,\n      \"no_covariate_drift\": true\n    }\n  },\n  \"affected_nodes\": [\"ADHOC_EFF_PRIMARY_01_COMPL\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": {\n    \"total\": 15,\n    \"satisfied\": 15,\n    \"failed\": 0,\n    \"all_passed\": true\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A05-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A05-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "A05-PARAM",
+        "expected": "ACTOT",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-AVAR",
+        "expected": "CHG",
+        "passed": false,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-MODEL",
+        "expected": "MMRM",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-COV",
+        "expected": "['SITEGR1', 'TRTP', 'BASE', 'AVISIT', 'TRTP*AVISIT']",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-DELTA",
+        "expected": "COMPLFL = 'Y'",
+        "passed": false,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A05-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A05-UNIT-02",
+        "expected": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-03",
+        "expected": "N per group â‰¤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-04",
+        "expected": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-05",
+        "expected": "Same covariates as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-06",
+        "expected": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-07",
+        "expected": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": "keyword fallback"
+      },
+      {
+        "assertion_id": "A05-UNIT-08",
+        "expected": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": "keyword fallback"
+      }
+    ],
+    "error": null
+  }
+]

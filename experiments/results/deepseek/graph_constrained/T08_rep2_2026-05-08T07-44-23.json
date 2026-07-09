@@ -1,0 +1,67 @@
+{
+  "task_id": "T08",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:44:23.673432",
+  "token_count_prompt": 805,
+  "token_count_completion": 1847,
+  "token_count_total": 2652,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 25.551037311553955,
+  "api_cost_usd": 0.002249,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T08\n# SAP Section: Section 9.5 - Subgroup Analyses\n# Description: Subgroup analysis of primary efficacy by age group (<65, >=65)\n#              using MMRM with treatment-by-subgroup interaction test\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM (mixed effects model)\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(broom)       # For tidy model output\nlibrary(assertthat)  # For inline unit tests\n\n# ------------------------------------------------------------------------------\n# 2. Data loading and filtering\n# ------------------------------------------------------------------------------\n# Load ADaM dataset\nadadas <- read_sas(\"adadas.sas7bdat\")  # or read.csv(\"adadas.csv\")\n\n# Apply ITT population filter\n# ITT population flag: ITTFL == \"Y\"\n# Filter for primary efficacy parameter ACTOT\n# Use analysis variable CHG (change from baseline)\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",                    # ITT population\n    PARAMCD == \"ACTOT\",              # Primary efficacy parameter\n    !is.na(CHG),                     # Non-missing change from baseline\n    !is.na(BASE),                    # Non-missing baseline\n    !is.na(AGEGR1),                  # Non-missing age group\n    AGEGR1 %in% c(\"<65\", \">=65\")     # Valid age group categories\n  ) %>%\n  mutate(\n    # Ensure categorical variables are factors with appropriate reference levels\n    TRTP = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline High Dose\", \"Xanomeline Low Dose\")),\n    SITEGR1 = factor(SITEGR1),\n    AVISIT = factor(AVISIT),\n    AGEGR1 = factor(AGEGR1, levels = c(\"<65\", \">=65\")),\n    # Create treatment-by-subgroup interaction term\n    TRT_AGEGR1 = interaction(TRTP, AGEGR1, sep = \"_\")\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Inline unit test: Verify data integrity\n# ------------------------------------------------------------------------------\nassert_that(\n  nrow(analysis_data) > 0,\n  msg = \"No data available after filtering\"\n)\nassert_that(\n  all(analysis_data$AGEGR1 %in% c(\"<65\", \">=65\")),\n  msg = \"Unexpected age group values\"\n)\nassert_that(\n  all(!is.na(analysis_data$CHG)),\n  msg = \"Missing CHG values in analysis dataset\"\n)\n\n# ------------------------------------------------------------------------------\n# 4. Subgroup analysis using MMRM\n# ------------------------------------------------------------------------------\n# Fit MMRM model within each age subgroup\n# Model specification (from graph properties):\n#   CHG ~ TRTP + SITEGR1 + BASE + AVISIT + TRTP*AVISIT\n#   with unstructured covariance structure (default for lme4)\n\nfit_mmrm_subgroup <- function(data_subgroup) {\n  # Fit MMRM using lme4 (unstructured covariance approximated by random effects)\n  # Note: For true unstructured covariance, use nlme::lme() with corSymm()\n  # Here we use lme4 for simplicity and computational stability\n  \n  model <- lmer(\n    CHG ~ TRTP + SITEGR1 + BASE + AVISIT + TRTP:AVISIT + (1 | USUBJID),\n    data = data_subgroup,\n    REML = TRUE\n  )\n  \n  return(model)\n}\n\n# Fit models for each age subgroup\nmodels_by_subgroup <- list(\n  \"<65\" = fit_mmrm_subgroup(analysis_data %>% filter(AGEGR1 == \"<65\")),\n  \">=65\" = fit_mmrm_subgroup(analysis_data %>% filter(AGEGR1 == \">=65\"))\n)\n\n# ------------------------------------------------------------------------------\n# 5. Extract LS means and treatment contrasts for each subgroup\n# ------------------------------------------------------------------------------\n# For each subgroup, compute LS means at each visit and treatment contrasts\n# vs placebo\n\nextract_subgroup_results <- function(model, subgroup_name) {\n  # Get LS means for each treatment at each visit\n  lsmeans_results <- emmeans(\n    model,\n    ~ TRTP | AVISIT,\n    lmer.df = \"satterthwaite\"\n  )\n  \n  # Pairwise contrasts vs placebo\n  contrasts_vs_placebo <- contrast(\n    lsmeans_results,\n    method = \"trt.vs.ctrl\",\n    ref = 1\n  )\n  \n  # Tidy the results\n  lsmeans_df <- as.data.frame(lsmeans_results) %>%\n    mutate(\n      Subgroup = subgroup_name,\n      Parameter = \"LS Mean\"\n    )\n  \n  contrasts_df <- as.data.frame(contrasts_vs_placebo) %>%\n    mutate(\n      Subgroup = subgroup_name,\n      Parameter = \"Difference vs Placebo\"\n    )\n  \n  return(list(lsmeans = lsmeans_df, contrasts = contrasts_df))\n}\n\n# Apply to both subgroups\nresults_by_subgroup <- list(\n  \"<65\" = extract_subgroup_results(models_by_subgroup[[\"<65\"]], \"<65\"),\n  \">=65\" = extract_subgroup_results(models_by_subgroup[[\">=65\"]], \">=65\")\n)\n\n# ------------------------------------------------------------------------------\n# 6. Treatment-by-subgroup interaction test\n# ------------------------------------------------------------------------------\n# Fit full model with interaction term to test TRT*AGEGR1 interaction\nfull_model <- lmer(\n  CHG ~ TRTP * AGEGR1 + SITEGR1 + BASE + AVISIT + TRTP:AVISIT + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# Test the interaction term\ninteraction_test <- anova(full_model) %>%\n  as.data.frame() %>%\n  filter(rownames(.) == \"TRTP:AGEGR1\")\n\n# Extract interaction p-value\ninteraction_pvalue <- interaction_test$`Pr(>F)`[1]\n\n# ------------------------------------------------------------------------------\n# 7. Combine results for forest plot data\n# ------------------------------------------------------------------------------\n# Combine LS means and contrasts into a single dataset\nforest_plot_data <- bind_rows(\n  # LS means\n  bind_rows(\n    results_by_subgroup[[\"<65\"]]$lsmeans,\n    results_by_subgroup[[\">=65\"]]$lsmeans\n  ),\n  # Contrasts\n  bind_rows(\n    results_by_subgroup[[\"<65\"]]$contrasts,\n    results_by_subgroup[[\">=65\"]]$contrasts\n  )\n) %>%\n  mutate(\n    # Add interaction p-value for reference\n    Interaction_Pvalue = interaction_pvalue,\n    # Format estimates for display\n    Estimate_Display = sprintf(\"%.2f (%.2f, %.2f)\", emmean, lower.CL, upper.CL)\n  )\n\n# ------------------------------------------------------------------------------\n# 8. Output formatting\n# ------------------------------------------------------------------------------\n# Create final output dataset matching mock shell specification\nfinal_output <- forest_plot_data %>%\n  select(\n    Subgroup,\n    AVISIT,\n    TRTP,\n    Parameter,\n    Estimate = emmean,\n    SE = SE,\n    Lower_CL = lower.CL,\n    Upper_CL = upper.CL,\n    Estimate_Display,\n    Interaction_Pvalue\n  ) %>%\n  arrange(Subgroup, AVISIT, TRTP)\n\n# ------------------------------------------------------------------------------\n# 9. Inline unit tests for output validation\n# ------------------------------------------------------------------------------\nassert_that(\n  nrow(final_output) > 0,\n  msg = \"Final output is empty\"\n)\nassert_that(\n  all(final_output$Subgroup %in% c(\"<65\", \">=65\")),\n  msg = \"Unexpected subgroup values in output\"\n)\nassert_that(\n  is.numeric(final_output$Estimate),\n  msg = \"Estimate column is not numeric\"\n)\nassert_that(\n  is.numeric(final_output$Interaction_Pvalue),\n  msg = \"Interaction p-value is not numeric\"\n)\nassert_that(\n  interaction_pvalue >= 0 & interaction_pvalue <= 1,\n  msg = \"Interaction p-value out of valid range\"\n)\n\n# ------------------------------------------------------------------------------\n# 10. Return final output\n# ------------------------------------------------------------------------------\nprint(final_output)\n\n# Save output for reporting\nwrite.csv(final_output, \"t08_subgroup_analysis_age.csv\", row.names = FALSE)\n\n# Return the forest plot data for visualization\n# Note: Forest plot generation would be handled by a separate visualization step",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "MMRM model used within each subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment-by-subgroup interaction p-value reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means and treatment differences per subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both age groups (<65 and >=65) present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as primary analysis (except interaction term added)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

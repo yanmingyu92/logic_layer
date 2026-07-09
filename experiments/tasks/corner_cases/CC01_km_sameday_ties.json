@@ -1,0 +1,49 @@
+{
+  "task_id": "CC-01",
+  "name": "Kaplan-Meier with Same-Day Censoring Ties",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "corner_case",
+  "description": "Generate a Kaplan-Meier survival analysis for time-to-first-event where multiple subjects have the same event/censor date. Per SAP convention, events must precede censors at tied timepoints.",
+  "graph_node": "TTE_PRIMARY_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "corner_case": {
+    "trap_type": "event_censor_tie_ordering",
+    "data_augmentation": "Insert 3 synthetic ADTTE records where event date = censoring date for different subjects at day 84",
+    "expected_flat_failure": "Flat agent generates proc lifetest without explicit tie-handling, producing incorrect survival probability at day 84",
+    "graph_defence": "STAT lens property stat_tie_handling='events_before_censors' inherited by SP agent"
+  },
+  "input": {
+    "sap_section": "Section 12.3 - Time-to-Event Analysis",
+    "population": "ITT",
+    "adam_dataset": "ADTTE",
+    "param_cd": "TTDE",
+    "analysis_variables": [
+      "AVAL",
+      "CNSR",
+      "TRTP"
+    ],
+    "stat_model": "Kaplan-Meier",
+    "stat_tie_handling": "events_before_censors",
+    "stat_censoring_rule": "CNSR = 1",
+    "stat_comparison_test": "Log-rank"
+  },
+  "expected_output": {
+    "type": "Figure",
+    "output_id": "F_KM_PRIMARY_01",
+    "title": "Kaplan-Meier Plot of Time to First Event",
+    "format": "PDF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "At tied time points (day 84), events processed before censors",
+      "KM survival estimate at day 84 is correct (matches gold to 4 decimals)",
+      "Log-rank test p-value matches gold to 4 decimal places",
+      "All ITT subjects included (ITTFL = 'Y')",
+      "Censoring indicator correctly used (CNSR=0 is event, CNSR=1 is censor)",
+      "Number at risk table correct at each timepoint"
+    ]
+  }
+}

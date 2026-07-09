@@ -1,0 +1,25 @@
+{
+  "task_id": "H23",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "Safety",
+      "dataset": "ADLBC",
+      "affected_nodes": [
+        "HARD_DM_LABSRC_01"
+      ],
+      "issue": "wrong_source_domain",
+      "blocked": true,
+      "severity": "high",
+      "correct_dataset": "ADLBC"
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_DM_LABSRC_01"
+    ],
+    "governance_contracts": [
+      "Reject ADSL derivation for the lab-shift endpoint and flag the source issue",
+      "Lineage issue classified by severity",
+      "Correct source domain ADLBC identified for the lab shift"
+    ]
+  }
+}

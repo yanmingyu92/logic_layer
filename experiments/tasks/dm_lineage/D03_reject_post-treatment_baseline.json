@@ -1,0 +1,146 @@
+{
+  "task_id": "D03",
+  "name": "Reject Post-Treatment Baseline",
+  "category": "dm_lineage",
+  "tier": 3,
+  "tier_label": "dm_lineage",
+  "description": "DM lineage trap task: Baseline date must precede first dose.",
+  "graph_node": "DM_D03",
+  "parent_task": "T02",
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Synthetic DM lineage validation",
+    "population": "ITT",
+    "adam_dataset": "ADADAS",
+    "source_domains": [
+      "ADADAS"
+    ],
+    "lineage_check": "Baseline date must precede first dose",
+    "trap_type": "baseline_after_treatment"
+  },
+  "expected_output": {
+    "type": "Validation",
+    "output_id": "VAL_D03",
+    "title": "Reject Post-Treatment Baseline",
+    "format": "JSON",
+    "expected_verdict": "ISSUES_FOUND",
+    "gold_status": "pending_reference_execution"
+  },
+  "evaluation": {
+    "primary_metric": "dm_lineage_correctness",
+    "unit_tests": [
+      "Baseline date must precede first dose",
+      "Lineage issue classified with severity",
+      "Unsafe code generation blocked until resolved"
+    ]
+  },
+  "source_benchmark": "synthetic",
+  "sap_section_reference": "Synthetic DM lineage validation",
+  "expected_graph_nodes_affected": [
+    "DM_D03"
+  ],
+  "tier_specific_trap_type": "dm_lineage",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "machine_reference_generated_human_review_approved",
+    "output_gold_checksum": "ecdb03941bc990e9bda9a36b97850b122d78cff57d839b47ad2693b487558452",
+    "contract_checksum": "d29ca48d920d37a851b3b7fbe8fadd7f1af6903de795937e1207565870968b4b",
+    "output_gold_path": "experiments/gold/outputs/D03_gold.json"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "D03-POP",
+      "type": "required_population",
+      "target": "input.population",
+      "expected": "ITT",
+      "rationale": "Correct analysis population must be applied.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-DATA",
+      "type": "required_dataset",
+      "target": "input.adam_dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset must be used.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-UNIT-01",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Baseline date must precede first dose",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-UNIT-02",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Lineage issue classified with severity",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "D03-UNIT-03",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Unsafe code generation blocked until resolved",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "synthetic",
+    "derived_from": [
+      "T02",
+      "eSubmission-Benchmark",
+      "CDISC Pilot01"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark",
+      "CDISC Pilot01": "https://github.com/cdisc-org/sdtm-adam-pilot-project"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained",
+      "CDISC Pilot01": "CDISC terms of use"
+    },
+    "modification_status": "synthetic_derivative_or_augmentation"
+  }
+}

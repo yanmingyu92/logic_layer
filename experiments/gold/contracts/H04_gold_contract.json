@@ -1,0 +1,107 @@
+{
+  "task_id": "H04",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H04",
+    "title": "Disposition: Discontinuation by Cause",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL (Safety)."
+      },
+      {
+        "key": "placebo_discon",
+        "description": "Placebo subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "placebo_ae_discon",
+        "description": "Placebo subjects who discontinued due to AE (DSRAEFL=='Y')."
+      },
+      {
+        "key": "low_discon",
+        "description": "Low-dose subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "low_ae_discon",
+        "description": "Low-dose subjects who discontinued due to AE (DSRAEFL=='Y')."
+      },
+      {
+        "key": "high_discon",
+        "description": "High-dose subjects who discontinued (DISCONFL=='Y')."
+      },
+      {
+        "key": "high_ae_discon",
+        "description": "High-dose subjects who discontinued due to AE (DSRAEFL=='Y')."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H04-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADSL (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H04-EXEC-PLACEBO_DISCON",
+      "type": "executable_equals",
+      "result_path": "placebo_discon",
+      "expected": 28,
+      "rationale": "Placebo subjects who discontinued (DISCONFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H04-EXEC-PLACEBO_AE_DISCON",
+      "type": "executable_equals",
+      "result_path": "placebo_ae_discon",
+      "expected": 8,
+      "rationale": "Placebo subjects who discontinued due to AE (DSRAEFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H04-EXEC-LOW_DISCON",
+      "type": "executable_equals",
+      "result_path": "low_discon",
+      "expected": 59,
+      "rationale": "Low-dose subjects who discontinued (DISCONFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H04-EXEC-LOW_AE_DISCON",
+      "type": "executable_equals",
+      "result_path": "low_ae_discon",
+      "expected": 44,
+      "rationale": "Low-dose subjects who discontinued due to AE (DSRAEFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H04-EXEC-HIGH_DISCON",
+      "type": "executable_equals",
+      "result_path": "high_discon",
+      "expected": 57,
+      "rationale": "High-dose subjects who discontinued (DISCONFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H04-EXEC-HIGH_AE_DISCON",
+      "type": "executable_equals",
+      "result_path": "high_ae_discon",
+      "expected": 40,
+      "rationale": "High-dose subjects who discontinued due to AE (DSRAEFL=='Y').",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_DISP_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

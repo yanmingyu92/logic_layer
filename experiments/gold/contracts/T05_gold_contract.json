@@ -1,0 +1,134 @@
+{
+  "task_id": "T05",
+  "expected_output": {
+    "type": "Listing",
+    "output_id": "L_16_1_3",
+    "title": "Listing of Concomitant Medications",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": [
+      "cm.xpt",
+      "dm.xpt"
+    ],
+    "data_dir": "data/eSubmission-Benchmark/04_sdtm/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label (Safety: subjects who received study drug, DM ACTARM in the three treatment arms)."
+      },
+      {
+        "key": "n_cm_records",
+        "description": "Total CM records for the Safety population."
+      },
+      {
+        "key": "n_subjects",
+        "description": "Distinct Safety-population subjects with at least one concomitant medication record."
+      },
+      {
+        "key": "placebo_subjects",
+        "description": "Distinct Placebo-arm subjects with at least one conmed (planned treatment, DM ARM)."
+      },
+      {
+        "key": "low_subjects",
+        "description": "Distinct Xanomeline Low Dose-arm subjects with at least one conmed."
+      },
+      {
+        "key": "high_subjects",
+        "description": "Distinct Xanomeline High Dose-arm subjects with at least one conmed."
+      },
+      {
+        "key": "placebo_records",
+        "description": "CM record count for Placebo-arm subjects."
+      },
+      {
+        "key": "low_records",
+        "description": "CM record count for Xanomeline Low Dose-arm subjects."
+      },
+      {
+        "key": "high_records",
+        "description": "CM record count for Xanomeline High Dose-arm subjects."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T05-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "SAFETY",
+      "rationale": "Concomitant medications are summarised for the Safety population.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-N-CM-RECORDS",
+      "type": "executable_equals",
+      "result_path": "n_cm_records",
+      "expected": 7510,
+      "rationale": "Total conmed records (stable aggregate replacing the order-sensitive listing).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-N-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "n_subjects",
+      "expected": 229,
+      "rationale": "Distinct subjects with at least one conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-PLACEBO-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "placebo_subjects",
+      "expected": 77,
+      "rationale": "Placebo-arm distinct subjects with a conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-LOW-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "low_subjects",
+      "expected": 74,
+      "rationale": "Low Dose-arm distinct subjects with a conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-HIGH-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "high_subjects",
+      "expected": 78,
+      "rationale": "High Dose-arm distinct subjects with a conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-PLACEBO-RECORDS",
+      "type": "executable_equals",
+      "result_path": "placebo_records",
+      "expected": 2860,
+      "rationale": "Placebo-arm conmed record count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-LOW-RECORDS",
+      "type": "executable_equals",
+      "result_path": "low_records",
+      "expected": 2271,
+      "rationale": "Low Dose-arm conmed record count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-HIGH-RECORDS",
+      "type": "executable_equals",
+      "result_path": "high_records",
+      "expected": 2379,
+      "rationale": "High Dose-arm conmed record count.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "CONMED_01"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

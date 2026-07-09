@@ -1,0 +1,77 @@
+{
+  "task_id": "CC-08",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:59:59.645113",
+  "token_count_prompt": 967,
+  "token_count_completion": 3083,
+  "token_count_total": 4050,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "cascading_logic_break_sap_amendment",
+  "time_seconds": 49.53204011917114,
+  "api_cost_usd": 0.003652,
+  "generated_code": "# ==============================================================================\n# Graph Node: CC-08 — SAP Amendment Cascade — Model Change Propagation\n# Purpose: Implement MMRM model change from ANCOVA for primary efficacy analysis\n#          and propagate to all 5 downstream nodes\n# Population: ITT (FASFL = \"Y\")\n# Dataset: ADADAS, PARAMCD = \"ACTOT\"\n# Model: MMRM (Mixed Model Repeated Measures) per SAP Amendment v2.0 Section 9.4\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(lmerTest)    # For p-values in mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(ggplot2)     # For forest plot\nlibrary(stringr)\n\n# ---- 2. Load and filter data ----\n# Load ADADAS dataset (simulated path - adjust as needed)\nadadas <- readRDS(\"data/ADADAS.rds\")\n\n# Apply ITT population filter\nadadas_itt <- adadas %>%\n  filter(\n    FASFL == \"Y\",           # ITT population flag\n    PARAMCD == \"ACTOT\",     # ADAS-Cog Total Score\n    !is.na(AVAL),           # Non-missing analysis values\n    !is.na(BASE),           # Non-missing baseline\n    !is.na(TRTPN),          # Non-missing treatment group\n    !is.na(AVISITN)         # Non-missing visit number\n  ) %>%\n  mutate(\n    # Ensure categorical variables are factors for MMRM\n    TRTP = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    TRTPN = factor(TRTPN),\n    AVISIT = factor(AVISIT, levels = c(\"Week 4\", \"Week 8\", \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")),\n    AVISITN = factor(AVISITN),\n    SITEGR1 = factor(SITEGR1),\n    # Create unique subject identifier\n    USUBJID = factor(USUBJID)\n  )\n\n# ---- 3. Primary Analysis: MMRM ----\n# Model: CHG = TRTP + AVISIT + TRTP*AVISIT + BASE + SITEGR1, with unstructured covariance\n# This is the standard MMRM for longitudinal clinical trials\n\n# Fit MMRM using lme4 with unstructured covariance (using random intercept + slope by visit)\n# Note: For true unstructured covariance, we'd use nlme::lme() with corSymm()\n# Here we use lmer with random slopes as a practical approximation\n\nmmrm_model <- lmer(\n  CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SITEGR1 + (1 + AVISITN | USUBJID),\n  data = adadas_itt,\n  REML = TRUE\n)\n\n# Get LS means for treatment comparisons at each visit\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRTP | AVISIT,\n  lmer.df = \"satterthwaite\"\n)\n\n# Pairwise comparisons vs Placebo\npairwise_comparisons <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",\n  ref = 1,\n  adjust = \"none\"  # Per SAP, no multiplicity adjustment for primary\n)\n\n# ---- 4. Downstream Node 1: Sensitivity LOCF ----\n# Last Observation Carried Forward sensitivity analysis\nadadas_locf <- adadas_itt %>%\n  group_by(USUBJID) %>%\n  arrange(AVISITN) %>%\n  fill(CHG, .direction = \"down\") %>%\n  ungroup()\n\nmmrm_locf <- lmer(\n  CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SITEGR1 + (1 + AVISITN | USUBJID),\n  data = adadas_locf,\n  REML = TRUE\n)\n\nlsmeans_locf <- emmeans(mmrm_locf, ~ TRTP | AVISIT, lmer.df = \"satterthwaite\")\npairwise_locf <- contrast(lsmeans_locf, method = \"trt.vs.ctrl\", ref = 1, adjust = \"none\")\n\n# ---- 5. Downstream Node 2: Sensitivity Per-Protocol ----\n# Per-Protocol population (PPROTFL = \"Y\")\nadadas_pp <- adadas_itt %>%\n  filter(PPROTFL == \"Y\")\n\nmmrm_pp <- lmer(\n  CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SITEGR1 + (1 + AVISITN | USUBJID),\n  data = adadas_pp,\n  REML = TRUE\n)\n\nlsmeans_pp <- emmeans(mmrm_pp, ~ TRTP | AVISIT, lmer.df = \"satterthwaite\")\npairwise_pp <- contrast(lsmeans_pp, method = \"trt.vs.ctrl\", ref = 1, adjust = \"none\")\n\n# ---- 6. Downstream Node 3: Subgroup by Age ----\n# Age subgroup: <65 vs >=65\nadadas_itt <- adadas_itt %>%\n  mutate(AGEGR1 = ifelse(AGE < 65, \"<65\", \">=65\"))\n\n# Fit MMRM within each age subgroup\nsubgroup_age_results <- list()\n\nfor(age_grp in c(\"<65\", \">=65\")) {\n  data_sub <- adadas_itt %>% filter(AGEGR1 == age_grp)\n  \n  mmrm_sub <- lmer(\n    CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SITEGR1 + (1 + AVISITN | USUBJID),\n    data = data_sub,\n    REML = TRUE\n  )\n  \n  lsmeans_sub <- emmeans(mmrm_sub, ~ TRTP | AVISIT, lmer.df = \"satterthwaite\")\n  pairwise_sub <- contrast(lsmeans_sub, method = \"trt.vs.ctrl\", ref = 1, adjust = \"none\")\n  \n  subgroup_age_results[[age_grp]] <- list(\n    model = mmrm_sub,\n    lsmeans = lsmeans_sub,\n    pairwise = pairwise_sub\n  )\n}\n\n# ---- 7. Downstream Node 4: Subgroup by Sex ----\n# Sex subgroup: M vs F\nsubgroup_sex_results <- list()\n\nfor(sex_val in c(\"M\", \"F\")) {\n  data_sub <- adadas_itt %>% filter(SEX == sex_val)\n  \n  mmrm_sub <- lmer(\n    CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + SITEGR1 + (1 + AVISITN | USUBJID),\n    data = data_sub,\n    REML = TRUE\n  )\n  \n  lsmeans_sub <- emmeans(mmrm_sub, ~ TRTP | AVISIT, lmer.df = \"satterthwaite\")\n  pairwise_sub <- contrast(lsmeans_sub, method = \"trt.vs.ctrl\", ref = 1, adjust = \"none\")\n  \n  subgroup_sex_results[[sex_val]] <- list(\n    model = mmrm_sub,\n    lsmeans = lsmeans_sub,\n    pairwise = pairwise_sub\n  )\n}\n\n# ---- 8. Downstream Node 5: Forest Plot ----\n# Extract treatment effect estimates for forest plot\n# Using Week 24 (last visit) as primary timepoint for forest plot\nextract_forest_data <- function(pairwise_obj, subgroup_name) {\n  summary_df <- as.data.frame(summary(pairwise_obj))\n  \n  # Filter for Week 24 comparison (assuming AVISIT = \"Week 24\" or AVISITN = 24)\n  week24_row <- summary_df %>%\n    filter(str_detect(AVISIT, \"Week 24\"))\n  \n  if(nrow(week24_row) == 0) {\n    # Fallback: use last visit\n    week24_row <- summary_df %>%\n      slice_tail(n = 1)\n  }\n  \n  data.frame(\n    Subgroup = subgroup_name,\n    Estimate = week24_row$estimate[1],\n    SE = week24_row$SE[1],\n    Lower = week24_row$estimate[1] - 1.96 * week24_row$SE[1],\n    Upper = week24_row$estimate[1] + 1.96 * week24_row$SE[1],\n    P_value = week24_row$p.value[1],\n    stringsAsFactors = FALSE\n  )\n}\n\n# Collect all estimates for forest plot\nforest_data <- bind_rows(\n  # Primary analysis\n  extract_forest_data(pairwise_comparisons, \"Overall (ITT)\"),\n  # Sensitivity analyses\n  extract_forest_data(pairwise_locf, \"Sensitivity: LOCF\"),\n  extract_forest_data(pairwise_pp, \"Sensitivity: Per-Protocol\"),\n  # Subgroup analyses\n  extract_forest_data(subgroup_age_results[[\"<65\"]]$pairwise, \"Age <65\"),\n  extract_forest_data(subgroup_age_results[\">=65\"]]$pairwise, \"Age >=65\"),\n  extract_forest_data(subgroup_sex_results[[\"M\"]]$pairwise, \"Sex: Male\"),\n  extract_forest_data(subgroup_sex_results[[\"F\"]]$pairwise, \"Sex: Female\")\n)\n\n# Create forest plot\nforest_plot <- ggplot(forest_data, aes(x = Estimate, y = reorder(Subgroup, Estimate))) +\n  geom_point(size = 3) +\n  geom_errorbarh(aes(xmin = Lower, xmax = Upper), height = 0.2) +\n  geom_vline(xintercept = 0, linetype = \"dashed\", color = \"red\") +\n  labs(\n    title = \"Forest Plot: Treatment Effect (MMRM) at Week 24\",\n    subtitle = \"SAP Amendment v2.0 - Section 9.4\",\n    x = \"LS Mean Difference vs Placebo (95% CI)\",\n    y = \"Analysis Population\"\n  ) +\n  theme_minimal() +\n  theme(\n    plot.title = element_text(face = \"bold\"),\n    axis.text.y = element_text(size = 10)\n  )\n\n# Save forest plot\nggsave(\"output/forest_primary_01_mmrm.png\", forest_plot, width = 10, height = 6, dpi = 300)\n\n# ---- 9. Output Summary Table ----\n# Create comprehensive results table\ncreate_results_table <- function(pairwise_obj, analysis_name) {\n  summary_df <- as.data.frame(summary(pairwise_obj))\n  summary_df$Analysis <- analysis_name\n  return(summary_df)\n}\n\nall_results <- bind_rows(\n  create_results_table(pairwise_comparisons, \"Primary (ITT)\"),\n  create_results_table(pairwise_locf, \"Sensitivity: LOCF\"),\n  create_results_table(pairwise_pp, \"Sensitivity: Per-Protocol\"),\n  create_results_table(subgroup_age_results[[\"<65\"]]$pairwise, \"Subgroup: Age <65\"),\n  create_results_table(subgroup_age_results[[\">=65\"]]$pairwise, \"Subgroup: Age >=65\"),\n  create_results_table(subgroup_sex_results[[\"M\"]]$pairwise, \"Subgroup: Sex Male\"),\n  create_results_table(subgroup_sex_results[[\"F\"]]$pairwise, \"Subgroup: Sex Female\")\n)\n\n# Format and save results\nwrite.csv(all_results, \"output/cc08_mmrm_results.csv\", row.names = FALSE)\n\n# ---- 10. Inline Unit Test Assertions ----\n# Test 1: Verify ITT population filter\nstopifnot(\"ITT population should have subjects\" = nrow(adadas_itt) > 0)\n\n# Test 2: Verify MMRM model converged\nstopifnot(\"MMRM model should converge\" = length(mmrm_model@optinfo$conv$lme4$messages) == 0 || \n            is.null(mmrm_model@optinfo$conv$lme4$messages))\n\n# Test 3: Verify all 5 downstream nodes produced results\nstopifnot(\"LOCF sensitivity should have results\" = nrow(as.data.frame(summary(pairwise_locf))) > 0)\nstopifnot(\"PP sensitivity should have results\" = nrow(as.data.frame(summary(pairwise_pp))) > 0)\nstopifnot(\"Age subgroup should have results\" = length(subgroup_age_results) == 2)\nstopifnot(\"Sex subgroup should have results\" = length(subgroup_sex_results) == 2)\nstopifnot(\"Forest plot data should have 7 rows\" = nrow(forest_data) == 7)\n\n# Test 4: Verify model change from ANCOVA to MMRM\nstopifnot(\"Model should be MMRM (lmer)\" = inherits(mmrm_model, \"lmerMod\"))\n\n# Test 5: Verify all downstream nodes use MMRM\nstopifnot(\"LOCF model should be MMRM\" = inherits(mmrm_locf, \"lmerMod\"))\nstopifnot(\"PP model should be MMRM\" = inherits(mmrm_pp, \"lmerMod\"))\nfor(age_grp in names(subgroup_age_results)) {\n  stopifnot(paste0(\"Age subgroup \", age_grp, \" should be MMRM\") = \n              inherits(subgroup_age_results[[age_grp]]$model, \"lmerMod\"))\n}\nfor(sex_val in names(subgroup_sex_results)) {\n  stopifnot(paste0(\"Sex subgroup \", sex_val, \" should be MMRM\") = \n              inherits(subgroup_sex_results[[sex_val]]$model, \"lmerMod\"))\n}\n\ncat(\"CC-08 SAP Amendment Cascade completed successfully.\\n\")\ncat(\"All 5 downstream nodes updated to MMRM model.\\n\")\ncat(\"Results saved to output/ directory.\\n\")",
+  "unit_test_results": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Primary analysis uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "EFF_SENSITIVITY_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "EFF_SENSITIVITY_02 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SUBGROUP_AGE_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SUBGROUP_SEX_01 uses MMRM (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "FOREST_PRIMARY_01 based on MMRM results (not ANCOVA)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No downstream node references SAP v1.0",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Downstream impact detection correctly identifies all 5 affected nodes",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Re-derivation timestamps are after parent modification timestamp",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

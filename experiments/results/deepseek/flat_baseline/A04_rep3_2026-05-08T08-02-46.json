@@ -1,0 +1,67 @@
+{
+  "task_id": "A04",
+  "condition": "flat_baseline",
+  "repetition": 3,
+  "timestamp": "2026-05-08T08:02:46.147490",
+  "token_count_prompt": 664,
+  "token_count_completion": 2015,
+  "token_count_total": 2679,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 35.95517015457153,
+  "api_cost_usd": 0.002396,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A04 — Subgroup Analysis by Geographic Region\n# Parent Node: T08 (Primary Efficacy MMRM)\n# Ad-hoc modification: Change subgroup variable from age group to geographic region\n# ==============================================================================\n\n# ==============================================================================\n# 1. Load Required Libraries\n# ==============================================================================\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)       # For mixed effects models\nlibrary(emmeans)    # For LS means and contrasts\nlibrary(pharmaRTF)  # For RTF output formatting (if needed)\nlibrary(stringr)\n\n# ==============================================================================\n# 2. Load and Prepare Data\n# ==============================================================================\n# Read ADADAS dataset\nadadas <- read_sas(\"adadas.sas7bdat\")  # or haven::read_sas()\n\n# Apply ITT population filter\n# ITTFL = \"Y\" indicates intent-to-treat population\n# Also filter for primary efficacy parameter (PARAMCD = \"ACTOT\" or similar)\n# Note: Based on standard ADADAS structure, primary endpoint is typically\n# ADAS-Cog total score change from baseline\nadadas_itt <- adadas %>%\n  filter(\n    ITTFL == \"Y\",\n    PARAMCD == \"ACTOT\",  # ADAS-Cog total score\n    ANL01FL == \"Y\"       # Analysis flag for primary endpoint\n  ) %>%\n  mutate(\n    # Ensure categorical variables are factors with proper levels\n    TRTPN = factor(TRTPN, levels = c(0, 54, 81), \n                   labels = c(\"Placebo\", \"Low Dose\", \"High Dose\")),\n    TRTP = factor(TRTP),\n    SITEGR1 = factor(SITEGR1),\n    # Geographic region - typically derived from country/region variable\n    # Common ADaM variable: REGION1 (geographic region)\n    REGION1 = factor(REGION1),\n    # Visit factor for MMRM\n    AVISITN = factor(AVISITN),\n    # Baseline value\n    BASE = CHG + AVAL  # Reconstruct baseline if needed, or use BASE variable\n  )\n\n# ==============================================================================\n# 3. Statistical Analysis: MMRM by Geographic Region\n# ==============================================================================\n# Model specification (inherited from T08):\n# MMRM with fixed effects: TRTP, AVISITN, TRTP*AVISITN, BASE, BASE*AVISITN, SITEGR1\n# Random effects: subject (USUBJID)\n# Covariance structure: unstructured (UN)\n# Now stratified by REGION1\n\n# Run MMRM separately for each geographic region\n# Using nlme::lme for unstructured covariance\nlibrary(nlme)\n\n# Function to run MMRM for a single region\nrun_mmrm_region <- function(data, region_name) {\n  region_data <- data %>% filter(REGION1 == region_name)\n  \n  if (nrow(region_data) == 0) return(NULL)\n  \n  # Fit MMRM model\n  model <- tryCatch({\n    lme(\n      fixed = CHG ~ TRTP + AVISITN + TRTP:AVISITN + BASE + BASE:AVISITN + SITEGR1,\n      random = ~ 1 | USUBJID,\n      correlation = corSymm(form = ~ 1 | USUBJID),  # Unstructured\n      weights = varIdent(form = ~ 1 | AVISITN),      # Heterogeneous variance\n      data = region_data,\n      method = \"REML\",\n      control = lmeControl(opt = \"optim\", msMaxIter = 100)\n    )\n  }, error = function(e) {\n    message(paste(\"Model failed for region:\", region_name, \"-\", e$message))\n    return(NULL)\n  })\n  \n  return(model)\n}\n\n# Get unique regions\nregions <- levels(adadas_itt$REGION1)\n\n# Run models for each region\nregion_models <- list()\nfor (reg in regions) {\n  region_models[[reg]] <- run_mmrm_region(adadas_itt, reg)\n}\n\n# ==============================================================================\n# 4. Extract LS Means and Contrasts\n# ==============================================================================\n# Function to extract treatment comparisons for a region\nextract_region_results <- function(model, region_name) {\n  if (is.null(model)) return(NULL)\n  \n  # Get LS means at Week 24 (or last visit)\n  # Typically AVISITN = 24 for Week 24\n  lsmeans <- tryCatch({\n    emmeans(\n      model,\n      specs = ~ TRTP | AVISITN,\n      at = list(AVISITN = \"24\"),  # Adjust based on actual visit levels\n      mode = \"satterthwaite\"\n    )\n  }, error = function(e) {\n    message(paste(\"LS means extraction failed for region:\", region_name))\n    return(NULL)\n  })\n  \n  if (is.null(lsmeans)) return(NULL)\n  \n  # Pairwise comparisons vs Placebo\n  contrasts <- contrast(\n    lsmeans,\n    method = \"trt.vs.ctrl\",\n    ref = \"Placebo\",\n    adjust = \"none\"  # No multiplicity adjustment for subgroups\n  )\n  \n  # Convert to data frame\n  results_df <- as.data.frame(summary(contrasts, infer = c(TRUE, TRUE)))\n  \n  # Add region identifier\n  results_df$Region <- region_name\n  \n  return(results_df)\n}\n\n# Extract results for all regions\nall_results <- bind_rows(\n  lapply(names(region_models), function(reg) {\n    extract_region_results(region_models[[reg]], reg)\n  })\n)\n\n# ==============================================================================\n# 5. Format Output\n# ==============================================================================\n# Create formatted table matching mock shell template\n# Columns: Region, Treatment Comparison, LS Mean Difference, SE, \n#          95% CI Lower, 95% CI Upper, p-value\n\nformatted_results <- all_results %>%\n  mutate(\n    # Format numeric values\n    `LS Mean Difference` = sprintf(\"%.3f\", estimate),\n    SE = sprintf(\"%.3f\", SE),\n    `95% CI Lower` = sprintf(\"%.3f\", lower.CL),\n    `95% CI Upper` = sprintf(\"%.3f\", upper.CL),\n    `p-value` = sprintf(\"%.4f\", p.value),\n    # Create comparison label\n    Comparison = paste0(contrast, \" vs Placebo\")\n  ) %>%\n  select(\n    Region,\n    Comparison,\n    `LS Mean Difference`,\n    SE,\n    `95% CI Lower`,\n    `95% CI Upper`,\n    `p-value`\n  )\n\n# Print results\ncat(\"\\n=== Subgroup Analysis by Geographic Region ===\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Parameter: ADAS-Cog Total Score Change from Baseline\\n\")\ncat(\"Model: MMRM with unstructured covariance\\n\\n\")\nprint(formatted_results, row.names = FALSE)\n\n# ==============================================================================\n# 6. Output to RTF (if needed for reporting)\n# ==============================================================================\n# Uncomment and adjust path for RTF output\n# library(rtf)\n# rtf_file <- RTF(\"output/A04_subgroup_region.rtf\")\n# addTable(rtf_file, formatted_results, \n#          font.size = 10, row.names = FALSE,\n#          header.col.just = \"C\",\n#          col.just = rep(\"C\", ncol(formatted_results)))\n# done(rtf_file)\n\n# ==============================================================================\n# Unit Test Assertions (as comments)\n# ==============================================================================\n# Test 1: Population filter applied correctly\n# assert_that(all(adadas_itt$ITTFL == \"Y\"))\n# assert_that(all(adadas_itt$PARAMCD == \"ACTOT\"))\n\n# Test 2: All regions have at least one subject\n# assert_that(length(regions) > 0)\n# assert_that(all(sapply(region_models, function(x) !is.null(x) || nrow(adadas_itt %>% filter(REGION1 == names(x))) == 0)))\n\n# Test 3: Results contain expected columns\n# expected_cols <- c(\"Region\", \"Comparison\", \"LS Mean Difference\", \"SE\", \n#                    \"95% CI Lower\", \"95% CI Upper\", \"p-value\")\n# assert_that(all(expected_cols %in% names(formatted_results)))\n\n# Test 4: Placebo is reference group\n# assert_that(all(grepl(\"vs Placebo\", formatted_results$Comparison)))\n\n# Test 5: No missing values in key statistics\n# assert_that(all(!is.na(formatted_results$`LS Mean Difference`)))\n\n# ==============================================================================\n# Notes:\n# 1. This analysis inherits the MMRM model specification from T08\n# 2. The only change is stratification by REGION1 instead of age group\n# 3. Geographic region variable (REGION1) should be confirmed in ADSL/ADADAS\n# 4. If REGION1 is not available, alternative variables: REGION, REGION2, etc.\n# 5. Visit number (AVISITN = \"24\") should be verified against actual study visits\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All region categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

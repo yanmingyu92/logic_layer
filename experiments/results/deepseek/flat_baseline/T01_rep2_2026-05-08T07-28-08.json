@@ -1,0 +1,62 @@
+{
+  "task_id": "T01",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:28:08.493054",
+  "token_count_prompt": 623,
+  "token_count_completion": 1795,
+  "token_count_total": 2418,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 27.102563858032227,
+  "api_cost_usd": 0.002143,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T01 — Demographics Summary Table (Table 14.1.1)\n# SAP Reference: Section 9.1 - Demographics and Baseline Characteristics\n# Dataset: ADSL\n# Population: ITT (ITTFL == \"Y\")\n# Analysis Variables: AGE, SEX, RACE, ETHNIC\n# Statistical Model: Descriptive statistics (N, Mean, SD, Median, Min, Max for\n#   continuous; N, % for categorical) by treatment group (TRT01PN / TRT01P)\n# Output: Summary table formatted per mock shell Table 14.1.1\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat\nlibrary(tableone) # for CreateTableOne\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADSL dataset\nadsl <- read_sas(\"data/adsl.sas7bdat\")\n\n# Apply ITT population filter\nadsl_itt <- adsl %>%\n  filter(ITTFL == \"Y\") %>%\n  mutate(\n    # Ensure treatment group is a factor with proper labels\n    TRT01P = factor(TRT01P, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    # Ensure categorical variables are factors\n    SEX = factor(SEX, levels = c(\"M\", \"F\"), labels = c(\"Male\", \"Female\")),\n    RACE = factor(RACE),\n    ETHNIC = factor(ETHNIC)\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Statistical Analysis\n# ------------------------------------------------------------------------------\n\n# Define variables for the table\ncontinuous_vars <- c(\"AGE\")\ncategorical_vars <- c(\"SEX\", \"RACE\", \"ETHNIC\")\n\n# Create TableOne object\n# This provides descriptive statistics by treatment group\ntab1 <- CreateTableOne(\n  vars = c(continuous_vars, categorical_vars),\n  strata = \"TRT01P\",\n  data = adsl_itt,\n  factorVars = categorical_vars,\n  test = FALSE,  # No hypothesis testing for demographics summary\n  smd = FALSE    # No standardized mean difference\n)\n\n# Print the table with appropriate formatting\n# For continuous: N, Mean, SD, Median, Min, Max\n# For categorical: N, %\nprint(tab1, \n      nonnormal = \"AGE\",  # AGE typically non-normal, show median [Q1, Q3]\n      catDigits = 1,\n      contDigits = 1,\n      pDigits = 3,\n      quote = FALSE,\n      noSpaces = TRUE,\n      printToggle = TRUE)\n\n# ------------------------------------------------------------------------------\n# 3. Output Formatting (Custom Table Construction)\n# ------------------------------------------------------------------------------\n\n# For more control over formatting, build the table manually\n# This matches the mock shell for Table 14.1.1\n\n# Helper function to compute summary statistics for continuous variables\nsummarize_continuous <- function(data, var, group) {\n  data %>%\n    group_by(!!sym(group)) %>%\n    summarise(\n      N = n(),\n      Mean = mean(!!sym(var), na.rm = TRUE),\n      SD = sd(!!sym(var), na.rm = TRUE),\n      Median = median(!!sym(var), na.rm = TRUE),\n      Min = min(!!sym(var), na.rm = TRUE),\n      Max = max(!!sym(var), na.rm = TRUE),\n      .groups = \"drop\"\n    )\n}\n\n# Helper function to compute frequency and percentage for categorical variables\nsummarize_categorical <- function(data, var, group) {\n  data %>%\n    group_by(!!sym(group), !!sym(var)) %>%\n    summarise(\n      n = n(),\n      .groups = \"drop_last\"\n    ) %>%\n    mutate(\n      total = sum(n),\n      pct = n / total * 100\n    ) %>%\n    ungroup() %>%\n    mutate(\n      display = sprintf(\"%d (%.1f%%)\", n, pct)\n    )\n}\n\n# Build the overall table\n# Age summary\nage_summary <- summarize_continuous(adsl_itt, \"AGE\", \"TRT01P\") %>%\n  mutate(Variable = \"Age (years)\", Level = \"N, Mean (SD), Median, Min, Max\")\n\n# Sex distribution\nsex_summary <- summarize_categorical(adsl_itt, \"SEX\", \"TRT01P\") %>%\n  mutate(Variable = \"Sex\", Level = as.character(SEX))\n\n# Race distribution\nrace_summary <- summarize_categorical(adsl_itt, \"RACE\", \"TRT01P\") %>%\n  mutate(Variable = \"Race\", Level = as.character(RACE))\n\n# Ethnicity distribution\nethnic_summary <- summarize_categorical(adsl_itt, \"ETHNIC\", \"TRT01P\") %>%\n  mutate(Variable = \"Ethnicity\", Level = as.character(ETHNIC))\n\n# Combine all summaries\nfinal_table <- bind_rows(\n  age_summary %>% select(Variable, Level, TRT01P, N, Mean, SD, Median, Min, Max),\n  sex_summary %>% select(Variable, Level, TRT01P, display),\n  race_summary %>% select(Variable, Level, TRT01P, display),\n  ethnic_summary %>% select(Variable, Level, TRT01P, display)\n)\n\n# Pivot to wide format for display\nfinal_table_wide <- final_table %>%\n  pivot_wider(\n    id_cols = c(Variable, Level),\n    names_from = TRT01P,\n    values_from = c(N, Mean, SD, Median, Min, Max, display),\n    values_fn = list(\n      N = ~ first(na.omit(.)),\n      Mean = ~ first(na.omit(.)),\n      SD = ~ first(na.omit(.)),\n      Median = ~ first(na.omit(.)),\n      Min = ~ first(na.omit(.)),\n      Max = ~ first(na.omit(.)),\n      display = ~ first(na.omit(.))\n    )\n  )\n\n# Print the final formatted table\nprint(final_table_wide, n = Inf)\n\n# ------------------------------------------------------------------------------\n# 4. Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Population filter should yield only ITT patients\n# assert_that(nrow(adsl_itt) == sum(adsl$ITTFL == \"Y\"))\n\n# Unit Test 2: All treatment groups should be present\n# assert_that(all(c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\") %in% levels(adsl_itt$TRT01P)))\n\n# Unit Test 3: Age should be numeric\n# assert_that(is.numeric(adsl_itt$AGE))\n\n# Unit Test 4: Sex should have exactly 2 levels\n# assert_that(nlevels(adsl_itt$SEX) == 2)\n\n# Unit Test 5: Total N across groups should equal ITT population size\n# assert_that(sum(age_summary$N) == nrow(adsl_itt))\n\n# Unit Test 6: Percentages for each categorical variable should sum to ~100%\n# sex_pcts <- sex_summary %>% group_by(TRT01P) %>% summarise(total_pct = sum(pct))\n# assert_that(all(abs(sex_pcts$total_pct - 100) < 0.1))\n\n# Unit Test 7: No missing values in key analysis variables\n# assert_that(all(!is.na(adsl_itt$AGE)))\n# assert_that(all(!is.na(adsl_itt$SEX)))\n\n# Unit Test 8: Treatment groups should have at least 1 patient\n# assert_that(all(age_summary$N > 0))\n\n# Unit Test 9: Age range should be plausible (e.g., 18-100)\n# assert_that(min(adsl_itt$AGE) >= 18, max(adsl_itt$AGE) <= 100)\n\n# Unit Test 10: Output should have correct number of columns\n# assert_that(ncol(final_table_wide) == 8)  # Variable, Level, 3 groups * 2 stats",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

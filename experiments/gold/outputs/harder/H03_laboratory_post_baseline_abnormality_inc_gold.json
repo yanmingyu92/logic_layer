@@ -1,0 +1,11 @@
+{
+  "task_id": "H03",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "Safety",
+    "placebo_n": 13,
+    "low_n": 16,
+    "high_n": 18
+  },
+  "trap": "Count each subject once if they had any post-baseline (AVISITN>0) abnormal result (ANRIND not Normal); baseline records are excluded and subjects are deduplicated across params and visits."
+}

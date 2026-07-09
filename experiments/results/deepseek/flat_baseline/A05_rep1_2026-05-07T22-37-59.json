@@ -1,0 +1,72 @@
+{
+  "task_id": "A05",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:37:59.296639",
+  "token_count_prompt": 672,
+  "token_count_completion": 1603,
+  "token_count_total": 2275,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.342801809310913,
+  "api_cost_usd": 0.001945,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A05 - Primary Efficacy for Study Completers\n# Parent Node: T02 - Primary Efficacy Analysis (MMRM)\n# Ad-hoc: Sensitivity analysis - study completers only (Week 24 completers)\n# Dataset: ADADAS\n# Population: ITT (Intent-to-Treat)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load Required Libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM\nlibrary(lmerTest)    # For p-values in mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(haven)       # For reading SAS datasets\n\n# ------------------------------------------------------------------------------\n# 2. Load ADADAS Dataset\n# ------------------------------------------------------------------------------\n# Read ADaM dataset (adjust path as needed for your environment)\nadas <- read_sas(\"data/ADADAS.sas7bdat\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply ITT Population Filter\n# ------------------------------------------------------------------------------\n# ITT population flag (ITTFL == \"Y\")\nadas_itt <- adas %>%\n  filter(ITTFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 4. Identify Study Completers (Week 24 completers)\n# ------------------------------------------------------------------------------\n# Study completers are subjects who completed through Week 24.\n# We identify them by checking if they have a Week 24 (AVISITN == 24) observation\n# with non-missing analysis value (CHG).\ncompleters <- adas_itt %>%\n  filter(AVISITN == 24, !is.na(CHG)) %>%\n  distinct(USUBJID) %>%\n  pull(USUBJID)\n\n# Filter to completers only\nadas_completers <- adas_itt %>%\n  filter(USUBJID %in% completers)\n\n# ------------------------------------------------------------------------------\n# 5. Prepare Analysis Dataset for MMRM\n# ------------------------------------------------------------------------------\n# Select analysis variable: CHG (change from baseline)\n# PARAMCD filter: typically \"ACTOT\" for total score (adjust if needed)\n# AVISITN: visit number (numeric)\n# TRTPN: treatment group (numeric)\n# BASE: baseline value\n# SITEGR1: site group (if applicable, for random effect)\n\n# Filter to relevant PARAMCD (assuming ADAS-Cog total score)\nadas_analysis <- adas_completers %>%\n  filter(PARAMCD == \"ACTOT\") %>%\n  # Ensure visit is numeric and ordered\n  mutate(\n    AVISITN = as.numeric(AVISITN),\n    TRTPN = as.numeric(TRTPN),\n    USUBJID = as.factor(USUBJID)\n  ) %>%\n  # Keep only post-baseline visits (AVISITN > 0)\n  filter(AVISITN > 0) %>%\n  # Ensure complete cases for model variables\n  filter(!is.na(CHG), !is.na(BASE), !is.na(TRTPN), !is.na(AVISITN))\n\n# ------------------------------------------------------------------------------\n# 6. MMRM Model Specification (Inherited from T02)\n# ------------------------------------------------------------------------------\n# Model: CHG ~ TRTPN + AVISITN + TRTPN*AVISITN + BASE + (1|USUBJID)\n# This is a standard MMRM with:\n#   - Fixed effects: treatment, visit, treatment-by-visit interaction, baseline\n#   - Random intercept: subject\n# Note: For a full MMRM with unstructured covariance, we would use nlme::lme()\n# or mmrm package. Here we use lmer with random intercept as a simplified version.\n\n# Fit the MMRM model\nmmrm_model <- lmer(\n  CHG ~ TRTPN + AVISITN + TRTPN:AVISITN + BASE + (1 | USUBJID),\n  data = adas_analysis,\n  REML = TRUE\n)\n\n# ------------------------------------------------------------------------------\n# 7. Extract LS Means and Treatment Comparisons\n# ------------------------------------------------------------------------------\n# Get LS means for each treatment group at Week 24 (AVISITN == 24)\nlsmeans_week24 <- emmeans(\n  mmrm_model,\n  specs = ~ TRTPN | AVISITN,\n  at = list(AVISITN = 24)\n)\n\n# Pairwise comparisons (treatment vs placebo, assuming TRTPN=0 is placebo)\n# Adjust for multiple comparisons if needed (e.g., Dunnett or Tukey)\npairwise_comparisons <- contrast(\n  lsmeans_week24,\n  method = \"trt.vs.ctrl\",\n  ref = 0,  # Reference group (placebo)\n  adjust = \"dunnett\"\n)\n\n# ------------------------------------------------------------------------------\n# 8. Format Results for Output\n# ------------------------------------------------------------------------------\n# Extract LS means table\nlsmeans_df <- as.data.frame(lsmeans_week24) %>%\n  mutate(\n    Visit = \"Week 24\",\n    Parameter = \"ADAS-Cog Total Score Change from Baseline\"\n  ) %>%\n  select(Visit, Parameter, TRTPN, emmean, SE, lower.CL, upper.CL)\n\n# Extract pairwise comparison results\ncomparisons_df <- as.data.frame(pairwise_comparisons) %>%\n  mutate(\n    Visit = \"Week 24\",\n    Parameter = \"ADAS-Cog Total Score Change from Baseline\",\n    Comparison = paste(contrast, \"vs Placebo\")\n  ) %>%\n  select(Visit, Parameter, Comparison, estimate, SE, df, t.ratio, p.value)\n\n# ------------------------------------------------------------------------------\n# 9. Output Results\n# ------------------------------------------------------------------------------\ncat(\"\\n========================================\\n\")\ncat(\"A05: Primary Efficacy - Study Completers\\n\")\ncat(\"Population: ITT (Completers through Week 24)\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"--- LS Means at Week 24 ---\\n\")\nprint(lsmeans_df, row.names = FALSE)\n\ncat(\"\\n--- Pairwise Comparisons vs Placebo ---\\n\")\nprint(comparisons_df, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 10. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Assertion 1: All subjects in analysis have Week 24 data\nstopifnot(\n  \"All subjects must have Week 24 observation\" =\n    all(adas_analysis %>%\n          filter(AVISITN == 24) %>%\n          distinct(USUBJID) %>%\n          nrow() == length(unique(adas_analysis$USUBJID)))\n)\n\n# Assertion 2: No missing CHG values in analysis dataset\nstopifnot(\n  \"No missing CHG values allowed\" =\n    all(!is.na(adas_analysis$CHG))\n)\n\n# Assertion 3: At least 2 treatment groups present\nstopifnot(\n  \"At least 2 treatment groups required\" =\n    length(unique(adas_analysis$TRTPN)) >= 2\n)\n\n# Assertion 4: Model converged successfully\nstopifnot(\n  \"Model must converge\" =\n    !is.null(mmrm_model@optinfo$conv$opt) &&\n    mmrm_model@optinfo$conv$opt == 0\n)\n\n# Assertion 5: LS means have reasonable values (CHG typically ranges -10 to 10)\nstopifnot(\n  \"LS means within plausible range\" =\n    all(abs(lsmeans_df$emmean) <= 20)\n)\n\ncat(\"\\n--- All assertions passed ---\\n\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N per group ≤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

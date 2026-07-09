@@ -1,0 +1,67 @@
+{
+  "task_id": "A01",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:25:24.420506",
+  "token_count_prompt": 668,
+  "token_count_completion": 1368,
+  "token_count_total": 2036,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 21.48417043685913,
+  "api_cost_usd": 0.001685,
+  "generated_code": "# ==============================================================================\n# Graph Reference: A01 (Ad-hoc)\n# Parent Node: T01 (Demographics Summary)\n# Description: Demographics summary table for ITT patients aged >= 65\n# Dataset: ADSL\n# Population: ITT (ITTFL == \"Y\")\n# Subgroup: AGE >= 65\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(tibble)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADSL dataset\n# ------------------------------------------------------------------------------\n# In production, this would read from a .sas7bdat or .rds file\n# For reproducibility, we simulate the ADSL structure based on CDISCPILOT01\nadsl <- read_sas(\"data/ADSL.sas7bdat\")  # or readRDS(\"data/ADSL.rds\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (ITT) and age subgroup filter\n# ------------------------------------------------------------------------------\nadsl_sub <- adsl %>%\n  filter(ITTFL == \"Y\") %>%           # ITT population\n  filter(AGE >= 65)                   # Age >= 65 subgroup\n\n# ------------------------------------------------------------------------------\n# 4. Define demographic variables to summarize\n#    Inherited from parent T01 logic\n# ------------------------------------------------------------------------------\ndemo_vars <- c(\"AGE\", \"SEX\", \"RACE\", \"ETHNIC\", \"AGEGR1\", \"BMIBLGR1\")\n\n# ------------------------------------------------------------------------------\n# 5. Create summary statistics for continuous variables\n# ------------------------------------------------------------------------------\n# Continuous: AGE\nage_summary <- adsl_sub %>%\n  summarise(\n    Variable = \"Age (years)\",\n    n = n(),\n    Mean = mean(AGE, na.rm = TRUE),\n    SD = sd(AGE, na.rm = TRUE),\n    Median = median(AGE, na.rm = TRUE),\n    Q1 = quantile(AGE, 0.25, na.rm = TRUE),\n    Q3 = quantile(AGE, 0.75, na.rm = TRUE),\n    Min = min(AGE, na.rm = TRUE),\n    Max = max(AGE, na.rm = TRUE)\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Create frequency tables for categorical variables\n# ------------------------------------------------------------------------------\n# Helper function for frequency counts\nfreq_table <- function(data, var, var_label) {\n  data %>%\n    count(!!sym(var)) %>%\n    mutate(\n      Variable = var_label,\n      Category = as.character(!!sym(var)),\n      n = n,\n      pct = n / sum(n) * 100\n    ) %>%\n    select(Variable, Category, n, pct)\n}\n\n# Generate frequency tables for each categorical variable\ncat_vars <- list(\n  SEX    = \"Sex\",\n  RACE   = \"Race\",\n  ETHNIC = \"Ethnicity\",\n  AGEGR1 = \"Age Group (categorized)\",\n  BMIBLGR1 = \"Baseline BMI Group\"\n)\n\ncat_summaries <- bind_rows(\n  lapply(names(cat_vars), function(v) {\n    freq_table(adsl_sub, v, cat_vars[[v]])\n  })\n)\n\n# ------------------------------------------------------------------------------\n# 7. Combine into final summary table\n# ------------------------------------------------------------------------------\n# Format continuous summary\nage_formatted <- age_summary %>%\n  mutate(\n    `Statistic` = c(\"n\", \"Mean (SD)\", \"Median (Q1, Q3)\", \"Min, Max\"),\n    `Value` = c(\n      as.character(n),\n      sprintf(\"%.1f (%.1f)\", Mean, SD),\n      sprintf(\"%.1f (%.1f, %.1f)\", Median, Q1, Q3),\n      sprintf(\"%.0f, %.0f\", Min, Max)\n    )\n  ) %>%\n  select(Variable, Statistic, Value)\n\n# Format categorical summaries\ncat_formatted <- cat_summaries %>%\n  mutate(\n    Statistic = sprintf(\"%d (%.1f%%)\", n, pct),\n    Value = Category\n  ) %>%\n  select(Variable, Statistic, Value)\n\n# Combine\nfinal_table <- bind_rows(\n  age_formatted,\n  cat_formatted\n)\n\n# ------------------------------------------------------------------------------\n# 8. Output formatting (matching mock shell T01 style)\n# ------------------------------------------------------------------------------\n# Add a header row for the subgroup\nheader_row <- tibble(\n  Variable = \"Demographics Summary\",\n  Statistic = sprintf(\"ITT Population, Age >= 65 (N = %d)\", nrow(adsl_sub)),\n  Value = \"\"\n)\n\nfinal_output <- bind_rows(header_row, final_table)\n\n# Print the table\nprint(final_output, n = Inf)\n\n# ------------------------------------------------------------------------------\n# 9. Inline unit test assertions\n# ------------------------------------------------------------------------------\n# Assertion 1: Population filter applied correctly\nstopifnot(\"ITTFL must be 'Y'\" = all(adsl_sub$ITTFL == \"Y\"))\n\n# Assertion 2: Age filter applied correctly\nstopifnot(\"All patients must be >= 65\" = all(adsl_sub$AGE >= 65))\n\n# Assertion 3: No missing values in key demographic variables\nstopifnot(\"AGE should not be missing\" = !any(is.na(adsl_sub$AGE)))\nstopifnot(\"SEX should not be missing\" = !any(is.na(adsl_sub$SEX)))\n\n# Assertion 4: Total N in header matches row count\nstopifnot(\"Header N mismatch\" = \n  grepl(paste0(\"N = \", nrow(adsl_sub)), header_row$Statistic[1]))\n\n# Assertion 5: Percentages sum to ~100 for each categorical variable\nfor (v in names(cat_vars)) {\n  total_pct <- adsl_sub %>%\n    count(!!sym(v)) %>%\n    mutate(pct = n / sum(n) * 100) %>%\n    pull(pct) %>%\n    sum()\n  stopifnot(paste(\"Percentages for\", v, \"should sum to 100\") = \n    abs(total_pct - 100) < 0.01)\n}\n\n# ------------------------------------------------------------------------------\n# Note: This code inherits all logic from parent T01 (demographics summary)\n# with the only delta being the AGE >= 65 filter applied after ITT population.\n# No statistical model is needed for demographics summary (descriptive only).\n# ------------------------------------------------------------------------------",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

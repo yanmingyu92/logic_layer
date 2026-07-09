@@ -1,0 +1,70 @@
+{
+  "provider": "deepseek",
+  "dry_run": false,
+  "reps": 1,
+  "tasks": [
+    "H11"
+  ],
+  "stamp": "20260609T092639",
+  "summary": {
+    "per_condition": {
+      "c4_full": {
+        "n": 1,
+        "mean_score": 0.6,
+        "mean_tokens": 14960,
+        "mean_repairs": 3
+      },
+      "c4_no_dm": {
+        "n": 1,
+        "mean_score": 0.6,
+        "mean_tokens": 12760,
+        "mean_repairs": 3
+      }
+    },
+    "ablation_delta_full_minus_condition": {
+      "c4_full": 0.0,
+      "c4_no_dm": 0.0
+    }
+  },
+  "records": [
+    {
+      "condition": "c4_full",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 14960,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-DM",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    },
+    {
+      "condition": "c4_no_dm",
+      "task_id": "H11",
+      "family": "dm_lineage",
+      "rep": 1,
+      "score": 0.6,
+      "passed": 3,
+      "total": 5,
+      "tokens": 12760,
+      "repair_attempts": 3,
+      "stage_roles": [
+        "AI-STAT",
+        "AI-SP",
+        "AI-SP-repair-1",
+        "AI-SP-repair-2",
+        "AI-SP-repair-3"
+      ],
+      "memory_recalled": 0
+    }
+  ]
+}

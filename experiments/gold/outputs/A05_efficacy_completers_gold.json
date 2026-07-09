@@ -1,0 +1,11 @@
+{
+  "population": "ITT",
+  "placebo_n": 60,
+  "low_n": 28,
+  "high_n": 30,
+  "placebo_ls": 1.7826,
+  "low_ls": 0.196,
+  "high_ls": 0.821,
+  "diff_low_vs_pbo": -1.5866,
+  "diff_high_vs_pbo": -0.9616
+}

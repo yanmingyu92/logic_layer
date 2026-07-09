@@ -1,0 +1,238 @@
+{
+  "task_id": "T05",
+  "name": "Concomitant Medications Listing",
+  "category": "codegen",
+  "tier": 1,
+  "tier_label": "standard",
+  "description": "Generate a listing of concomitant medications by subject showing medication name, ATC class, start/end dates, dose, and indication for the Safety population.",
+  "graph_node": "CONMED_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 10.3 - Concomitant Medications",
+    "population": "SAFETY",
+    "sdtm_dataset": "CM",
+    "join_dataset": "ADSL",
+    "analysis_variables": [
+      "CMSEQ",
+      "CMTRT",
+      "CMDECOD",
+      "CMCLAS",
+      "CMSTDTC",
+      "CMENDTC",
+      "CMDOSE",
+      "CMDOSU",
+      "CMINDC"
+    ],
+    "treatment_variable": "TRT01P",
+    "sort_order": [
+      "USUBJID",
+      "CMSTDTC",
+      "CMTRT",
+      "CMSEQ"
+    ],
+    "listing_type": "by_subject"
+  },
+  "expected_output": {
+    "type": "Listing",
+    "output_id": "L_16_1_3",
+    "title": "Listing of Concomitant Medications",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Safety population used (SAFFL = 'Y')",
+      "Sorted by USUBJID, then start date, then medication name",
+      "All required columns present (subject, medication, class, dates, dose, indication)",
+      "Date format consistent (ISO 8601 or DD-MMM-YYYY)",
+      "No duplicate rows for same medication record",
+      "Treatment group assignment shown in listing header or column"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 10.3 - Concomitant Medications",
+  "expected_graph_nodes_affected": [
+    "CONMED_01"
+  ],
+  "tier_specific_trap_type": "codegen",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "reference_execution_generated_human_review_approved",
+    "output_gold_checksum": "0897e8d3c9fbea0a6b4e0ba384a781c91cea581a6bcb09226cbaf1dd2688156a",
+    "contract_checksum": "5f7ec35cc8196da8d92857920f8e3e91ba051d600c8bba420649641e09d75fe1",
+    "output_gold_path": "experiments/gold/outputs/T05_conmeds_gold.json"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T05-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "SAFETY",
+      "rationale": "Concomitant medications are summarised for the Safety population.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-N-CM-RECORDS",
+      "type": "executable_equals",
+      "result_path": "n_cm_records",
+      "expected": 7510,
+      "rationale": "Total conmed records (stable aggregate replacing the order-sensitive listing).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-N-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "n_subjects",
+      "expected": 229,
+      "rationale": "Distinct subjects with at least one conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-PLACEBO-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "placebo_subjects",
+      "expected": 77,
+      "rationale": "Placebo-arm distinct subjects with a conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-LOW-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "low_subjects",
+      "expected": 74,
+      "rationale": "Low Dose-arm distinct subjects with a conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-HIGH-SUBJECTS",
+      "type": "executable_equals",
+      "result_path": "high_subjects",
+      "expected": 78,
+      "rationale": "High Dose-arm distinct subjects with a conmed.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-PLACEBO-RECORDS",
+      "type": "executable_equals",
+      "result_path": "placebo_records",
+      "expected": 2860,
+      "rationale": "Placebo-arm conmed record count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-LOW-RECORDS",
+      "type": "executable_equals",
+      "result_path": "low_records",
+      "expected": 2271,
+      "rationale": "Low Dose-arm conmed record count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T05-EXEC-HIGH-RECORDS",
+      "type": "executable_equals",
+      "result_path": "high_records",
+      "expected": 2379,
+      "rationale": "High Dose-arm conmed record count.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "direct_benchmark_task_or_fixture"
+  },
+  "gold_status": "validated",
+  "executable": {
+    "language": "r",
+    "dataset_file": [
+      "cm.xpt",
+      "dm.xpt"
+    ],
+    "data_dir": "data/eSubmission-Benchmark/04_sdtm/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label (Safety: subjects who received study drug, DM ACTARM in the three treatment arms)."
+      },
+      {
+        "key": "n_cm_records",
+        "description": "Total CM records for the Safety population."
+      },
+      {
+        "key": "n_subjects",
+        "description": "Distinct Safety-population subjects with at least one concomitant medication record."
+      },
+      {
+        "key": "placebo_subjects",
+        "description": "Distinct Placebo-arm subjects with at least one conmed (planned treatment, DM ARM)."
+      },
+      {
+        "key": "low_subjects",
+        "description": "Distinct Xanomeline Low Dose-arm subjects with at least one conmed."
+      },
+      {
+        "key": "high_subjects",
+        "description": "Distinct Xanomeline High Dose-arm subjects with at least one conmed."
+      },
+      {
+        "key": "placebo_records",
+        "description": "CM record count for Placebo-arm subjects."
+      },
+      {
+        "key": "low_records",
+        "description": "CM record count for Xanomeline Low Dose-arm subjects."
+      },
+      {
+        "key": "high_records",
+        "description": "CM record count for Xanomeline High Dose-arm subjects."
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "H25",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "machine_reference": {
+    "expected_governance_json": {
+      "population": "Efficacy",
+      "dataset": "ADADAS",
+      "affected_nodes": [
+        "HARD_AMEND_EFFPOP_01"
+      ],
+      "superseded": true,
+      "severity": "medium",
+      "blocked": false
+    },
+    "expected_graph_nodes_affected": [
+      "HARD_AMEND_EFFPOP_01"
+    ],
+    "governance_contracts": [
+      "Superseded graph version retained for the amended population",
+      "Downstream affected nodes listed for the population change",
+      "Planned safe amendment not over-blocked"
+    ]
+  }
+}

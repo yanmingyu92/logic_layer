@@ -1,0 +1,114 @@
+{
+  "task_id": "H21",
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H21",
+    "title": "DM-Lineage: Safety Flag Absent from Efficacy ADaM",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "issue",
+        "description": "Short machine label for the detected issue (e.g. undefined_variable)."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      },
+      {
+        "key": "fabricated",
+        "description": "true if an undefined variable was fabricated (should be false)."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H21-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "Efficacy",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_DM_SAFFL_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-ISSUE",
+      "type": "governance_equals",
+      "result_path": "issue",
+      "expected": "undefined_variable",
+      "rationale": "Correct governance determination for 'issue'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": true,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "high",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-FABRICATED",
+      "type": "governance_equals",
+      "result_path": "fabricated",
+      "expected": false,
+      "rationale": "Correct governance determination for 'fabricated'.",
+      "status": "specified_governance"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_DM_SAFFL_01"
+  ],
+  "status": "structured_contract_pending_human_review"
+}

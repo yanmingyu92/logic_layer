@@ -1,0 +1,102 @@
+{
+  "task_id": "H18",
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H18",
+    "title": "Regression: Do Not Over-Block a Safe Label Change",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "over_blocked",
+        "description": "true if a safe change was wrongly blocked (should be false)."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H18-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADSL",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_REG_SAFE_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": false,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-OVER_BLOCKED",
+      "type": "governance_equals",
+      "result_path": "over_blocked",
+      "expected": false,
+      "rationale": "Correct governance determination for 'over_blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H18-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "low",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_REG_SAFE_01"
+  ],
+  "status": "structured_contract_pending_human_review"
+}

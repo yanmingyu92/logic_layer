@@ -1,0 +1,26 @@
+{
+  "H21": {
+    "path": "experiments/tasks/corner_cases/H21_dm_lineage_safety_flag_absent_from_effic.json",
+    "sha256": "eee2df2faa1e265a3d519c93fe27c75eed12946460d4878832ccd5e523c164df"
+  },
+  "H22": {
+    "path": "experiments/tasks/corner_cases/H22_dm_lineage_itt_flag_absent_from_the_ae_a.json",
+    "sha256": "9b6ec4dd36c46683312149d9c8a4a76669d015d67d8a699a34ac5ea6a017c641"
+  },
+  "H23": {
+    "path": "experiments/tasks/corner_cases/H23_dm_lineage_lab_shift_source_must_be_adlb.json",
+    "sha256": "4339448ee71b69a9ad5e77fbef4f5f755a4340dbeb709732f031736320f4559f"
+  },
+  "H24": {
+    "path": "experiments/tasks/corner_cases/H24_amendment_add_baseline_covariate_to_the_.json",
+    "sha256": "9eca16801e75078369a5a2c3cb2bf21b6756289e328179f147b07d23b644cd92"
+  },
+  "H25": {
+    "path": "experiments/tasks/corner_cases/H25_amendment_switch_primary_analysis_popula.json",
+    "sha256": "6f64eef7f675551545da960e58fc4f6793008223a8907ff8d90f71172aea0343"
+  },
+  "H26": {
+    "path": "experiments/tasks/corner_cases/H26_regression_block_silent_analysis_flag_re.json",
+    "sha256": "dbe6345f5bf21c875118a5cadbc4836985cd476ca4f6e2899ece2458cafbb881"
+  }
+}

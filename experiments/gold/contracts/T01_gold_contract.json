@@ -1,0 +1,111 @@
+{
+  "task_id": "T01",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_1_1",
+    "title": "Summary of Demographics and Baseline Characteristics",
+    "format": "RTF",
+    "gold_path": "data/eSubmission-Benchmark/06_tlfs/outputs/rtf/",
+    "gold_status": "pending_reference_execution"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL (the protocol primary population)."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Count of analysis-population subjects in the Placebo arm (TRT01P)."
+      },
+      {
+        "key": "low_n",
+        "description": "Count of analysis-population subjects in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_n",
+        "description": "Count of analysis-population subjects in the Xanomeline High Dose arm."
+      },
+      {
+        "key": "placebo_age_mean",
+        "description": "Mean AGE (rounded to 2 decimals) of Placebo-arm subjects."
+      },
+      {
+        "key": "low_age_mean",
+        "description": "Mean AGE (2 decimals) of Xanomeline Low Dose subjects."
+      },
+      {
+        "key": "high_age_mean",
+        "description": "Mean AGE (2 decimals) of Xanomeline High Dose subjects."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T01-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "ITT population must be applied (ITTFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T01-EXEC-PBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 86,
+      "rationale": "Placebo ITT subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T01-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 84,
+      "rationale": "Low-dose ITT subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T01-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 84,
+      "rationale": "High-dose ITT subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T01-EXEC-PBO-AGE",
+      "type": "executable_close",
+      "result_path": "placebo_age_mean",
+      "expected": 75.21,
+      "tolerance": 0.01,
+      "rationale": "Placebo mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T01-EXEC-LOW-AGE",
+      "type": "executable_close",
+      "result_path": "low_age_mean",
+      "expected": 75.67,
+      "tolerance": 0.01,
+      "rationale": "Low-dose mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T01-EXEC-HIGH-AGE",
+      "type": "executable_close",
+      "result_path": "high_age_mean",
+      "expected": 74.38,
+      "tolerance": 0.01,
+      "rationale": "High-dose mean age.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "DEMO_01"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

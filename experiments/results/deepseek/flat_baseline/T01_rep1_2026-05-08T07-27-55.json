@@ -1,0 +1,62 @@
+{
+  "task_id": "T01",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:27:55.947319",
+  "token_count_prompt": 623,
+  "token_count_completion": 861,
+  "token_count_total": 1484,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 12.545231103897095,
+  "api_cost_usd": 0.001115,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T01 — Demographics Summary Table (Table 14.1.1)\n# SAP Reference: Section 9.1 - Demographics and Baseline Characteristics\n# Dataset: ADSL\n# Population: ITT (ITTFL == \"Y\")\n# Output: Summary table of age, sex, race, ethnicity by treatment group\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)      # for reading .sas7bdat files\nlibrary(tableone)   # for CreateTableOne\nlibrary(knitr)      # for kable formatting\n\n# ---- 2. Load ADSL dataset ----\n# Adjust path as needed for your environment\nadsl <- read_sas(\"data/raw/ADSL.sas7bdat\")\n\n# ---- 3. Apply ITT population filter ----\nadsl_itt <- adsl %>%\n  filter(ITTFL == \"Y\")\n\n# ---- 4. Define variables for summary ----\n# Age: continuous (AGE)\n# Sex: categorical (SEX)\n# Race: categorical (RACE)\n# Ethnicity: categorical (ETHNIC)\n# Treatment group: TRT01P (planned treatment for period 01)\n\n# ---- 5. Create summary table using tableone ----\n# CreateTableOne handles both continuous and categorical variables\n# and provides overall + by-group summaries with appropriate tests\n\nvars <- c(\"AGE\", \"SEX\", \"RACE\", \"ETHNIC\")\ncat_vars <- c(\"SEX\", \"RACE\", \"ETHNIC\")\n\ntab1 <- CreateTableOne(\n  vars = vars,\n  strata = \"TRT01P\",\n  data = adsl_itt,\n  factorVars = cat_vars,\n  test = TRUE,\n  smd = TRUE,\n  addOverall = TRUE\n)\n\n# ---- 6. Print formatted table ----\n# Print with appropriate formatting for clinical trial reporting\nprint(tab1,\n      showAllLevels = TRUE,\n      formatOptions = list(big.mark = \",\"),\n      quote = FALSE,\n      noSpaces = TRUE,\n      printToggle = FALSE) %>%\n  kable(\n    caption = \"Table 14.1.1: Demographics and Baseline Characteristics (ITT Population)\",\n    align = \"lrrrr\",\n    digits = 1\n  )\n\n# ---- 7. Alternative: Manual summary for full control ----\n# If more control over formatting is needed, use this approach:\n\nsummary_stats <- adsl_itt %>%\n  group_by(TRT01P) %>%\n  summarise(\n    N = n(),\n    Age_Mean = mean(AGE, na.rm = TRUE),\n    Age_SD = sd(AGE, na.rm = TRUE),\n    Age_Median = median(AGE, na.rm = TRUE),\n    Age_Min = min(AGE, na.rm = TRUE),\n    Age_Max = max(AGE, na.rm = TRUE),\n    Male_n = sum(SEX == \"Male\", na.rm = TRUE),\n    Male_pct = mean(SEX == \"Male\", na.rm = TRUE) * 100,\n    Female_n = sum(SEX == \"Female\", na.rm = TRUE),\n    Female_pct = mean(SEX == \"Female\", na.rm = TRUE) * 100,\n    .groups = \"drop\"\n  )\n\n# ---- 8. Unit test assertions (as comments) ----\n# Expected: ITTFL == \"Y\" filter applied correctly\n# Expected: All treatment groups present (Placebo, Xanomeline High, Xanomeline Low)\n# Expected: Age summary shows mean, SD, median, min, max\n# Expected: Sex shows n and % for Male and Female\n# Expected: Race and Ethnicity show n and % for each level\n# Expected: Total N across groups equals number of ITT subjects\n\n# ---- 9. Save output (optional) ----\n# write.csv(summary_stats, \"outputs/t01_demographics_summary.csv\", row.names = FALSE)",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

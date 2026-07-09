@@ -1,0 +1,4 @@
+STUDYID,USUBJID,PARAMCD,PARAM,AVAL,CNSR,EVNTDESC,TRTP,TRTA,SRCDOM,STARTDT,ADT
+CDISCPILOT01,01-SYN-CC01-001,TTDE,Time to First Dermatologic Event,84,0,Dermatologic Event,Xanomeline High Dose,Xanomeline High Dose,ADAE,2014-01-15,2014-04-10
+CDISCPILOT01,01-SYN-CC01-002,TTDE,Time to First Dermatologic Event,84,1,Censored,Xanomeline High Dose,Xanomeline High Dose,ADSL,2014-01-15,2014-04-10
+CDISCPILOT01,01-SYN-CC01-003,TTDE,Time to First Dermatologic Event,84,0,Dermatologic Event,Placebo,Placebo,ADAE,2014-01-15,2014-04-10

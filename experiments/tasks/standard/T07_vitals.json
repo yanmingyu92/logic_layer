@@ -1,0 +1,73 @@
+{
+  "task_id": "T07",
+  "name": "Vital Signs Summary",
+  "category": "codegen",
+  "tier": 1,
+  "tier_label": "standard",
+  "description": "Generate a vital signs summary table showing descriptive statistics (n, mean, SD, median, min, max) for systolic BP, diastolic BP, pulse, and temperature at baseline and each scheduled visit by treatment group.",
+  "graph_node": "VITAL_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 11.3 - Vital Signs",
+    "population": "SAFETY",
+    "adam_dataset": "ADVS",
+    "analysis_variables": [
+      "AVAL",
+      "CHG",
+      "BASE",
+      "PARAM",
+      "AVISIT",
+      "TRTA"
+    ],
+    "parameters": [
+      "Systolic Blood Pressure",
+      "Diastolic Blood Pressure",
+      "Pulse Rate",
+      "Temperature"
+    ],
+    "param_cds": [
+      "SYSBP",
+      "DIABP",
+      "PULSE",
+      "TEMP"
+    ],
+    "statistics": [
+      "n",
+      "mean",
+      "sd",
+      "median",
+      "min",
+      "max"
+    ],
+    "visits": [
+      "Baseline",
+      "Week 2",
+      "Week 4",
+      "Week 8",
+      "Week 12",
+      "Week 16",
+      "Week 20",
+      "Week 24"
+    ],
+    "treatment_variable": "TRTA"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_3_3",
+    "title": "Summary of Vital Signs by Visit",
+    "format": "RTF"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Safety population used (SAFFL = 'Y')",
+      "Both AVAL (actual value) and CHG (change from baseline) reported",
+      "Baseline visit has AVAL only (no CHG)",
+      "All 4 vital signs parameters present",
+      "All scheduled visits present",
+      "n counts per visit ≤ N per treatment group",
+      "Statistics computed correctly (mean, SD match manual calculation)"
+    ]
+  }
+}

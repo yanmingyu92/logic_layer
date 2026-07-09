@@ -1,0 +1,62 @@
+{
+  "task_id": "T05",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:37:35.884379",
+  "token_count_prompt": 620,
+  "token_count_completion": 1764,
+  "token_count_total": 2384,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 26.418068170547485,
+  "api_cost_usd": 0.002108,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T05 — Concomitant Medications Listing\n# SAP Section: 10.3 - Concomitant Medications\n# Dataset: ADCM\n# Population: SAFETY (SAFFL == \"Y\")\n# Output: Listing of concomitant medications by subject\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(admiral)\nlibrary(pharmaversesdtm)\nlibrary(metacore)\nlibrary(metatools)\nlibrary(xportr)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADCM dataset\n# ------------------------------------------------------------------------------\n# In a real environment, this would come from the SDTM/ADaM pipeline\n# For reproducibility, we simulate loading from a standard location\nadcm <- read_xpt(\"data/adam/adcm.xpt\")  # or readRDS(\"data/adam/adcm.rds\")\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter (SAFETY population)\n# ------------------------------------------------------------------------------\nadcm_safety <- adcm %>%\n  filter(SAFFL == \"Y\") %>%\n  # Ensure we only have records with actual medication data\n  filter(!is.na(CMDECOD))\n\n# ------------------------------------------------------------------------------\n# 4. Derive analysis variables and prepare listing dataset\n# ------------------------------------------------------------------------------\n# Standard ADCM variables used:\n# - USUBJID: Unique subject identifier\n# - CMDECOD: Standardized medication name (WHO Drug)\n# - CMCLAS: ATC classification (Anatomical Therapeutic Chemical)\n# - CMSTDTC: Start date of medication\n# - CMENDTC: End date of medication\n# - CMDOSE: Dose (numeric)\n# - CMINDC: Indication for use\n# - CMROUTE: Route of administration (optional, for completeness)\n# - CMTRT: Reported term (optional, for completeness)\n\nlisting_data <- adcm_safety %>%\n  select(\n    USUBJID,\n    CMDECOD,\n    CMCLAS,\n    CMSTDTC,\n    CMENDTC,\n    CMDOSE,\n    CMDOSU,    # Dose units\n    CMINDC,\n    CMROUTE,\n    CMTRT\n  ) %>%\n  # Sort by subject and medication name for clean listing\n  arrange(USUBJID, CMDECOD, CMSTDTC) %>%\n  # Create a clean display for dose (combine dose value and units)\n  mutate(\n    DOSE_DISPLAY = if_else(\n      !is.na(CMDOSE) & !is.na(CMDOSU),\n      paste0(CMDOSE, \" \", CMDOSU),\n      if_else(!is.na(CMDOSE), as.character(CMDOSE), \"N/A\")\n    ),\n    # Format dates for display (remove time component if present)\n    START_DT = if_else(\n      nchar(CMSTDTC) >= 10,\n      substr(CMSTDTC, 1, 10),\n      CMSTDTC\n    ),\n    END_DT = if_else(\n      !is.na(CMENDTC) & nchar(CMENDTC) >= 10,\n      substr(CMENDTC, 1, 10),\n      if_else(!is.na(CMENDTC), CMENDTC, \"Ongoing\")\n    ),\n    # Clean indication (handle missing values)\n    INDICATION = if_else(is.na(CMINDC), \"Not Specified\", CMINDC),\n    # Clean ATC class\n    ATC_CLASS = if_else(is.na(CMCLAS), \"Not Classified\", CMCLAS)\n  ) %>%\n  # Select final display columns\n  select(\n    USUBJID,\n    CMDECOD,\n    ATC_CLASS,\n    START_DT,\n    END_DT,\n    DOSE_DISPLAY,\n    INDICATION,\n    CMROUTE,\n    CMTRT\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Create formatted listing output\n# ------------------------------------------------------------------------------\n# Rename columns for display\ndisplay_data <- listing_data %>%\n  rename(\n    \"Subject ID\" = USUBJID,\n    \"Medication Name\" = CMDECOD,\n    \"ATC Class\" = ATC_CLASS,\n    \"Start Date\" = START_DT,\n    \"End Date\" = END_DT,\n    \"Dose\" = DOSE_DISPLAY,\n    \"Indication\" = INDICATION,\n    \"Route\" = CMROUTE,\n    \"Reported Term\" = CMTRT\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Output the listing\n# ------------------------------------------------------------------------------\n# Option 1: Print to console (for interactive use)\nprint(display_data, n = 100)\n\n# Option 2: Write to CSV (for submission)\nwrite.csv(display_data, \"outputs/t05_concomitant_medications_listing.csv\", \n          row.names = FALSE)\n\n# Option 3: Create a formatted table using gt or flextable (for RTF/PDF output)\nif (requireNamespace(\"gt\", quietly = TRUE)) {\n  library(gt)\n  \n  gt_table <- display_data %>%\n    gt() %>%\n    tab_header(\n      title = \"Table T05: Concomitant Medications Listing\",\n      subtitle = \"Safety Population\"\n    ) %>%\n    cols_label(\n      `Subject ID` = \"Subject ID\",\n      `Medication Name` = \"Medication Name\",\n      `ATC Class` = \"ATC Class\",\n      `Start Date` = \"Start Date\",\n      `End Date` = \"End Date\",\n      `Dose` = \"Dose\",\n      `Indication` = \"Indication\",\n      `Route` = \"Route\",\n      `Reported Term` = \"Reported Term\"\n    ) %>%\n    tab_options(\n      table.font.size = 10,\n      heading.title.font.size = 14,\n      heading.subtitle.font.size = 12\n    ) %>%\n    opt_row_striping()\n  \n  # Save as HTML\n  gt_table %>%\n    gtsave(\"outputs/t05_concomitant_medications_listing.html\")\n  \n  # Print to console\n  gt_table\n}\n\n# ------------------------------------------------------------------------------\n# 7. Summary statistics for quality check\n# ------------------------------------------------------------------------------\ncat(\"\\n=== Quality Check Summary ===\\n\")\ncat(\"Total subjects in Safety population:\", \n    n_distinct(adcm_safety$USUBJID), \"\\n\")\ncat(\"Total medication records:\", nrow(listing_data), \"\\n\")\ncat(\"Unique medications:\", n_distinct(listing_data$CMDECOD), \"\\n\")\ncat(\"Subjects with medications:\", \n    n_distinct(listing_data$USUBJID), \"\\n\")\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# Test 1: All records should have SAFFL == \"Y\"\n# assertthat::assert_that(all(adcm_safety$SAFFL == \"Y\"))\n\n# Test 2: No missing medication names in final listing\n# assertthat::assert_that(all(!is.na(listing_data$CMDECOD)))\n\n# Test 3: Listing should be sorted by USUBJID then CMDECOD\n# assertthat::assert_that(\n#   !is.unsorted(listing_data$USUBJID) || \n#   all(diff(order(listing_data$USUBJID, listing_data$CMDECOD)) >= 0)\n# )\n\n# Test 4: All subjects in Safety population should appear\n# safety_subjects <- unique(adcm_safety$USUBJID)\n# listing_subjects <- unique(listing_data$USUBJID)\n# assertthat::assert_that(all(safety_subjects %in% listing_subjects))\n\n# Test 5: Date formats should be YYYY-MM-DD or \"Ongoing\"\n# date_pattern <- \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$|^Ongoing$\"\n# assertthat::assert_that(\n#   all(grepl(date_pattern, listing_data$START_DT)),\n#   all(grepl(date_pattern, listing_data$END_DT))\n# )\n\ncat(\"\\n=== Listing T05 generation complete ===\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sorted by USUBJID, then start date, then medication name",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All required columns present (subject, medication, class, dates, dose, indication)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Date format consistent (ISO 8601 or DD-MMM-YYYY)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No duplicate rows for same medication record",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment group assignment shown in listing header or column",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

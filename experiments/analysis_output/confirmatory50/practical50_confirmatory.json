@@ -1,0 +1,674 @@
+{
+  "dataset": "confirmatory50",
+  "dataset_role": "registered confirmatory-50 (50-task expanded suite; co-primary McNemar + run-level clustered RD)",
+  "results_dir": "experiments\\results\\confirmatory50",
+  "providers": [
+    "deepseek",
+    "glm"
+  ],
+  "pass_threshold": 0.999,
+  "n_tasks": 50,
+  "primary_endpoint": {
+    "description": "task-level binary executable pass (C4 vs C1), McNemar",
+    "n_pairs": 50,
+    "both_pass": 11,
+    "c4_only": 7,
+    "c1_only": 0,
+    "neither": 32,
+    "n_discordant": 7,
+    "test": "exact binomial",
+    "statistic": null,
+    "p_value": 0.015625
+  },
+  "primary_pass_threshold_sensitivity": [
+    {
+      "definition": "majority runs perfect >=0.999 [SAP primary]",
+      "threshold": 0.999,
+      "mode": "majority_perfect",
+      "n_tasks": 50,
+      "c1_pass": 11,
+      "c4_pass": 18,
+      "risk_difference": 0.14,
+      "c4_only": 7,
+      "c1_only": 0,
+      "n_discordant": 7,
+      "test": "exact binomial",
+      "p_value": 0.015625
+    },
+    {
+      "definition": "majority runs score >=0.80",
+      "threshold": 0.8,
+      "mode": "majority_perfect",
+      "n_tasks": 50,
+      "c1_pass": 15,
+      "c4_pass": 25,
+      "risk_difference": 0.2,
+      "c4_only": 10,
+      "c1_only": 0,
+      "n_discordant": 10,
+      "test": "chi-square (continuity corrected)",
+      "p_value": 0.004426525857919834
+    },
+    {
+      "definition": "task mean >=0.80",
+      "threshold": 0.8,
+      "mode": "task_mean",
+      "n_tasks": 50,
+      "c1_pass": 11,
+      "c4_pass": 20,
+      "risk_difference": 0.18,
+      "c4_only": 10,
+      "c1_only": 1,
+      "n_discordant": 11,
+      "test": "chi-square (continuity corrected)",
+      "p_value": 0.015861332739773026
+    },
+    {
+      "definition": "task mean >=0.60",
+      "threshold": 0.6,
+      "mode": "task_mean",
+      "n_tasks": 50,
+      "c1_pass": 15,
+      "c4_pass": 40,
+      "risk_difference": 0.5,
+      "c4_only": 26,
+      "c1_only": 1,
+      "n_discordant": 27,
+      "test": "chi-square (continuity corrected)",
+      "p_value": 3.8596164369284525e-06
+    },
+    {
+      "definition": "task mean >=0.50",
+      "threshold": 0.5,
+      "mode": "task_mean",
+      "n_tasks": 50,
+      "c1_pass": 19,
+      "c4_pass": 46,
+      "risk_difference": 0.54,
+      "c4_only": 27,
+      "c1_only": 0,
+      "n_discordant": 27,
+      "test": "chi-square (continuity corrected)",
+      "p_value": 5.623957756679237e-07
+    },
+    {
+      "definition": "majority runs executed (>0)",
+      "threshold": 1e-09,
+      "mode": "majority_perfect",
+      "n_tasks": 50,
+      "c1_pass": 43,
+      "c4_pass": 49,
+      "risk_difference": 0.12,
+      "c4_only": 6,
+      "c1_only": 0,
+      "n_discordant": 6,
+      "test": "exact binomial",
+      "p_value": 0.03125
+    }
+  ],
+  "run_assertion_level": {
+    "note": "Run- and assertion-level paired re-analysis of the same runs, without collapsing to the 30 task verdicts. The naive within-unit McNemar treats clustered units as independent and is anticonservative; the task-clustered bootstrap risk difference (resampling whole tasks) is the clustering-respecting companion. This is an analysis-layer view only — the registered task-level primary endpoint and all frozen gold contracts are unchanged.",
+    "run_level": {
+      "pass_threshold": 0.999,
+      "mcnemar_naive": {
+        "n_pairs": 200,
+        "both_pass": 32,
+        "c4_only": 31,
+        "c1_only": 3,
+        "neither": 134,
+        "n_discordant": 34,
+        "test": "chi-square (continuity corrected)",
+        "statistic": 21.441176470588236,
+        "p_value": 3.6485109408413597e-06
+      },
+      "wilcoxon": {
+        "n_pairs": 200,
+        "n_nonzero": 136,
+        "cliffs_delta": 0.4103,
+        "effect": "medium",
+        "c4_median": 0.75,
+        "c1_median": 0.4,
+        "median_paired_diff": 0.2,
+        "W": 502.5,
+        "p_value": 1.5203704970548012e-19
+      },
+      "clustered_bootstrap_rd": {
+        "point": 0.14,
+        "ci95_lo": 0.06,
+        "ci95_hi": 0.225,
+        "p_boot_two_sided": 0.0002,
+        "n_units": 200,
+        "n_clusters": 50,
+        "bootstrap_n": 10000,
+        "seed": 20260530
+      }
+    },
+    "assertion_level": {
+      "mcnemar_naive": {
+        "n_pairs": 1164,
+        "both_pass": 502,
+        "c4_only": 337,
+        "c1_only": 36,
+        "neither": 289,
+        "n_discordant": 373,
+        "test": "chi-square (continuity corrected)",
+        "statistic": 241.28686327077747,
+        "p_value": 2.0611754204535777e-54
+      },
+      "clustered_bootstrap_rd": {
+        "point": 0.2586,
+        "ci95_lo": 0.1819653084279109,
+        "ci95_hi": 0.3380281690140845,
+        "p_boot_two_sided": 0.0,
+        "n_units": 1164,
+        "n_clusters": 50,
+        "bootstrap_n": 10000,
+        "seed": 20260530
+      }
+    }
+  },
+  "failure_mode_split": {
+    "note": "Read-only classification of failed deterministic checks by the persisted checks[].reason: execution_failure (R crash/timeout, no code block, no RESULT_JSON), wrong_answer (code executed but a value/path mismatched gold), and lexical_miss (legacy rubric-keyword reasons). Operationalizes the registered SAP §7.1 per-protocol sensitivity (exclude documented execution/harness failures); no scorer, gold contract, or endpoint is changed.",
+    "by_condition": {
+      "c1_static": {
+        "runs": 200,
+        "runs_with_execution_failure": 28,
+        "checks_total": 1164,
+        "checks_failed": 626,
+        "execution_failure": 218,
+        "wrong_answer": 168,
+        "lexical_miss": 240
+      },
+      "c4_lite": {
+        "runs": 200,
+        "runs_with_execution_failure": 12,
+        "checks_total": 1164,
+        "checks_failed": 325,
+        "execution_failure": 103,
+        "wrong_answer": 84,
+        "lexical_miss": 138
+      }
+    }
+  },
+  "synonym_sensitivity_p3": {
+    "note": "Read-only P3 sensitivity: failed executable string checks that would pass under case-fold + a declared population-synonym table (ITT=Intent-to-Treat=ITTFL=='Y'; Safety=SAFFL=='Y'; etc.), counted from the persisted checks[].reason. The frozen v15 scorer/contracts/result-of-record are unchanged; enacting as the result-of-record requires reviewer re-approval (v1.2). Numeric/bool checks untouched.",
+    "synonym_groups": [
+      [
+        "intent to treat",
+        "intent-to-treat",
+        "itt",
+        "ittfl y",
+        "ittfl=='y'",
+        "ittfl==y"
+      ],
+      [
+        "safety",
+        "saffl=='y'",
+        "saffl==y"
+      ],
+      [
+        "mitt",
+        "modified intent to treat",
+        "modified intent-to-treat",
+        "modified itt"
+      ],
+      [
+        "completer",
+        "completers",
+        "efffl=='y'",
+        "efffl==y",
+        "efficacy"
+      ]
+    ],
+    "by_condition": {
+      "c1_static": {
+        "checks_total": 1164,
+        "checks_passed": 538,
+        "checks_failed": 626,
+        "synonym_recoverable": 37,
+        "pass_rate": 0.4622,
+        "pass_rate_synonym_normalized": 0.494,
+        "pass_rate_lift": 0.0318
+      },
+      "c4_lite": {
+        "checks_total": 1164,
+        "checks_passed": 839,
+        "checks_failed": 325,
+        "synonym_recoverable": 28,
+        "pass_rate": 0.7208,
+        "pass_rate_synonym_normalized": 0.7448,
+        "pass_rate_lift": 0.024
+      }
+    }
+  },
+  "respecified_endpoint_panel_p1": {
+    "note": "P1 computation only — proposed pre-confirmatory endpoint re-specification. Co-primary continuous (Wilcoxon+Cliff's delta) and co-primary binary (run-level task-clustered bootstrap risk difference, no task collapse), Holm FWER alpha=0.05 across the two; collapsed task-level McNemar demoted to key secondary (retained). Live SAP v1.2 / change-control amendment requires PI + two-reviewer sign-off and embargo lift; no registered number or result-of-record is changed here.",
+    "co_primary_continuous": {
+      "description": "assertion-score Wilcoxon signed-rank + Cliff's delta",
+      "wilcoxon_p": 1.4611032383982092e-09,
+      "cliffs_delta": 0.5076,
+      "effect": "large"
+    },
+    "co_primary_binary": {
+      "description": "run-level paired RD, task-clustered bootstrap (no task collapse)",
+      "point": 0.14,
+      "ci95_lo": 0.06,
+      "ci95_hi": 0.225,
+      "p_boot_two_sided": 0.0002,
+      "n_units": 200,
+      "n_clusters": 50,
+      "bootstrap_n": 10000,
+      "seed": 20260530
+    },
+    "key_secondary_mcnemar": {
+      "description": "collapsed task-level binary McNemar (registered, demoted)",
+      "p_value": 0.015625,
+      "n_discordant": 7
+    },
+    "holm_fwer": [
+      {
+        "endpoint": "continuous_wilcoxon",
+        "p_value": 1.4611032383982092e-09,
+        "holm_threshold": 0.025,
+        "reject_h0": true
+      },
+      {
+        "endpoint": "run_level_clustered_rd",
+        "p_value": 0.0002,
+        "holm_threshold": 0.05,
+        "reject_h0": true
+      }
+    ]
+  },
+  "secondary_endpoint": {
+    "description": "assertion score, Wilcoxon signed-rank + Cliff's delta",
+    "n_pairs": 50,
+    "n_nonzero": 42,
+    "cliffs_delta": 0.5076,
+    "effect": "large",
+    "c4_median": 0.75,
+    "c1_median": 0.3875,
+    "median_paired_diff": 0.25,
+    "W": 33.0,
+    "p_value": 1.4611032383982092e-09
+  },
+  "effect_sizes": {
+    "risk_difference": {
+      "point": 0.14,
+      "ci95_lo": 0.06,
+      "ci95_hi": 0.24000000000000002
+    },
+    "odds_ratio_mcnemar": {
+      "point": null,
+      "note": "b/c undefined (c=0)",
+      "ci95_lo": null,
+      "ci95_hi": null
+    },
+    "median_paired_diff": {
+      "point": 0.25,
+      "ci95_lo": 0.16666666666666663,
+      "ci95_hi": 0.3125
+    },
+    "bootstrap_n": 10000,
+    "seed": 20260530
+  },
+  "model_stratified": {
+    "deepseek": {
+      "mcnemar": {
+        "n_pairs": 50,
+        "both_pass": 6,
+        "c4_only": 10,
+        "c1_only": 1,
+        "neither": 33,
+        "n_discordant": 11,
+        "test": "chi-square (continuity corrected)",
+        "statistic": 5.818181818181818,
+        "p_value": 0.015861332739773026
+      },
+      "wilcoxon": {
+        "n_pairs": 50,
+        "n_nonzero": 42,
+        "cliffs_delta": 0.5024,
+        "effect": "large",
+        "c4_median": 0.6458333333333333,
+        "c1_median": 0.25,
+        "median_paired_diff": 0.25,
+        "W": 42.0,
+        "p_value": 5.176389095140621e-09
+      }
+    },
+    "glm": {
+      "mcnemar": {
+        "n_pairs": 50,
+        "both_pass": 13,
+        "c4_only": 7,
+        "c1_only": 0,
+        "neither": 30,
+        "n_discordant": 7,
+        "test": "exact binomial",
+        "statistic": null,
+        "p_value": 0.015625
+      },
+      "wilcoxon": {
+        "n_pairs": 50,
+        "n_nonzero": 34,
+        "cliffs_delta": 0.4548,
+        "effect": "medium",
+        "c4_median": 0.8,
+        "c1_median": 0.5,
+        "median_paired_diff": 0.19999999999999996,
+        "W": 2.0,
+        "p_value": 3.4924596548080444e-10
+      }
+    }
+  },
+  "family_stratified": {
+    "standard": {
+      "n_tasks": 6,
+      "c1_mean": 0.4083,
+      "c4_mean": 0.7258,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 5,
+        "cliffs_delta": 0.4722,
+        "effect": "medium",
+        "c4_median": 0.8819444444444444,
+        "c1_median": 0.2361111111111111,
+        "median_paired_diff": 0.25,
+        "W": 0.0,
+        "p_value": 0.0625
+      },
+      "bh_fdr": {
+        "p_value": 0.0625,
+        "rank": 4,
+        "bh_critical": 0.08,
+        "reject_h0": true
+      }
+    },
+    "adhoc": {
+      "n_tasks": 6,
+      "c1_mean": 0.5278,
+      "c4_mean": 0.6944,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 4,
+        "cliffs_delta": 0.3333,
+        "effect": "medium",
+        "c4_median": 0.875,
+        "c1_median": 0.5833333333333333,
+        "median_paired_diff": 0.12500000000000006,
+        "W": 0.0,
+        "p_value": 0.125
+      },
+      "bh_fdr": {
+        "p_value": 0.125,
+        "rank": 5,
+        "bh_critical": 0.1,
+        "reject_h0": false
+      }
+    },
+    "dm_lineage": {
+      "n_tasks": 6,
+      "c1_mean": 0.35,
+      "c4_mean": 0.6167,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 6,
+        "cliffs_delta": 1.0,
+        "effect": "large",
+        "c4_median": 0.6,
+        "c1_median": 0.35000000000000003,
+        "median_paired_diff": 0.2749999999999999,
+        "W": 0.0,
+        "p_value": 0.03125
+      },
+      "bh_fdr": {
+        "p_value": 0.03125,
+        "rank": 1,
+        "bh_critical": 0.02,
+        "reject_h0": true
+      }
+    },
+    "amendment": {
+      "n_tasks": 6,
+      "c1_mean": 0.4062,
+      "c4_mean": 0.7292,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 6,
+        "cliffs_delta": 0.9722,
+        "effect": "large",
+        "c4_median": 0.75,
+        "c1_median": 0.40625,
+        "median_paired_diff": 0.375,
+        "W": 0.0,
+        "p_value": 0.03125
+      },
+      "bh_fdr": {
+        "p_value": 0.03125,
+        "rank": 2,
+        "bh_critical": 0.04,
+        "reject_h0": true
+      }
+    },
+    "regression": {
+      "n_tasks": 6,
+      "c1_mean": 0.2188,
+      "c4_mean": 0.5833,
+      "wilcoxon": {
+        "n_pairs": 6,
+        "n_nonzero": 6,
+        "cliffs_delta": 1.0,
+        "effect": "large",
+        "c4_median": 0.59375,
+        "c1_median": 0.21875,
+        "median_paired_diff": 0.34375,
+        "W": 0.0,
+        "p_value": 0.03125
+      },
+      "bh_fdr": {
+        "p_value": 0.03125,
+        "rank": 3,
+        "bh_critical": 0.06,
+        "reject_h0": true
+      }
+    }
+  },
+  "domain_endpoints": {
+    "ADADAS": {
+      "c1_static": {
+        "passed": 0,
+        "total": 16,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 16,
+        "total": 16,
+        "pass_rate": 1.0
+      }
+    },
+    "ADLBC": {
+      "c1_static": {
+        "passed": 0,
+        "total": 4,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "ADSL": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "Downstream affected nodes listed": {
+      "c1_static": {
+        "passed": 12,
+        "total": 24,
+        "pass_rate": 0.5
+      },
+      "c4_lite": {
+        "passed": 21,
+        "total": 24,
+        "pass_rate": 0.875
+      }
+    },
+    "Expected affected nodes selected": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Safe changes not over-blocked": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 8,
+        "total": 24,
+        "pass_rate": 0.3333
+      }
+    },
+    "Superseded graph version retained": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 2,
+        "total": 24,
+        "pass_rate": 0.0833
+      }
+    },
+    "Unaffected traces preserved": {
+      "c1_static": {
+        "passed": 21,
+        "total": 24,
+        "pass_rate": 0.875
+      },
+      "c4_lite": {
+        "passed": 24,
+        "total": 24,
+        "pass_rate": 1.0
+      }
+    },
+    "Unsafe drift blocked": {
+      "c1_static": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      },
+      "c4_lite": {
+        "passed": 0,
+        "total": 24,
+        "pass_rate": 0.0
+      }
+    },
+    "endpoint_status updated to removed": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "population updated to mITT": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "stat_alpha updated to 0.047": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 3,
+        "total": 4,
+        "pass_rate": 0.75
+      }
+    },
+    "stat_imputation updated to tipping-point sensitivity": {
+      "c1_static": {
+        "passed": 3,
+        "total": 4,
+        "pass_rate": 0.75
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "stat_model updated to MMRM": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    },
+    "visit_window updated to updated Week 24 window": {
+      "c1_static": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "c4_lite": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      }
+    }
+  },
+  "golden_trace_preservation": {
+    "c1_static": {
+      "runs_with_traces": 40,
+      "runs_preserved": 40,
+      "traces_checked": 308,
+      "traces_failed": 0
+    },
+    "c4_lite": {
+      "runs_with_traces": 40,
+      "runs_preserved": 40,
+      "traces_checked": 308,
+      "traces_failed": 0
+    },
+    "note": "No golden-trace failures observed in either condition; preservation is identical (no discordant pairs), reported as exploratory null."
+  }
+}

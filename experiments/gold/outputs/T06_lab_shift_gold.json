@@ -1,0 +1,13 @@
+{
+  "population": "SAFETY",
+  "n_parameters": 18,
+  "n_subject_param_pairs": 4385,
+  "n_normal_to_normal": 4317,
+  "n_normal_to_high": 45,
+  "n_high_to_normal": 9,
+  "n_high_to_high": 14,
+  "n_any_low": 0,
+  "worsened_placebo": 16,
+  "worsened_low": 13,
+  "worsened_high": 16
+}

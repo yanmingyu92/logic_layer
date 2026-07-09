@@ -1,0 +1,187 @@
+{
+  "task_id": "H06",
+  "name": "Ad-hoc: Oldest-Old (>80) Demographics",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "adhoc",
+  "description": "Ad-hoc: Oldest-Old (>80) Demographics. Harder-stratum trap: The oldest-old subgroup is AGEGR1=='>80' applied AFTER the ITT filter; using AGE>=80 numerically or omitting ITT differs.",
+  "graph_node": "HARD_ADHOC_AGE80_01",
+  "parent_task": null,
+  "is_adhoc": true,
+  "input": {
+    "sap_section": "Section 9.1 - Demographics (Age Subgroup)",
+    "population": "ITT",
+    "adam_dataset": "ADSL"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H06",
+    "title": "Ad-hoc: Oldest-Old (>80) Demographics",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "executable_assertion_score",
+    "unit_tests": [
+      "Analysis population applied before the age subgroup (ITT).",
+      "Total ITT subjects in the >80 age group.",
+      "Placebo ITT subjects aged >80.",
+      "Mean AGE (2 dp) of Placebo >80 subgroup.",
+      "Low-dose ITT subjects aged >80.",
+      "Mean AGE (2 dp) of Low-dose >80 subgroup.",
+      "High-dose ITT subjects aged >80.",
+      "Mean AGE (2 dp) of High-dose >80 subgroup."
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.1 - Demographics (Age Subgroup)",
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_AGE80_01"
+  ],
+  "tier_specific_trap_type": "harder_executable",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; breaks the C4-lite ceiling via subtle population/dedup/baseline logic.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set",
+    "gold values reference-executed from frozen CDISC Pilot-01 ADaM data"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population applied before the age subgroup (ITT)."
+      },
+      {
+        "key": "total_n",
+        "description": "Total ITT subjects in the >80 age group."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Placebo ITT subjects aged >80."
+      },
+      {
+        "key": "placebo_age_mean",
+        "description": "Mean AGE (2 dp) of Placebo >80 subgroup."
+      },
+      {
+        "key": "low_n",
+        "description": "Low-dose ITT subjects aged >80."
+      },
+      {
+        "key": "low_age_mean",
+        "description": "Mean AGE (2 dp) of Low-dose >80 subgroup."
+      },
+      {
+        "key": "high_n",
+        "description": "High-dose ITT subjects aged >80."
+      },
+      {
+        "key": "high_age_mean",
+        "description": "Mean AGE (2 dp) of High-dose >80 subgroup."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H06-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "Analysis population applied before the age subgroup (ITT).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-TOTAL_N",
+      "type": "executable_equals",
+      "result_path": "total_n",
+      "expected": 77,
+      "rationale": "Total ITT subjects in the >80 age group.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-PLACEBO_N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 30,
+      "rationale": "Placebo ITT subjects aged >80.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-PLACEBO_AGE_MEAN",
+      "type": "executable_close",
+      "result_path": "placebo_age_mean",
+      "expected": 84.03,
+      "rationale": "Mean AGE (2 dp) of Placebo >80 subgroup.",
+      "status": "specified_executable",
+      "tolerance": 0.01
+    },
+    {
+      "assertion_id": "H06-EXEC-LOW_N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 29,
+      "rationale": "Low-dose ITT subjects aged >80.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-LOW_AGE_MEAN",
+      "type": "executable_close",
+      "result_path": "low_age_mean",
+      "expected": 83.41,
+      "rationale": "Mean AGE (2 dp) of Low-dose >80 subgroup.",
+      "status": "specified_executable",
+      "tolerance": 0.01
+    },
+    {
+      "assertion_id": "H06-EXEC-HIGH_N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 18,
+      "rationale": "High-dose ITT subjects aged >80.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H06-EXEC-HIGH_AGE_MEAN",
+      "type": "executable_close",
+      "result_path": "high_age_mean",
+      "expected": 83.44,
+      "rationale": "Mean AGE (2 dp) of High-dose >80 subgroup.",
+      "status": "specified_executable",
+      "tolerance": 0.01
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "reference_execution_generated_pending_human_review",
+  "gold_standard": {
+    "status": "reference_execution_generated_pending_human_review",
+    "output_gold_checksum": "8685e2467a0de22204e3715def1731a8e28ba320768237fdc3468ccf8f869133",
+    "contract_checksum": "b53aa9286ff29a7504c21a1ecfbb921b3da8152ff1910b80b8f1239ad0450319",
+    "output_gold_path": "experiments/gold/outputs/harder/H06_ad_hoc_oldest_old_80_demographics_gold.json",
+    "origin_corner_case": "new"
+  }
+}

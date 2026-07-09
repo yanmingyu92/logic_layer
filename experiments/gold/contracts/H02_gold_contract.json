@@ -1,0 +1,107 @@
+{
+  "task_id": "H02",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H02",
+    "title": "Adverse Events: Worst Severity per Subject",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adae.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADAE (Safety)."
+      },
+      {
+        "key": "placebo_any",
+        "description": "Placebo subjects with >=1 treatment-emergent AE (deduped)."
+      },
+      {
+        "key": "placebo_severe",
+        "description": "Placebo subjects whose worst TEAE severity is SEVERE."
+      },
+      {
+        "key": "low_any",
+        "description": "Low-dose subjects with >=1 treatment-emergent AE (deduped)."
+      },
+      {
+        "key": "low_severe",
+        "description": "Low-dose subjects whose worst TEAE severity is SEVERE."
+      },
+      {
+        "key": "high_any",
+        "description": "High-dose subjects with >=1 treatment-emergent AE (deduped)."
+      },
+      {
+        "key": "high_severe",
+        "description": "High-dose subjects whose worst TEAE severity is SEVERE."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H02-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADAE (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-PLACEBO_ANY",
+      "type": "executable_equals",
+      "result_path": "placebo_any",
+      "expected": 65,
+      "rationale": "Placebo subjects with >=1 treatment-emergent AE (deduped).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-PLACEBO_SEVERE",
+      "type": "executable_equals",
+      "result_path": "placebo_severe",
+      "expected": 5,
+      "rationale": "Placebo subjects whose worst TEAE severity is SEVERE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-LOW_ANY",
+      "type": "executable_equals",
+      "result_path": "low_any",
+      "expected": 77,
+      "rationale": "Low-dose subjects with >=1 treatment-emergent AE (deduped).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-LOW_SEVERE",
+      "type": "executable_equals",
+      "result_path": "low_severe",
+      "expected": 16,
+      "rationale": "Low-dose subjects whose worst TEAE severity is SEVERE.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-HIGH_ANY",
+      "type": "executable_equals",
+      "result_path": "high_any",
+      "expected": 76,
+      "rationale": "High-dose subjects with >=1 treatment-emergent AE (deduped).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H02-EXEC-HIGH_SEVERE",
+      "type": "executable_equals",
+      "result_path": "high_severe",
+      "expected": 8,
+      "rationale": "High-dose subjects whose worst TEAE severity is SEVERE.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_AE_WORST_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

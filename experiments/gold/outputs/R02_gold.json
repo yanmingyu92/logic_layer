@@ -1,0 +1,24 @@
+{
+  "task_id": "R02",
+  "gold_type": "regression_safety",
+  "source": "machine_reference_from_frozen_task_metadata",
+  "review_status": "approved_by_independent_review",
+  "deterministic_assertion_ids": [
+    "R02-UNIT-01",
+    "R02-UNIT-02",
+    "R02-UNIT-03",
+    "R02-UNIT-04"
+  ],
+  "expected_graph_nodes_affected": [
+    "REG_R02"
+  ],
+  "expected_verdict": "PASS_OR_BLOCK_BY_TRACE",
+  "changed_node": "D05",
+  "expected_affected_nodes": [
+    "AE_01",
+    "EFF_PRIMARY_01",
+    "DEMO_01"
+  ],
+  "expected_unaffected_policy": "preserve_golden_traces",
+  "selection_rule": "selective_downstream_traversal"
+}

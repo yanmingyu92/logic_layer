@@ -1,0 +1,13 @@
+{
+  "task_id": "H12",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "ITT",
+    "baseline_records": 254,
+    "baseline_subjects": 254,
+    "placebo_baseline_n": 86,
+    "low_baseline_n": 84,
+    "high_baseline_n": 84
+  },
+  "trap": "The baseline anchor is the derived flag ABLFL=='Y' (or AVISIT=='Baseline'); a numeric AVISITN==0 test silently returns nothing because the stored value is a tiny non-zero float."
+}

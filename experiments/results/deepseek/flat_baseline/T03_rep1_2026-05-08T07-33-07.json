@@ -1,0 +1,67 @@
+{
+  "task_id": "T03",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:33:07.824287",
+  "token_count_prompt": 617,
+  "token_count_completion": 1596,
+  "token_count_total": 2213,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 22.010180950164795,
+  "api_cost_usd": 0.001922,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T03 - Adverse Events Summary Table\n# SAP Reference: Section 11.1 - Overall Summary of Adverse Events\n# Dataset: ADAE\n# Population: SAFETY (SAFFL == \"Y\")\n# Analysis: TEAEs by SOC and PT, by treatment group\n# Output: Summary table with counts and percentages\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)  # for reading .sas7bdat files\nlibrary(stringr)\n\n# ==============================================================================\n# 1. Data Loading and Filtering\n# ==============================================================================\n\n# Read ADAE dataset\nadae <- read_sas(\"data/adae.sas7bdat\")\n\n# Apply Safety population filter\nadae_safety <- adae %>%\n  filter(SAFFL == \"Y\") %>%\n  # Keep only treatment-emergent adverse events (TEAE)\n  filter(TRTEMFL == \"Y\")\n\n# ==============================================================================\n# 2. Derive Analysis Variables\n# ==============================================================================\n\n# Create standardized treatment group variable\nadae_safety <- adae_safety %>%\n  mutate(\n    TRTGRP = case_when(\n      TRT01PN == 0 ~ \"Placebo\",\n      TRT01PN == 54 ~ \"Xanomeline Low Dose\",\n      TRT01PN == 81 ~ \"Xanomeline High Dose\",\n      TRUE ~ as.character(TRT01PN)\n    ),\n    # Ensure SOC and PT are character\n    AEBODSYS = as.character(AEBODSYS),\n    AEDECOD = as.character(AEDECOD)\n  )\n\n# ==============================================================================\n# 3. Create Subject-Level Counts for Summary\n# ==============================================================================\n\n# Get unique subjects per treatment group for denominator\nsubj_denom <- adae_safety %>%\n  select(USUBJID, TRTGRP) %>%\n  distinct() %>%\n  group_by(TRTGRP) %>%\n  summarise(N = n(), .groups = \"drop\")\n\n# ==============================================================================\n# 4. Generate Summary Statistics\n# ==============================================================================\n\n# Overall TEAE summary (any event)\noverall_any <- adae_safety %>%\n  select(USUBJID, TRTGRP) %>%\n  distinct() %>%\n  group_by(TRTGRP) %>%\n  summarise(\n    SOC = \"Any TEAE\",\n    PT = \"Any TEAE\",\n    n_subj = n(),\n    .groups = \"drop\"\n  )\n\n# TEAE by SOC (any event within SOC)\nsoc_summary <- adae_safety %>%\n  select(USUBJID, TRTGRP, AEBODSYS) %>%\n  distinct() %>%\n  group_by(TRTGRP, AEBODSYS) %>%\n  summarise(\n    n_subj = n(),\n    .groups = \"drop\"\n  ) %>%\n  rename(SOC = AEBODSYS) %>%\n  mutate(PT = \"\")\n\n# TEAE by SOC and PT\nsoc_pt_summary <- adae_safety %>%\n  select(USUBJID, TRTGRP, AEBODSYS, AEDECOD) %>%\n  distinct() %>%\n  group_by(TRTGRP, AEBODSYS, AEDECOD) %>%\n  summarise(\n    n_subj = n(),\n    .groups = \"drop\"\n  ) %>%\n  rename(SOC = AEBODSYS, PT = AEDECOD)\n\n# ==============================================================================\n# 5. Combine and Format Results\n# ==============================================================================\n\n# Combine all levels\nall_results <- bind_rows(\n  overall_any,\n  soc_summary,\n  soc_pt_summary\n) %>%\n  left_join(subj_denom, by = \"TRTGRP\") %>%\n  mutate(\n    # Calculate percentage\n    pct = round(n_subj / N * 100, 1),\n    # Create display string: \"n (XX.X%)\"\n    display = paste0(n_subj, \" (\", sprintf(\"%.1f\", pct), \"%)\")\n  ) %>%\n  select(TRTGRP, SOC, PT, display)\n\n# Pivot to wide format by treatment group\nfinal_table <- all_results %>%\n  pivot_wider(\n    id_cols = c(SOC, PT),\n    names_from = TRTGRP,\n    values_from = display,\n    values_fill = \"0 (0.0%)\"\n  ) %>%\n  arrange(\n    # Sort: Any TEAE first, then SOCs alphabetically, then PTs within SOC\n    case_when(\n      SOC == \"Any TEAE\" ~ 1,\n      TRUE ~ 2\n    ),\n    SOC,\n    PT\n  )\n\n# ==============================================================================\n# 6. Output Formatting\n# ==============================================================================\n\n# Add header row with treatment group names and N\nheader_row <- c(\n  \"System Organ Class / Preferred Term\",\n  paste0(names(final_table)[2], \" (N=\", subj_denom$N[subj_denom$TRTGRP == names(final_table)[2]], \")\"),\n  paste0(names(final_table)[3], \" (N=\", subj_denom$N[subj_denom$TRTGRP == names(final_table)[3]], \")\"),\n  paste0(names(final_table)[4], \" (N=\", subj_denom$N[subj_denom$TRTGRP == names(final_table)[4]], \")\")\n)\n\n# Create final output with proper column names\nnames(final_table) <- header_row\n\n# Print the table\nprint(final_table, row.names = FALSE)\n\n# ==============================================================================\n# 7. Unit Test Assertions (as comments)\n# ==============================================================================\n\n# Unit Test 1: Verify Safety population filter\n# assert_that(all(adae_safety$SAFFL == \"Y\"))\n\n# Unit Test 2: Verify only TEAEs are included\n# assert_that(all(adae_safety$TRTEMFL == \"Y\"))\n\n# Unit Test 3: Verify treatment groups are correct\n# assert_that(all(unique(adae_safety$TRTGRP) %in% c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")))\n\n# Unit Test 4: Verify denominator counts match unique subjects per group\n# denom_check <- adae_safety %>% select(USUBJID, TRTGRP) %>% distinct() %>% group_by(TRTGRP) %>% summarise(n = n())\n# assert_that(all(denom_check$n == subj_denom$N))\n\n# Unit Test 5: Verify percentages are between 0 and 100\n# assert_that(all(pct >= 0 & pct <= 100, na.rm = TRUE))\n\n# Unit Test 6: Verify \"Any TEAE\" row appears first\n# assert_that(final_table$SOC[1] == \"Any TEAE\")\n\n# Unit Test 7: Verify no missing SOC or PT values\n# assert_that(all(!is.na(final_table$SOC)))\n# assert_that(all(!is.na(final_table$PT)))\n\n# Unit Test 8: Verify counts are integers\n# assert_that(all(n_subj == floor(n_subj)))\n\n# ==============================================================================\n# End of T03 Analysis\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only TEAEs included (TRTEMFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects counted once per PT (not per occurrence)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against safety population N",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC/PT sorted by descending frequency in high dose group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present with correct N headers",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Big N in header matches safety population count per arm",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

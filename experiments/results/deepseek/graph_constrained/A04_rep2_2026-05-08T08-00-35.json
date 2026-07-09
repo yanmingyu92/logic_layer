@@ -1,0 +1,67 @@
+{
+  "task_id": "A04",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T08:00:35.690378",
+  "token_count_prompt": 877,
+  "token_count_completion": 1667,
+  "token_count_total": 2544,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 28.36250114440918,
+  "api_cost_usd": 0.00207,
+  "generated_code": "# ==============================================================================\n# Graph Node: A04 — Subgroup Analysis by Geographic Region\n# Parent Node: SUBGROUP_AGE_01 (inherited logic)\n# Delta: Subgroup variable changed from AGEGR1 to REGION1\n# ==============================================================================\n# \n# SAP Section: Ad-hoc — not in SAP\n# Population:  ITT\n# ADaM Dataset: ADADAS\n# PARAMCD:     ACTOT\n# Analysis Var: CHG\n# Subgroup:    REGION1 (North America, Europe, Other)\n# Model:       MMRM with interaction TRT*REGION1\n# Covariates:  SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(pharmaRTF)   # For output formatting (if needed)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n\n# Read ADADAS dataset\n# In production, this would be: read_sas(\"adadas.sas7bdat\") or similar\nadadas_raw <- readRDS(\"data/adadas.rds\")  # Placeholder for actual data source\n\n# Apply ITT population filter (ITTFL == \"Y\")\n# This is the FIRST data step as per coding rules\nadadas_itt <- adadas_raw %>%\n  filter(ITTFL == \"Y\") %>%\n  filter(PARAMCD == \"ACTOT\") %>%\n  # Ensure analysis variable is numeric\n  mutate(CHG = as.numeric(CHG),\n         BASE = as.numeric(BASE))\n\n# ------------------------------------------------------------------------------\n# 2. Data Preparation for MMRM\n# ------------------------------------------------------------------------------\n\n# Prepare analysis dataset with required variables\n# Inherited from parent SUBGROUP_AGE_01, with REGION1 replacing AGEGR1\nanalysis_data <- adadas_itt %>%\n  select(USUBJID, TRTP, AVISIT, BASE, CHG, SITEGR1, REGION1) %>%\n  # Ensure factor variables for model\n  mutate(\n    TRTP    = factor(TRTP),\n    AVISIT  = factor(AVISIT, levels = c(\"Week 4\", \"Week 8\", \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")),\n    SITEGR1 = factor(SITEGR1),\n    REGION1 = factor(REGION1, levels = c(\"North America\", \"Europe\", \"Other\")),\n    # Create interaction term for subgroup\n    TRT_REGION = interaction(TRTP, REGION1, sep = \"_\")\n  ) %>%\n  # Remove missing values for model variables\n  filter(!is.na(CHG), !is.na(BASE), !is.na(REGION1))\n\n# ------------------------------------------------------------------------------\n# 3. MMRM Model Fitting\n# ------------------------------------------------------------------------------\n# Model specification (inherited from parent, with REGION1 instead of AGEGR1):\n# CHG = SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT + TRT*REGION1\n# With unstructured covariance matrix (default for MMRM)\n\n# Using lme4 with REML for MMRM\n# Note: For proper MMRM with unstructured covariance, consider using nlme::lme()\n# or mmrm package. Here we use lme4::lmer() as a reasonable approximation.\n\nmmrm_model <- lmer(\n  CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + TRTP:REGION1 +\n    (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# ------------------------------------------------------------------------------\n# 4. Subgroup Analysis by REGION1\n# ------------------------------------------------------------------------------\n\n# Get LS means for each treatment within each region at each visit\n# Using emmeans for proper MMRM contrasts\nemm_subgroup <- emmeans(\n  mmrm_model,\n  specs = ~ TRTP | REGION1 | AVISIT,\n  adjust = \"none\"\n)\n\n# Extract pairwise comparisons (treatment differences) within each region\npairwise_subgroup <- contrast(\n  emm_subgroup,\n  method = \"pairwise\",\n  adjust = \"none\"\n)\n\n# Convert to tidy data frame for output\nsubgroup_results <- as.data.frame(pairwise_subgroup) %>%\n  mutate(\n    # Format output for reporting\n    Estimate = round(estimate, 2),\n    SE = round(SE, 2),\n    Lower_CL = round(estimate - 1.96 * SE, 2),\n    Upper_CL = round(estimate + 1.96 * SE, 2),\n    p_value = round(p.value, 4)\n  ) %>%\n  select(REGION1, AVISIT, contrast, Estimate, SE, Lower_CL, Upper_CL, p_value)\n\n# ------------------------------------------------------------------------------\n# 5. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Format results table matching mock shell template\n# (Assuming standard subgroup table format with region as row header)\n\nfinal_table <- subgroup_results %>%\n  arrange(REGION1, AVISIT) %>%\n  mutate(\n    # Create formatted display strings\n    `Treatment Comparison` = contrast,\n    `Visit` = as.character(AVISIT),\n    `Region` = as.character(REGION1),\n    `LS Mean Diff (SE)` = sprintf(\"%.2f (%.2f)\", Estimate, SE),\n    `95% CI` = sprintf(\"(%.2f, %.2f)\", Lower_CL, Upper_CL),\n    `p-value` = sprintf(\"%.4f\", p_value)\n  ) %>%\n  select(Region, Visit, `Treatment Comparison`, `LS Mean Diff (SE)`, `95% CI`, `p-value`)\n\n# Print final table\nprint(final_table)\n\n# ------------------------------------------------------------------------------\n# 6. Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# \n# Test 1: Population filter applied correctly\n# stopifnot(all(adadas_itt$ITTFL == \"Y\"))\n# \n# Test 2: Only ACTOT PARAMCD included\n# stopifnot(unique(adadas_itt$PARAMCD) == \"ACTOT\")\n# \n# Test 3: Subgroup variable is REGION1 (not AGEGR1)\n# stopifnot(\"REGION1\" %in% names(analysis_data))\n# stopifnot(!\"AGEGR1\" %in% names(analysis_data))\n# \n# Test 4: All three region categories present\n# stopifnot(all(c(\"North America\", \"Europe\", \"Other\") %in% levels(analysis_data$REGION1)))\n# \n# Test 5: Model includes TRT*REGION1 interaction term\n# stopifnot(\"TRTP:REGION1\" %in% names(fixef(mmrm_model)))\n# \n# Test 6: Covariates match specification\n# expected_covariates <- c(\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\", \"TRTP:AVISIT\")\n# stopifnot(all(expected_covariates %in% names(fixef(mmrm_model))))\n# \n# Test 7: Output has correct structure\n# stopifnot(ncol(final_table) == 6)\n# stopifnot(all(c(\"Region\", \"Visit\", \"Treatment Comparison\", \n#                 \"LS Mean Diff (SE)\", \"95% CI\", \"p-value\") %in% names(final_table)))\n# \n# ==============================================================================\n# End of A04 — Subgroup Analysis by Geographic Region\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup variable is REGION1 (not AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T08",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Interaction term uses TRT*REGION1 (not TRT*AGEGR1)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All region categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

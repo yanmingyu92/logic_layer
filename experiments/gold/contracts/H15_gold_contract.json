@@ -1,0 +1,83 @@
+{
+  "task_id": "H15",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H15",
+    "title": "Amendment: Estimand Alignment (Primary vs. Sensitivity)",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "primary_population",
+        "description": "Primary-analysis population label (Efficacy)."
+      },
+      {
+        "key": "sensitivity_population",
+        "description": "Sensitivity population label (Efficacy completers)."
+      },
+      {
+        "key": "primary_n",
+        "description": "Primary-analysis N (EFFFL=='Y')."
+      },
+      {
+        "key": "sensitivity_n",
+        "description": "Sensitivity N (EFFFL=='Y' AND COMP24FL=='Y')."
+      },
+      {
+        "key": "n_excluded_for_sensitivity",
+        "description": "Subjects excluded for sensitivity (primary_n - sensitivity_n)."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H15-EXEC-PRIMARY_POPULATION",
+      "type": "executable_equals",
+      "result_path": "primary_population",
+      "expected": "Efficacy",
+      "rationale": "Primary-analysis population label (Efficacy).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-SENSITIVITY_POPULATION",
+      "type": "executable_equals",
+      "result_path": "sensitivity_population",
+      "expected": "Efficacy-Completers",
+      "rationale": "Sensitivity population label (Efficacy completers).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-PRIMARY_N",
+      "type": "executable_equals",
+      "result_path": "primary_n",
+      "expected": 234,
+      "rationale": "Primary-analysis N (EFFFL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-SENSITIVITY_N",
+      "type": "executable_equals",
+      "result_path": "sensitivity_n",
+      "expected": 118,
+      "rationale": "Sensitivity N (EFFFL=='Y' AND COMP24FL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H15-EXEC-N_EXCLUDED_FOR_SENSITIVITY",
+      "type": "executable_equals",
+      "result_path": "n_excluded_for_sensitivity",
+      "expected": 116,
+      "rationale": "Subjects excluded for sensitivity (primary_n - sensitivity_n).",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_AMEND_ESTIMAND_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

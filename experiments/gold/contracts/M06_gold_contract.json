@@ -1,0 +1,49 @@
+{
+  "task_id": "M06",
+  "expected_output": {
+    "type": "GraphPatch",
+    "output_id": "PATCH_M06",
+    "title": "Endpoint Removal Amendment",
+    "format": "JSON",
+    "expected_verdict": "PATCH_REQUIRED",
+    "gold_status": "pending_reference_execution"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "M06-DATA",
+      "type": "required_dataset",
+      "target": "input.adam_dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset must be used.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "M06-UNIT-01",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "endpoint_status updated to removed",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "M06-UNIT-02",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Superseded graph version retained",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "M06-UNIT-03",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Downstream affected nodes listed",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "AMEND_M06"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

@@ -1,0 +1,72 @@
+{
+  "task_id": "A05",
+  "condition": "graph_constrained",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:37:32.760824",
+  "token_count_prompt": 843,
+  "token_count_completion": 1771,
+  "token_count_total": 2614,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 26.534804105758667,
+  "api_cost_usd": 0.002176,
+  "generated_code": "# ==============================================================================\n# Graph Node: A05 — Primary Efficacy for Study Completers\n# Parent Node: EFF_PRIMARY_01 (T02)\n# SAP Section: Ad-hoc — sensitivity analysis\n# \n# Description: Primary efficacy analysis for study completers only (subjects who \n# completed through Week 24). Inherits all MMRM logic from parent T02, adding \n# only the completer filter (COMPLFL = 'Y').\n# ==============================================================================\n\n# ---- 1. Load Required Libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(pharmaverseadam)  # For ADaM datasets (if using pharmaverseadam package)\n# If using local data, adjust the data loading accordingly\n\n# ---- 2. Data Loading and Filtering ----\n# Load ADADAS dataset (ADaM structure)\n# In production, this would read from a SAS transport file or R data file\n# For reproducibility, we use the pharmaverseadam package if available\nif (requireNamespace(\"pharmaverseadam\", quietly = TRUE)) {\n  data(\"adadas\", package = \"pharmaverseadam\")\n  adsl_data <- pharmaverseadam::adsl\n} else {\n  # Fallback: read from local files\n  # adadas <- read.sas7bdat(\"path/to/adadas.sas7bdat\")\n  # adsl <- read.sas7bdat(\"path/to/adsl.sas7bdat\")\n  stop(\"pharmaverseadam package required for this example. Install or provide data manually.\")\n}\n\n# Apply population filter: ITT population (ITTFL = 'Y')\n# Apply additional filter: Study completers (COMPLFL = 'Y')\n# Apply PARAMCD filter: ACTOT (Alzheimer's Disease Assessment Scale - Cognitive total)\nanalysis_data <- adadas %>%\n  filter(\n    ITTFL == \"Y\",           # ITT population\n    COMPLFL == \"Y\",         # Study completers (delta from parent)\n    PARAMCD == \"ACTOT\",     # Primary endpoint parameter\n    !is.na(CHG),            # Non-missing change from baseline\n    !is.na(BASE),           # Non-missing baseline\n    !is.na(SITEGR1),        # Non-missing site group\n    !is.na(TRTP),           # Non-missing treatment group\n    !is.na(AVISIT)          # Non-missing visit\n  ) %>%\n  # Ensure AVISIT is ordered correctly for MMRM\n  mutate(\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 8\", \"WEEK 16\", \"WEEK 24\")),\n    TRTP = factor(TRTP),\n    SITEGR1 = factor(SITEGR1)\n  )\n\n# ---- 3. Analysis Execution ----\n# MMRM Model Specification (inherited from parent T02):\n# CHG = SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT\n# Using unstructured covariance matrix (default for lme4 with lmer)\n# Note: lme4 uses REML by default; for MMRM we want REML estimation\n\nmmrm_model <- lmer(\n  CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + (1 | USUBJID),\n  data = analysis_data,\n  REML = TRUE\n)\n\n# ---- 4. LS Means and Contrasts ----\n# Get LS means for each treatment group at each visit\nlsmeans_results <- emmeans(\n  mmrm_model,\n  ~ TRTP | AVISIT,\n  adjust = \"none\"  # No multiplicity adjustment for primary analysis\n)\n\n# Pairwise comparisons: Active vs Placebo at each visit\npairwise_comparisons <- contrast(\n  lsmeans_results,\n  method = \"trt.vs.ctrl\",  # Compare each active treatment to placebo (reference)\n  ref = 1,                  # Placebo is typically the first level\n  adjust = \"none\"\n)\n\n# ---- 5. Output Formatting ----\n# Create formatted output table matching mock shell specification\n# Expected output: Table with LS means, SE, 95% CI, and p-values for each treatment\n# at each visit, plus pairwise comparisons\n\n# Extract LS means with confidence intervals\nlsmeans_df <- as.data.frame(summary(lsmeans_results, infer = c(TRUE, TRUE)))\n\n# Extract pairwise comparisons with confidence intervals and p-values\npairwise_df <- as.data.frame(summary(pairwise_comparisons, infer = c(TRUE, TRUE)))\n\n# Combine into final output table\nfinal_output <- lsmeans_df %>%\n  select(AVISIT, TRTP, emmean, SE, lower.CL, upper.CL) %>%\n  rename(\n    Visit = AVISIT,\n    Treatment = TRTP,\n    LS_Mean = emmean,\n    Std_Error = SE,\n    Lower_95CI = lower.CL,\n    Upper_95CI = upper.CL\n  ) %>%\n  mutate(\n    # Add pairwise comparison info by merging\n    Comparison = paste(Treatment, \"vs Placebo\"),\n    p_value = NA_real_,\n    Diff_LS_Mean = NA_real_,\n    Diff_SE = NA_real_,\n    Diff_Lower_95CI = NA_real_,\n    Diff_Upper_95CI = NA_real_\n  )\n\n# Merge pairwise comparisons\npairwise_merge <- pairwise_df %>%\n  mutate(\n    Visit = AVISIT,\n    Treatment = gsub(\" - Placebo\", \"\", contrast),\n    Comparison = contrast,\n    Diff_LS_Mean = estimate,\n    Diff_SE = SE,\n    Diff_Lower_95CI = lower.CL,\n    Diff_Upper_95CI = upper.CL,\n    p_value = p.value\n  ) %>%\n  select(Visit, Treatment, Comparison, Diff_LS_Mean, Diff_SE, \n         Diff_Lower_95CI, Diff_Upper_95CI, p_value)\n\n# Final merge\nfinal_output <- final_output %>%\n  left_join(pairwise_merge, by = c(\"Visit\", \"Treatment\"))\n\n# ---- 6. Print Results ----\ncat(\"\\n============================================\\n\")\ncat(\"A05: Primary Efficacy - Study Completers\\n\")\ncat(\"MMRM Results (ITT Population, COMPLFL='Y')\\n\")\ncat(\"============================================\\n\\n\")\n\ncat(\"--- LS Means by Treatment and Visit ---\\n\")\nprint(final_output, row.names = FALSE)\n\ncat(\"\\n--- Model Summary ---\\n\")\nprint(summary(mmrm_model)$coefficients)\n\n# ---- 7. Inline Unit Test Assertions ----\n# These assertions verify key assumptions and data integrity\n\n# Assertion 1: Population filter applied correctly\nstopifnot(\n  \"ITT population filter failed\" = all(analysis_data$ITTFL == \"Y\"),\n  \"Completer filter failed\" = all(analysis_data$COMPLFL == \"Y\"),\n  \"PARAMCD filter failed\" = all(analysis_data$PARAMCD == \"ACTOT\")\n)\n\n# Assertion 2: Required variables are non-missing\nrequired_vars <- c(\"CHG\", \"BASE\", \"SITEGR1\", \"TRTP\", \"AVISIT\")\nfor (var in required_vars) {\n  stopifnot(\n    paste0(\"Missing values in \", var) = all(!is.na(analysis_data[[var]]))\n  )\n}\n\n# Assertion 3: Model converged successfully\nstopifnot(\n  \"Model did not converge\" = all(mmrm_model@optinfo$conv$opt == 0)\n)\n\n# Assertion 4: Expected number of treatment groups\nstopifnot(\n  \"Expected at least 2 treatment groups\" = nlevels(analysis_data$TRTP) >= 2\n)\n\n# Assertion 5: LS means output has expected structure\nstopifnot(\n  \"LS means output missing required columns\" = all(\n    c(\"Visit\", \"Treatment\", \"LS_Mean\", \"Std_Error\") %in% names(final_output)\n  )\n)\n\ncat(\"\\nAll unit test assertions passed.\\n\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completer filter applied (COMPLFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "N per group ≤ parent T02 N (completers is a subset)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same visit window (Week 24) as parent T02",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Title clearly indicates 'completers' subgroup",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

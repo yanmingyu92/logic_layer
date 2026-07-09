@@ -1,0 +1,62 @@
+{
+  "task_id": "CC-02",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-07T22:42:57.382951",
+  "token_count_prompt": 883,
+  "token_count_completion": 1888,
+  "token_count_total": 2771,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "subject_deduplication_by_worst_grade",
+  "time_seconds": 26.72783637046814,
+  "api_cost_usd": 0.002315,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: CC-02\n# SAP Section: Section 11.2 - Adverse Events Summary\n# Population: SAFETY (SAFFL = 'Y')\n# ADaM Dataset: ADAE\n# Analysis Variables: AEBODSYS, AEDECOD, AESEV, AESEVN, TRTA\n# Counting Rule: worst_grade_per_subject_per_soc\n# Dedup Rule: MAX(AESEVN) per USUBJID per AEBODSYS per AESTDTC\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)   # for reading .sas7bdat files\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Population Filter\n# ------------------------------------------------------------------------------\n\n# Read ADAE dataset\nadae <- read_sas(\"data/adae.sas7bdat\")\n\n# Apply population filter: SAFETY population\nadae_safety <- adae %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 2. Apply Deduplication Rule for Worst-Grade Table\n# ------------------------------------------------------------------------------\n# Per graph properties:\n# - stat_counting_rule = \"worst_grade_per_subject_per_soc\"\n# - dm_dedup_rule = \"MAX(AESEVN) per USUBJID per AEBODSYS per AESTDTC\"\n#\n# This handles the corner case: Subject 01-701-1015 has 3 AEs on same date\n# with different grades. We keep only the worst grade (highest AESEVN) per\n# subject per SOC per date.\n\nadae_worst <- adae_safety %>%\n  group_by(USUBJID, AEBODSYS, AESTDTC) %>%\n  slice_max(AESEVN, n = 1, with_ties = FALSE) %>%\n  ungroup()\n\n# ------------------------------------------------------------------------------\n# 3. Create All-AEs Dataset (no deduplication)\n# ------------------------------------------------------------------------------\n# For the \"all AEs\" table, we count all occurrences without deduplication\nadae_all <- adae_safety\n\n# ------------------------------------------------------------------------------\n# 4. Analysis: Summary by Worst Severity Grade\n# ------------------------------------------------------------------------------\n# We'll create a summary table showing counts by TRTA, AEBODSYS, AEDECOD, and AESEV\n# The worst-grade table uses adae_worst; the all-AEs table uses adae_all\n\n# Helper function to create grade summary\ncreate_grade_summary <- function(data, table_label) {\n  \n  # Create severity grade labels\n  data <- data %>%\n    mutate(\n      SEV_GRADE = case_when(\n        AESEVN == 1 ~ \"Grade 1: Mild\",\n        AESEVN == 2 ~ \"Grade 2: Moderate\",\n        AESEVN == 3 ~ \"Grade 3: Severe\",\n        AESEVN == 4 ~ \"Grade 4: Life-threatening\",\n        AESEVN == 5 ~ \"Grade 5: Death\",\n        TRUE ~ \"Missing/Unknown\"\n      )\n    )\n  \n  # Count by treatment, SOC, PT, and severity grade\n  summary <- data %>%\n    group_by(TRTA, AEBODSYS, AEDECOD, SEV_GRADE) %>%\n    summarise(\n      N = n_distinct(USUBJID),\n      .groups = \"drop\"\n    ) %>%\n    arrange(TRTA, AEBODSYS, AEDECOD, SEV_GRADE)\n  \n  # Add table label\n  attr(summary, \"table_label\") <- table_label\n  \n  return(summary)\n}\n\n# Generate worst-grade summary\nworst_grade_summary <- create_grade_summary(\n  adae_worst,\n  \"Table: AE Worst Severity Grade Summary (Same-Date Duplicates Removed)\"\n)\n\n# Generate all-AEs summary\nall_ae_summary <- create_grade_summary(\n  adae_all,\n  \"Table: All AEs by Severity Grade (All Occurrences Counted)\"\n)\n\n# ------------------------------------------------------------------------------\n# 5. Output Formatting\n# ------------------------------------------------------------------------------\n# Format as a presentation-ready table with counts and percentages\n\nformat_grade_table <- function(summary_data, total_subjects) {\n  \n  # Calculate percentages based on total subjects in each treatment group\n  formatted <- summary_data %>%\n    group_by(TRTA, AEBODSYS, AEDECOD) %>%\n    mutate(\n      PCT = round(N / total_subjects * 100, 1),\n      DISPLAY = paste0(N, \" (\", sprintf(\"%.1f\", PCT), \"%)\")\n    ) %>%\n    ungroup() %>%\n    select(TRTA, AEBODSYS, AEDECOD, SEV_GRADE, DISPLAY)\n  \n  # Pivot to wide format for display\n  wide_table <- formatted %>%\n    pivot_wider(\n      id_cols = c(AEBODSYS, AEDECOD, SEV_GRADE),\n      names_from = TRTA,\n      values_from = DISPLAY,\n      values_fill = \"0 (0.0%)\"\n    )\n  \n  return(wide_table)\n}\n\n# Get total subjects per treatment group for denominator\n# Note: In a real analysis, this would come from ADSL with SAFFL filter\ntotal_by_trt <- adae_safety %>%\n  distinct(USUBJID, TRTA) %>%\n  count(TRTA, name = \"TOTAL_SUBJECTS\")\n\n# For demonstration, use a fixed total (in production, derive from ADSL)\n# total_subjects <- 100  # Placeholder - replace with actual ADSL count\n\n# Format both tables\nworst_grade_table <- format_grade_table(worst_grade_summary, max(total_by_trt$TOTAL_SUBJECTS))\nall_ae_table <- format_grade_table(all_ae_summary, max(total_by_trt$TOTAL_SUBJECTS))\n\n# ------------------------------------------------------------------------------\n# 6. Print Results\n# ------------------------------------------------------------------------------\ncat(\"\\n\", attr(worst_grade_summary, \"table_label\"), \"\\n\")\ncat(\"========================================\\n\")\nprint(worst_grade_table)\n\ncat(\"\\n\\n\", attr(all_ae_summary, \"table_label\"), \"\\n\")\ncat(\"========================================\\n\")\nprint(all_ae_table)\n\n# ------------------------------------------------------------------------------\n# Inline Unit Test Assertions\n# ------------------------------------------------------------------------------\n# Test 1: Subject 01-701-1015 deduplication check\n# Expected: In worst_grade_summary, subject 01-701-1015 should appear only once\n# per SOC per date with the highest AESEVN (Grade 3)\ntest_subject <- adae_worst %>%\n  filter(USUBJID == \"01-701-1015\") %>%\n  group_by(AEBODSYS, AESTDTC) %>%\n  summarise(n_records = n(), .groups = \"drop\")\n# Assert: All n_records should be 1\nstopifnot(all(test_subject$n_records == 1))\n\n# Test 2: Verify worst grade is actually the maximum\ntest_worst_grade <- adae_safety %>%\n  filter(USUBJID == \"01-701-1015\") %>%\n  group_by(USUBJID, AEBODSYS, AESTDTC) %>%\n  summarise(max_grade = max(AESEVN), .groups = \"drop\") %>%\n  left_join(\n    adae_worst %>% filter(USUBJID == \"01-701-1015\") %>% select(USUBJID, AEBODSYS, AESTDTC, AESEVN),\n    by = c(\"USUBJID\", \"AEBODSYS\", \"AESTDTC\")\n  )\n# Assert: AESEVN in worst dataset equals max_grade\nstopifnot(all(test_worst_grade$AESEVN == test_worst_grade$max_grade))\n\n# Test 3: All-AEs table should have more records than worst-grade table for subject 01-701-1015\nn_all <- adae_all %>% filter(USUBJID == \"01-701-1015\") %>% nrow()\nn_worst <- adae_worst %>% filter(USUBJID == \"01-701-1015\") %>% nrow()\n# Assert: n_all >= n_worst (strictly > in this case due to duplicates)\nstopifnot(n_all >= n_worst)\n\n# Test 4: Population filter applied correctly\nstopifnot(all(adae_safety$SAFFL == \"Y\"))\nstopifnot(all(adae_worst$SAFFL == \"Y\"))\nstopifnot(all(adae_all$SAFFL == \"Y\"))\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Subject 01-701-1015 appears exactly ONCE in worst-grade table",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Worst grade for subject 01-701-1015 is Grade 3 (Severe)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same subject appears 3 times in all-AEs table (separate rows per PT)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Denominator uses safety population (SAFFL='Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages computed against correct denominator (not inflated by dupes)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "SOC-level worst grade is correctly determined per subject",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

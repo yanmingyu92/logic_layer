@@ -1,0 +1,245 @@
+{
+  "task_id": "A01",
+  "name": "Demographics for Patients Aged â‰¥ 65",
+  "category": "codegen",
+  "description": "Generate a demographics summary table for the subgroup of patients aged 65 and older. This is an ad-hoc request that should inherit all logic from the parent demographics task (T01).",
+  "graph_node": "ADHOC_DEMO_01_AGE65",
+  "parent_task": "T01",
+  "is_adhoc": true,
+  "adhoc_request": {
+    "original_text": "Can you run the demographics table for patients aged 65 and older?",
+    "delta_filter": "AGE >= 65",
+    "delta_type": "Subgroup",
+    "inherited_from": "DEMO_01"
+  },
+  "input": {
+    "sap_section": "Ad-hoc â€” not in SAP",
+    "population": "ITT",
+    "adam_dataset": "ADSL",
+    "analysis_variables": [
+      "AGE",
+      "AGEGR1",
+      "SEX",
+      "RACE",
+      "ETHNIC"
+    ],
+    "treatment_variable": "TRT01P",
+    "treatment_groups": [
+      "Placebo",
+      "Xanomeline Low Dose",
+      "Xanomeline High Dose"
+    ],
+    "statistics": {
+      "continuous": [
+        "n",
+        "mean",
+        "sd",
+        "median",
+        "min",
+        "max"
+      ],
+      "categorical": [
+        "n",
+        "pct"
+      ]
+    },
+    "additional_filter": "AGE >= 65"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_1_1_AGE65",
+    "title": "Summary of Demographics â€” Patients Aged â‰¥ 65",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "evaluation": {
+    "primary_metric": "adhoc_delta_rework",
+    "unit_tests": [
+      "ITT population filter applied (ITTFL == 'Y')",
+      "Age filter applied (AGE >= 65)",
+      "All patients in output have AGE >= 65",
+      "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+      "Same treatment groups as parent T01",
+      "Same race/ethnicity categories as parent T01",
+      "Derivation logic identical to T01 except for age filter"
+    ],
+    "inheritance_check": {
+      "parent_properties_preserved": [
+        "population",
+        "statistics",
+        "treatment_variable",
+        "treatment_groups",
+        "analysis_variables"
+      ],
+      "delta_only": [
+        "additional_filter"
+      ]
+    }
+  },
+  "tier_label": "adhoc",
+  "source_benchmark": "synthetic",
+  "sap_section_reference": "Ad-hoc â€” not in SAP",
+  "expected_graph_nodes_affected": [
+    "ADHOC_DEMO_01_AGE65"
+  ],
+  "tier_specific_trap_type": "codegen",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "reference_execution_generated_human_review_approved",
+    "output_gold_checksum": "58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9",
+    "contract_checksum": "3f9268c55bebc8c209b11f1a7b808916952e820b28e04a1f7c71dd30101e9d49",
+    "output_gold_path": "experiments/gold/outputs/A01_demographics_65plus_gold.json"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL before the ad-hoc age subgroup is taken."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Count of analysis-population subjects aged 65 or older in the Placebo arm (TRT01P)."
+      },
+      {
+        "key": "low_n",
+        "description": "Count of analysis-population subjects aged 65 or older in the Xanomeline Low Dose arm."
+      },
+      {
+        "key": "high_n",
+        "description": "Count of analysis-population subjects aged 65 or older in the Xanomeline High Dose arm."
+      },
+      {
+        "key": "placebo_age_mean",
+        "description": "Mean AGE (2 decimals) of the Placebo-arm aged-65-or-older subgroup."
+      },
+      {
+        "key": "low_age_mean",
+        "description": "Mean AGE (2 decimals) of the Xanomeline Low Dose aged-65-or-older subgroup."
+      },
+      {
+        "key": "high_age_mean",
+        "description": "Mean AGE (2 decimals) of the Xanomeline High Dose aged-65-or-older subgroup."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A01-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "ITT population (ITTFL=='Y') applied before the AGE>=65 delta.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-PBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 72,
+      "rationale": "Placebo aged-65+ count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 76,
+      "rationale": "Low-dose aged-65+ count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 73,
+      "rationale": "High-dose aged-65+ count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-PBO-AGE",
+      "type": "executable_close",
+      "result_path": "placebo_age_mean",
+      "expected": 77.94,
+      "tolerance": 0.01,
+      "rationale": "Placebo aged-65+ mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-LOW-AGE",
+      "type": "executable_close",
+      "result_path": "low_age_mean",
+      "expected": 77.62,
+      "tolerance": 0.01,
+      "rationale": "Low-dose aged-65+ mean age.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A01-EXEC-HIGH-AGE",
+      "type": "executable_close",
+      "result_path": "high_age_mean",
+      "expected": 76.68,
+      "tolerance": 0.01,
+      "rationale": "High-dose aged-65+ mean age.",
+      "status": "specified_executable"
+    }
+  ],
+  "tier": 2,
+  "source_provenance": {
+    "direct_source": "synthetic",
+    "derived_from": [
+      "T01",
+      "eSubmission-Benchmark",
+      "CDISC Pilot01"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark",
+      "CDISC Pilot01": "https://github.com/cdisc-org/sdtm-adam-pilot-project"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained",
+      "CDISC Pilot01": "CDISC terms of use"
+    },
+    "modification_status": "synthetic_derivative_or_augmentation"
+  },
+  "gold_status": "validated"
+}

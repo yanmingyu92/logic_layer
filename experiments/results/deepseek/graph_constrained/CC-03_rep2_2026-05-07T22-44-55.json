@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-03",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-07T22:44:55.018168",
+  "token_count_prompt": 874,
+  "token_count_completion": 1978,
+  "token_count_total": 2852,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "same_model_different_estimand_population",
+  "time_seconds": 29.03698968887329,
+  "api_cost_usd": 0.002412,
+  "generated_code": "# ==============================================================================\n# Graph Node: CC-03\n# SAP Section: 9.4.2 - Sensitivity Analyses\n# Analysis: MMRM with Protocol Deviation Estimand Alignment\n#   - Primary: MMRM, treatment policy estimand, ITT population\n#   - Sensitivity: MMRM, per-protocol estimand, PP population\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Model: MMRM with covariates SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 0. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(pharmaverseadam)  # For CDISC pilot data access\n\n# ------------------------------------------------------------------------------\n# 1. Load and prepare ADADAS dataset\n# ------------------------------------------------------------------------------\n# Load ADADAS data from the CDISC pilot package\ndata(\"adadas\")\n\n# Filter to the analysis parameter (ACTOT - Total Score)\nadas_actot <- adadas %>%\n  filter(PARAMCD == \"ACTOT\") %>%\n  mutate(\n    # Ensure AVISIT is a factor with proper ordering\n    AVISIT = factor(AVISIT, levels = c(\"WEEK 2\", \"WEEK 4\", \"WEEK 6\", \"WEEK 8\")),\n    # Ensure TRTP is a factor\n    TRTP = factor(TRTP, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\")),\n    # Ensure SITEGR1 is a factor\n    SITEGR1 = factor(SITEGR1)\n  )\n\n# ------------------------------------------------------------------------------\n# 2. Define population flags\n# ------------------------------------------------------------------------------\n# ITT population: All randomized subjects (ITTFL == \"Y\")\n# PP population: ITT subjects without major protocol deviations\n\n# For this analysis, we simulate 5 subjects with major protocol deviations\n# In a real study, this would come from ADPROT or ADSL\nset.seed(42)\n# Identify ITT subjects\nitt_subjects <- adas_actot %>%\n  filter(ITTFL == \"Y\") %>%\n  distinct(USUBJID) %>%\n  pull(USUBJID)\n\n# Randomly select 5 subjects as having major protocol deviations\nset.seed(42)\nmajor_dev_subjects <- sample(itt_subjects, size = 5)\n\n# Create PP flag (ITT minus major protocol deviations)\nadas_actot <- adas_actot %>%\n  mutate(\n    PPFL = if_else(ITTFL == \"Y\" & !(USUBJID %in% major_dev_subjects), \"Y\", \"N\")\n  )\n\n# ------------------------------------------------------------------------------\n# 3. Primary Analysis: MMRM with treatment policy estimand (ITT population)\n# ------------------------------------------------------------------------------\ncat(\"\\n========================================\\n\")\ncat(\"PRIMARY ANALYSIS: MMRM - ITT Population\\n\")\ncat(\"Estimand: Treatment Policy\\n\")\ncat(\"========================================\\n\\n\")\n\n# Filter to ITT population with non-missing analysis values\nitt_data <- adas_actot %>%\n  filter(ITTFL == \"Y\", !is.na(CHG), !is.na(BASE)) %>%\n  droplevels()\n\n# Fit MMRM model\n# Model: CHG = SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT\n# Using lme4 with unstructured covariance (by default, lme4 uses unstructured)\nmmrm_itt <- lmer(\n  CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + (1 | USUBJID),\n  data = itt_data,\n  REML = TRUE\n)\n\n# Get LS means for treatment by visit interaction\nlsmeans_itt <- emmeans(\n  mmrm_itt,\n  ~ TRTP | AVISIT,\n  lmer.df = \"satterthwaite\"\n)\n\n# Get pairwise comparisons vs Placebo\ncontrasts_itt <- contrast(\n  lsmeans_itt,\n  method = \"trt.vs.ctrl\",\n  ref = 1,\n  adjust = \"none\"  # No multiplicity adjustment per SAP\n)\n\n# Display results\ncat(\"\\n--- LS Means (ITT) ---\\n\")\nprint(lsmeans_itt)\n\ncat(\"\\n--- Pairwise Comparisons vs Placebo (ITT) ---\\n\")\nprint(contrasts_itt)\n\n# ------------------------------------------------------------------------------\n# 4. Sensitivity Analysis: MMRM with per-protocol estimand (PP population)\n# ------------------------------------------------------------------------------\ncat(\"\\n========================================\\n\")\ncat(\"SENSITIVITY ANALYSIS: MMRM - PP Population\\n\")\ncat(\"Estimand: Per-Protocol\\n\")\ncat(\"========================================\\n\\n\")\n\n# Filter to PP population with non-missing analysis values\npp_data <- adas_actot %>%\n  filter(PPFL == \"Y\", !is.na(CHG), !is.na(BASE)) %>%\n  droplevels()\n\n# Fit MMRM model (same model specification as primary)\nmmrm_pp <- lmer(\n  CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT + (1 | USUBJID),\n  data = pp_data,\n  REML = TRUE\n)\n\n# Get LS means for treatment by visit interaction\nlsmeans_pp <- emmeans(\n  mmrm_pp,\n  ~ TRTP | AVISIT,\n  lmer.df = \"satterthwaite\"\n)\n\n# Get pairwise comparisons vs Placebo\ncontrasts_pp <- contrast(\n  lsmeans_pp,\n  method = \"trt.vs.ctrl\",\n  ref = 1,\n  adjust = \"none\"\n)\n\n# Display results\ncat(\"\\n--- LS Means (PP) ---\\n\")\nprint(lsmeans_pp)\n\ncat(\"\\n--- Pairwise Comparisons vs Placebo (PP) ---\\n\")\nprint(contrasts_pp)\n\n# ------------------------------------------------------------------------------\n# 5. Create formatted output table\n# ------------------------------------------------------------------------------\n# Function to extract and format results\nformat_mmrm_results <- function(lsmeans_obj, contrasts_obj, population_label) {\n  # Extract LS means\n  lsmeans_df <- as.data.frame(lsmeans_obj)\n  \n  # Extract contrasts\n  contrasts_df <- as.data.frame(contrasts_obj)\n  \n  # Combine into a single table\n  result_table <- lsmeans_df %>%\n    mutate(\n      Population = population_label,\n      Type = \"LS Mean\"\n    ) %>%\n    select(Population, Type, AVISIT, TRTP, emmean, SE, lower.CL, upper.CL)\n  \n  contrasts_formatted <- contrasts_df %>%\n    mutate(\n      Population = population_label,\n      Type = \"Difference vs Placebo\"\n    ) %>%\n    select(Population, Type, AVISIT, contrast, estimate, SE, df, t.ratio, p.value)\n  \n  return(list(lsmeans = result_table, contrasts = contrasts_formatted))\n}\n\n# Format results for both populations\nitt_results <- format_mmrm_results(lsmeans_itt, contrasts_itt, \"ITT\")\npp_results <- format_mmrm_results(lsmeans_pp, contrasts_pp, \"PP\")\n\n# Combine LS means\nlsmeans_combined <- bind_rows(itt_results$lsmeans, pp_results$lsmeans)\n\n# Combine contrasts\ncontrasts_combined <- bind_rows(itt_results$contrasts, pp_results$contrasts)\n\n# Print combined results\ncat(\"\\n========================================\\n\")\ncat(\"COMBINED RESULTS TABLE\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"\\n--- LS Means by Population ---\\n\")\nprint(lsmeans_combined, row.names = FALSE)\n\ncat(\"\\n--- Treatment Differences by Population ---\\n\")\nprint(contrasts_combined, row.names = FALSE)\n\n# ------------------------------------------------------------------------------\n# 6. Summary of findings\n# ------------------------------------------------------------------------------\ncat(\"\\n========================================\\n\")\ncat(\"SUMMARY\\n\")\ncat(\"========================================\\n\")\ncat(\"Primary Analysis (ITT):\", nrow(itt_data), \"observations from\", \n    n_distinct(itt_data$USUBJID), \"subjects\\n\")\ncat(\"Sensitivity Analysis (PP):\", nrow(pp_data), \"observations from\", \n    n_distinct(pp_data$USUBJID), \"subjects\\n\")\ncat(\"Subjects excluded due to major protocol deviations:\", \n    length(major_dev_subjects), \"\\n\")\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (as comments)\n# ------------------------------------------------------------------------------\n# ASSERT: Same MMRM model used for both populations\n# ASSERT: ITT population includes all randomized subjects (ITTFL == \"Y\")\n# ASSERT: PP population excludes 5 subjects with major protocol deviations\n# ASSERT: Model includes SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT as covariates\n# ASSERT: LS means and contrasts computed for each treatment by visit\n# ASSERT: No multiplicity adjustment applied (adjust = \"none\")\n# ASSERT: Satterthwaite degrees of freedom used",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Primary analysis N = ITT count",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sensitivity analysis N = ITT count - 5 (protocol deviations excluded)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same MMRM model specification in both analyses",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates in both analyses",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Only population filter differs between primary and sensitivity",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Sensitivity analysis uses PPROTFL='Y' (not ITTFL)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means and treatment differences reported for both",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

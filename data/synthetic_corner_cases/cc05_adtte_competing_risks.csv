@@ -1,0 +1,4 @@
+STUDYID,USUBJID,PARAMCD,PARAM,AVAL,CNSR,CNSR_CORRECTED,EVNTDESC_RAW,EVNTDESC_CORRECTED,DTHFL,TRTP,TRTA,SAFFL
+CDISCPILOT01,01-SYN-CC05-001,TTDISC,Time to Drug Discontinuation,45,1,0,Censored,Death (Competing Event),Y,Placebo,Placebo,Y
+CDISCPILOT01,01-SYN-CC05-002,TTDISC,Time to Drug Discontinuation,112,1,0,Censored,Death (Competing Event),Y,Xanomeline Low Dose,Xanomeline Low Dose,Y
+CDISCPILOT01,01-SYN-CC05-003,TTDISC,Time to Drug Discontinuation,78,1,0,Censored,Death (Competing Event),Y,Placebo,Placebo,Y

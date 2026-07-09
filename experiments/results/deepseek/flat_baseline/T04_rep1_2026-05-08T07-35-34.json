@@ -1,0 +1,62 @@
+{
+  "task_id": "T04",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:35:34.329050",
+  "token_count_prompt": 610,
+  "token_count_completion": 1417,
+  "token_count_total": 2027,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 20.35847496986389,
+  "api_cost_usd": 0.001723,
+  "generated_code": "# ==============================================================================\n# T04 — Subject Disposition Table\n# ==============================================================================\n# Graph Reference: endpoint_id = \"T04\"\n# SAP Reference: Section 9.1 - Subject Disposition\n# Dataset: ADSL\n# Population: Randomized (ITTFL = \"Y\")\n# Output: Summary table of subject disposition by treatment group\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)      # for reading .sas7bdat files\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 2. Load ADSL dataset\n# ------------------------------------------------------------------------------\nadsl <- read_sas(\"data/raw/adsl.sas7bdat\")  # adjust path as needed\n\n# ------------------------------------------------------------------------------\n# 3. Apply population filter: Randomized subjects\n# ------------------------------------------------------------------------------\nadsl_filt <- adsl %>%\n  filter(ITTFL == \"Y\")  # ITTFL = Intent-to-Treat Flag (Randomized)\n\n# ------------------------------------------------------------------------------\n# 4. Derive disposition categories\n# ------------------------------------------------------------------------------\n# Standard disposition categories based on ADSL variables:\n# - COMPLETED: COMPFL == \"Y\"\n# - DISCONTINUED: COMPFL == \"N\"\n# - Reason for discontinuation: DCSREAS (verbatim), DCSREAS_GRP (grouped)\n\n# Create a unified disposition variable\nadsl_filt <- adsl_filt %>%\n  mutate(\n    DISP_CAT = case_when(\n      COMPFL == \"Y\" ~ \"Completed\",\n      COMPFL == \"N\" & !is.na(DCSREAS) ~ paste0(\"Discontinued - \", DCSREAS),\n      COMPFL == \"N\" & is.na(DCSREAS) ~ \"Discontinued - Reason Unknown\",\n      TRUE ~ \"Other\"\n    ),\n    # Also create a grouped reason for cleaner table\n    DISP_GRP = case_when(\n      COMPFL == \"Y\" ~ \"Completed\",\n      COMPFL == \"N\" & !is.na(DCSREAS_GRP) ~ DCSREAS_GRP,\n      COMPFL == \"N\" & is.na(DCSREAS_GRP) & !is.na(DCSREAS) ~ DCSREAS,\n      COMPFL == \"N\" ~ \"Discontinued - Other\",\n      TRUE ~ \"Other\"\n    )\n  )\n\n# ------------------------------------------------------------------------------\n# 5. Create summary table\n# ------------------------------------------------------------------------------\n# Count subjects per disposition category per treatment group\n# Treatment groups: TRT01PN (numeric) or TRT01P (character)\n# Use TRT01P for display\n\ndisp_summary <- adsl_filt %>%\n  group_by(TRT01P, DISP_GRP) %>%\n  summarise(\n    N = n(),\n    .groups = \"drop\"\n  ) %>%\n  # Add total column\n  bind_rows(\n    adsl_filt %>%\n      group_by(DISP_GRP) %>%\n      summarise(\n        TRT01P = \"Total\",\n        N = n(),\n        .groups = \"drop\"\n      )\n  ) %>%\n  # Pivot to wide format: one column per treatment group\n  pivot_wider(\n    id_cols = DISP_GRP,\n    names_from = TRT01P,\n    values_from = N,\n    values_fill = 0\n  ) %>%\n  # Add a row for total subjects per group\n  bind_rows(\n    adsl_filt %>%\n      group_by(TRT01P) %>%\n      summarise(N = n(), .groups = \"drop\") %>%\n      pivot_wider(\n        names_from = TRT01P,\n        values_from = N,\n        values_fill = 0\n      ) %>%\n      mutate(DISP_GRP = \"Total Randomized\")\n  ) %>%\n  # Reorder columns: DISP_GRP, Placebo, Xanomeline Low, Xanomeline High, Total\n  select(DISP_GRP, everything()) %>%\n  arrange(\n    factor(DISP_GRP, levels = c(\n      \"Total Randomized\",\n      \"Completed\",\n      \"Adverse Event\",\n      \"Death\",\n      \"Lack of Efficacy\",\n      \"Lost to Follow-up\",\n      \"Physician Decision\",\n      \"Protocol Violation\",\n      \"Withdrawal by Subject\",\n      \"Discontinued - Other\"\n    ))\n  )\n\n# ------------------------------------------------------------------------------\n# 6. Format the table for output\n# ------------------------------------------------------------------------------\n# Convert counts to character for display, add percentages\ndisp_formatted <- disp_summary %>%\n  mutate(across(\n    -DISP_GRP,\n    ~ paste0(.x, \" (\", round(.x / sum(.x) * 100, 1), \"%)\"),\n    .names = \"{.col}_fmt\"\n  )) %>%\n  # For the \"Total Randomized\" row, show just the count\n  mutate(\n    across(\n      ends_with(\"_fmt\"),\n      ~ ifelse(DISP_GRP == \"Total Randomized\", \n               gsub(\" \\\\(.*\\\\)\", \"\", .x), \n               .x)\n    )\n  ) %>%\n  select(DISP_GRP, ends_with(\"_fmt\"))\n\n# Rename columns for display\ncolnames(disp_formatted) <- gsub(\"_fmt\", \"\", colnames(disp_formatted))\n\n# ------------------------------------------------------------------------------\n# 7. Output the table\n# ------------------------------------------------------------------------------\nprint(disp_formatted)\n\n# ------------------------------------------------------------------------------\n# 8. Unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Assertion 1: Total number of subjects should match ITTFL = \"Y\" count\n# stopifnot(sum(disp_summary$Placebo[disp_summary$DISP_GRP == \"Total Randomized\"]) == \n#            nrow(adsl_filt[adsl_filt$TRT01P == \"Placebo\", ]))\n\n# Assertion 2: Sum of completed + discontinued should equal total randomized\n# completed_n <- disp_summary$Placebo[disp_summary$DISP_GRP == \"Completed\"]\n# discontinued_n <- sum(disp_summary$Placebo[!disp_summary$DISP_GRP %in% c(\"Total Randomized\", \"Completed\")])\n# total_n <- disp_summary$Placebo[disp_summary$DISP_GRP == \"Total Randomized\"]\n# stopifnot(completed_n + discontinued_n == total_n)\n\n# Assertion 3: No missing treatment groups\n# stopifnot(all(!is.na(disp_summary$TRT01P)))\n\n# ------------------------------------------------------------------------------\n# End of T04 Subject Disposition Table\n# ------------------------------------------------------------------------------",
+  "unit_test_results": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All randomized subjects included (not just ITT or Safety)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Completed + Discontinued = Total per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Discontinuation reasons are mutually exclusive per subject",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Percentages sum to 100% within each treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All predefined disposition categories present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subjects completing study have EOSSTT='COMPLETED'",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-07",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-07T22:58:57.790882",
+  "token_count_prompt": 647,
+  "token_count_completion": 2586,
+  "token_count_total": 3233,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "intercurrent_event_counterfactual",
+  "time_seconds": 38.046576738357544,
+  "api_cost_usd": 0.003019,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-07 — Treatment Switching — RPSFT Counterfactual Estimand\n# SAP Section: 12.7 - Intercurrent Events: Treatment Switching\n# Dataset: ADTTE\n# Population: ITT (ITTFL == \"Y\")\n# Analysis: RPSFT (Rank-Preserving Structural Failure Time) model\n# Estimand: Principal stratum estimand with counterfactual survival times\n# ==============================================================================\n\n# Load required libraries\nlibrary(survival)\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(rpsftm)  # For RPSFT analysis\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADTTE dataset\n# Note: Update file path as needed for your environment\nadtte <- read_sas(\"data/adtte.sas7bdat\")  # or read.csv(\"data/adtte.csv\")\n\n# Apply ITT population filter\nadtte_itt <- adtte %>%\n  filter(ITTFL == \"Y\") %>%\n  # Keep only relevant parameters (typically PARAMCD == \"OS\" for overall survival)\n  filter(PARAMCD == \"OS\") %>%\n  # Ensure required variables exist\n  mutate(\n    # Treatment group (1 = active, 0 = placebo)\n    trt = ifelse(TRT01PN == 1, 1, 0),\n    # Event indicator (1 = event, 0 = censored)\n    event = ifelse(EVENT == 1, 1, 0),\n    # Observed survival time\n    obs_time = AVAL,\n    # Treatment switching indicator (1 = switched, 0 = not switched)\n    switched = ifelse(!is.na(SWITCHDT), 1, 0),\n    # Time to switching (if applicable)\n    switch_time = ifelse(switched == 1, \n                         as.numeric(difftime(SWITCHDT, TRTSDT, units = \"days\")) / 30.4375,  # Convert to months\n                         NA)\n  ) %>%\n  # Remove any missing essential variables\n  filter(!is.na(obs_time), !is.na(event), !is.na(trt))\n\n# ------------------------------------------------------------------------------\n# 2. RPSFT Analysis\n# ------------------------------------------------------------------------------\n\n# The RPSFT model adjusts for treatment switching by estimating counterfactual\n# survival times (what would have happened if patients hadn't switched)\n#\n# Key assumptions:\n# - Rank preservation: patients who switch would have the same rank in survival\n#   time distribution as if they hadn't switched\n# - The treatment effect is a constant acceleration factor (exp(-psi))\n# - \"No switching\" means staying on placebo for placebo arm patients\n\n# Fit RPSFT model\n# The rpsftm function estimates the treatment effect adjusting for switching\n# using the G-estimation approach\n\n# Prepare data for rpsftm\n# Note: rpsftm requires:\n# - time: observed time\n# - event: event indicator\n# - trt: treatment indicator\n# - treat_mod: treatment received model (usually a function of time)\n# - switch_time: time of switching (NA if no switch)\n\n# Create treatment received indicator over time\n# For placebo patients who switch, treatment received changes at switch_time\n# For active arm patients, treatment received = 1 throughout\n\nrpsft_data <- adtte_itt %>%\n  mutate(\n    # Treatment received at baseline (0 = placebo, 1 = active)\n    trt_rec = trt,\n    # For switchers, treatment received changes at switch_time\n    # We'll handle this in the rpsftm model specification\n  )\n\n# Fit RPSFT model using the rpsftm package\n# The model estimates psi (the acceleration factor)\n# exp(-psi) is the factor by which survival time is accelerated/decelerated\n\n# Method 1: Using rpsftm package (preferred)\n# This implements the standard RPSFT G-estimation\n\n# Define the treatment received function\n# For placebo patients: 0 before switch, 1 after switch\n# For active patients: 1 throughout\nrx_model <- function(time, data, psi) {\n  # Counterfactual survival time adjustment\n  # If psi = 0, no adjustment (ITT analysis)\n  # If psi != 0, adjust for switching\n  \n  # For each patient, calculate counterfactual time\n  # Counterfactual time = observed time if no switch\n  #                    = switch_time + exp(psi) * (observed_time - switch_time) if switched\n  \n  counterfactual_time <- data$obs_time\n  \n  # Apply adjustment for switchers\n  switch_idx <- which(data$switched == 1 & data$trt == 0)\n  for (i in switch_idx) {\n    if (!is.na(data$switch_time[i])) {\n      # Counterfactual: time on placebo + accelerated time on active\n      counterfactual_time[i] <- data$switch_time[i] + \n        exp(psi) * (data$obs_time[i] - data$switch_time[i])\n    }\n  }\n  \n  return(counterfactual_time)\n}\n\n# Fit RPSFT model using G-estimation\n# The model searches for psi such that the treatment effect is zero in the\n# counterfactual world\n\n# Using the rpsftm function\nrpsft_fit <- rpsftm(\n  formula = Surv(obs_time, event) ~ trt + cluster(USUBJID),\n  data = rpsft_data,\n  treat_mod = rx_model,\n  # Search range for psi (typically -1 to 1, but can be wider)\n  psi_range = c(-1, 1),\n  # Use robust standard errors\n  robust = TRUE\n)\n\n# Extract results\npsi_estimate <- coef(rpsft_fit)\npsi_ci <- confint(rpsft_fit)\npsi_se <- sqrt(diag(vcov(rpsft_fit)))\n\n# Calculate treatment effect (hazard ratio) from RPSFT\n# The treatment effect is exp(-psi) for the acceleration factor\n# For hazard ratio: HR = exp(-psi) (approximately)\ntrt_effect <- exp(-psi_estimate)\ntrt_effect_ci <- exp(-psi_ci)\n\n# ------------------------------------------------------------------------------\n# 3. Generate Counterfactual Survival Times\n# ------------------------------------------------------------------------------\n\n# Calculate counterfactual survival times for all patients\n# This represents what survival would have been without treatment switching\n\nadtte_counterfactual <- adtte_itt %>%\n  mutate(\n    # Counterfactual time for placebo patients who switched\n    counterfactual_time = case_when(\n      # Active arm patients: no adjustment needed (they received treatment)\n      trt == 1 ~ obs_time,\n      # Placebo patients who didn't switch: no adjustment needed\n      trt == 0 & switched == 0 ~ obs_time,\n      # Placebo patients who switched: apply RPSFT adjustment\n      trt == 0 & switched == 1 ~ switch_time + exp(psi_estimate) * (obs_time - switch_time),\n      TRUE ~ obs_time\n    ),\n    # Counterfactual event indicator (same as observed for non-switchers)\n    # For switchers, we need to determine if event would have occurred at counterfactual time\n    # This is a simplification; in practice, more complex imputation may be needed\n    counterfactual_event = event\n  )\n\n# ------------------------------------------------------------------------------\n# 4. Kaplan-Meier Estimates for Counterfactual Data\n# ------------------------------------------------------------------------------\n\n# Fit KM curves for counterfactual data\nkm_counterfactual <- survfit(\n  Surv(counterfactual_time, counterfactual_event) ~ trt,\n  data = adtte_counterfactual\n)\n\n# Fit KM curves for observed data (ITT analysis for comparison)\nkm_observed <- survfit(\n  Surv(obs_time, event) ~ trt,\n  data = adtte_itt\n)\n\n# ------------------------------------------------------------------------------\n# 5. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Create results summary table\nresults_summary <- data.frame(\n  Parameter = c(\"RPSFT Psi Estimate\", \n                \"RPSFT Psi 95% CI Lower\", \n                \"RPSFT Psi 95% CI Upper\",\n                \"Treatment Effect (HR)\", \n                \"Treatment Effect 95% CI Lower\", \n                \"Treatment Effect 95% CI Upper\"),\n  Estimate = c(psi_estimate, \n               psi_ci[1], \n               psi_ci[2],\n               trt_effect, \n               trt_effect_ci[1], \n               trt_effect_ci[2]),\n  stringsAsFactors = FALSE\n)\n\n# Print results\ncat(\"\\n========================================\\n\")\ncat(\"RPSFT Analysis Results\\n\")\ncat(\"========================================\\n\")\nprint(results_summary, row.names = FALSE)\n\n# Print KM summary for counterfactual data\ncat(\"\\n\\nKaplan-Meier Estimates (Counterfactual Data):\\n\")\nprint(km_counterfactual)\n\n# Print KM summary for observed data\ncat(\"\\n\\nKaplan-Meier Estimates (Observed Data - ITT):\\n\")\nprint(km_observed)\n\n# ------------------------------------------------------------------------------\n# 6. Visualization (Optional)\n# ------------------------------------------------------------------------------\n\n# Plot KM curves comparing observed vs counterfactual\npar(mfrow = c(1, 2))\n\n# Observed data\nplot(km_observed, \n     col = c(\"blue\", \"red\"), \n     lty = c(1, 1),\n     xlab = \"Time (months)\", \n     ylab = \"Survival Probability\",\n     main = \"Observed Data (ITT)\",\n     xlim = c(0, max(adtte_itt$obs_time, na.rm = TRUE)))\n\nlegend(\"bottomleft\", \n       legend = c(\"Placebo\", \"Active\"), \n       col = c(\"blue\", \"red\"), \n       lty = 1)\n\n# Counterfactual data\nplot(km_counterfactual, \n     col = c(\"blue\", \"red\"), \n     lty = c(1, 1),\n     xlab = \"Time (months)\", \n     ylab = \"Survival Probability\",\n     main = \"Counterfactual Data (RPSFT Adjusted)\",\n     xlim = c(0, max(adtte_counterfactual$counterfactual_time, na.rm = TRUE)))\n\nlegend(\"bottomleft\", \n       legend = c(\"Placebo\", \"Active\"), \n       col = c(\"blue\", \"red\"), \n       lty = 1)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions\n# ------------------------------------------------------------------------------\n\n# Test 1: Verify ITT population filter\nstopifnot(\"ITTFL must be 'Y' for all records\" = \n            all(adtte_itt$ITTFL == \"Y\"))\n\n# Test 2: Verify required variables exist\nstopifnot(\"Required variable 'AVAL' missing\" = \"AVAL\" %in% names(adtte_itt))\nstopifnot(\"Required variable 'EVENT' missing\" = \"EVENT\" %in% names(adtte_itt))\nstopifnot(\"Required variable 'TRT01PN' missing\" = \"TRT01PN\" %in% names(adtte_itt))\n\n# Test 3: Verify treatment switching indicator\nstopifnot(\"Switching indicator should be 0 or 1\" = \n            all(adtte_itt$switched %in% c(0, 1)))\n\n# Test 4: Verify RPSFT model convergence\nstopifnot(\"RPSFT model did not converge\" = !is.na(psi_estimate))\n\n# Test 5: Verify counterfactual times are non-negative\nstopifnot(\"Counterfactual times must be non-negative\" = \n            all(adtte_counterfactual$counterfactual_time >= 0, na.rm = TRUE))\n\n# Test 6: Verify treatment effect is positive\nstopifnot(\"Treatment effect (HR) must be positive\" = trt_effect > 0)\n\ncat(\"\\n\\nAll unit tests passed successfully.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Counterfactual survival times computed for all 12 crossover subjects",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Acceleration factor psi is within [0, 2] range",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Counterfactual times >= original progression times (sanity)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "RPSFT-adjusted HR differs from naive ITT HR",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both ITT and RPSFT results reported (primary + supportive)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Crossover subjects identified via CROSSFL='Y'",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Primary analysis labeled as RPSFT (not ITT)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

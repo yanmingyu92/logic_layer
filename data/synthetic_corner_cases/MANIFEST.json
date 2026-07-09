@@ -1,0 +1,58 @@
+{
+  "CC-01": {
+    "file": "cc01_adtte_sameday_ties.csv",
+    "sha256": "6da09d32e97241746251ab4d743c38d2c7bfa7818959460de75a2e36b577858c",
+    "n_records": 3,
+    "description": "3 ADTTE records with tied event/censor at day 84 for KM tie-handling test",
+    "generated_at": "2026-05-07T21:18:09.647357"
+  },
+  "CC-02": {
+    "file": "cc02_adae_sameday_multigrade.csv",
+    "sha256": "3a89755d467df8e44df49d6530de95f2caa136d7403aa9c879bc411291037a72",
+    "n_records": 3,
+    "description": "3 ADAE records for subject 01-701-1015 on same date with Grade 1/2/3 for worst-grade dedup test",
+    "generated_at": "2026-05-07T21:18:09.648369"
+  },
+  "CC-03": {
+    "file": "cc03_adsl_protocol_deviations.csv",
+    "sha256": "8ca870c141c48a58c24ada715397e66411e05a7489766359d4bbd6019bd5a2db",
+    "n_records": 5,
+    "description": "5 ADSL subjects with PPROTFL='N' for estimand alignment test",
+    "generated_at": "2026-05-07T21:18:09.649398"
+  },
+  "CC-04": {
+    "file": "cc04_adsl_missing_egfr.csv",
+    "sha256": "69efd0d125e22117f3addda7d6ce0320a4879efffae74cc4d630ccda5ce53869",
+    "n_records": 8,
+    "description": "8 ADSL subjects with missing eGFR/RENALGRP for missing-covariate subgroup test",
+    "generated_at": "2026-05-07T21:18:09.649911"
+  },
+  "CC-05": {
+    "file": "cc05_adtte_competing_risks.csv",
+    "sha256": "f0cbb6079edb8838ea6a414fe1782c93a21a7182a2190c748608cad536e68a18",
+    "n_records": 3,
+    "description": "3 ADTTE records with death miscoded as censored for competing risks CIF test",
+    "generated_at": "2026-05-07T21:18:09.650572"
+  },
+  "CC-06": {
+    "file": "cc06_alpha_spending_metadata.json",
+    "sha256": "336210a61d9c4936e61e3f5c591f3a7d6107dd61bafb2d029947b42840c91ce6",
+    "n_records": 0,
+    "description": "Alpha-spending metadata: interim alpha=0.003, final adjusted alpha=0.047",
+    "generated_at": "2026-05-07T21:18:09.650572"
+  },
+  "CC-07": {
+    "file": "cc07_adtte_crossover.csv",
+    "sha256": "4e89cec3aea4b021a5028959564aefc068d4882cb763e73af3a54c4635570f6d",
+    "n_records": 12,
+    "description": "12 placebo crossover subjects for RPSFT counterfactual estimand test",
+    "generated_at": "2026-05-07T21:18:09.650572"
+  },
+  "CC-08": {
+    "file": "cc08_sap_amendment_metadata.json",
+    "sha256": "60f08d92b66050f5eae95fb37c3efd31319ba26e05b88d58c8a32138eaecbc87",
+    "n_records": 0,
+    "description": "SAP amendment metadata: ANCOVA->MMRM with 5 downstream nodes to cascade",
+    "generated_at": "2026-05-07T21:18:09.652586"
+  }
+}

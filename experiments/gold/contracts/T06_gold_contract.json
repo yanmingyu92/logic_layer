@@ -1,0 +1,155 @@
+{
+  "task_id": "T06",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_14_3_4",
+    "title": "Shift Table: Laboratory Parameters (Baseline to Worst Post-Baseline)",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adlbc.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label (Safety: SAFFL == 'Y')."
+      },
+      {
+        "key": "n_parameters",
+        "description": "Distinct ADLBC parameters contributing >=1 analysable subject."
+      },
+      {
+        "key": "n_subject_param_pairs",
+        "description": "Subject x parameter pairs with both a baseline and >=1 post-baseline analysis value."
+      },
+      {
+        "key": "n_normal_to_normal",
+        "description": "Pairs with baseline Normal and worst post-baseline Normal, summed across parameters."
+      },
+      {
+        "key": "n_normal_to_high",
+        "description": "Pairs with baseline Normal shifting to worst post-baseline High (worsening)."
+      },
+      {
+        "key": "n_high_to_normal",
+        "description": "Pairs with baseline High and worst post-baseline Normal (improving)."
+      },
+      {
+        "key": "n_high_to_high",
+        "description": "Pairs with baseline High and worst post-baseline High."
+      },
+      {
+        "key": "n_any_low",
+        "description": "Pairs involving the Low category at baseline or worst post-baseline (documents the 3-category structure)."
+      },
+      {
+        "key": "worsened_placebo",
+        "description": "Placebo-arm Normal -> High worsening pairs (TRTA)."
+      },
+      {
+        "key": "worsened_low",
+        "description": "Xanomeline Low Dose-arm Normal -> High worsening pairs."
+      },
+      {
+        "key": "worsened_high",
+        "description": "Xanomeline High Dose-arm Normal -> High worsening pairs."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "T06-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "SAFETY",
+      "rationale": "Laboratory shifts are summarised for the Safety population.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-PARAMETERS",
+      "type": "executable_equals",
+      "result_path": "n_parameters",
+      "expected": 18,
+      "rationale": "Number of ADLBC parameters with analysable shift data.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-SUBJECT-PARAM-PAIRS",
+      "type": "executable_equals",
+      "result_path": "n_subject_param_pairs",
+      "expected": 4385,
+      "rationale": "Only subjects with both a baseline and a post-baseline value are included.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-NORMAL-TO-NORMAL",
+      "type": "executable_equals",
+      "result_path": "n_normal_to_normal",
+      "expected": 4317,
+      "rationale": "Stable per-subject worst-post-baseline shift cell (replaces the row-double-counting logic).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-NORMAL-TO-HIGH",
+      "type": "executable_equals",
+      "result_path": "n_normal_to_high",
+      "expected": 45,
+      "rationale": "Worsening shift uses the worst post-baseline value, not the last visit.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-HIGH-TO-NORMAL",
+      "type": "executable_equals",
+      "result_path": "n_high_to_normal",
+      "expected": 9,
+      "rationale": "Improving shift cell, per-subject worst post-baseline.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-HIGH-TO-HIGH",
+      "type": "executable_equals",
+      "result_path": "n_high_to_high",
+      "expected": 14,
+      "rationale": "Persistently-high shift cell, per-subject worst post-baseline.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-N-ANY-LOW",
+      "type": "executable_equals",
+      "result_path": "n_any_low",
+      "expected": 0,
+      "rationale": "Normal/Low/High 3-category structure retained; this dataset carries no Low values.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-WORSENED-PLACEBO",
+      "type": "executable_equals",
+      "result_path": "worsened_placebo",
+      "expected": 16,
+      "rationale": "By-treatment-group worsening count for the Placebo arm.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-WORSENED-LOW",
+      "type": "executable_equals",
+      "result_path": "worsened_low",
+      "expected": 13,
+      "rationale": "By-treatment-group worsening count for the Xanomeline Low Dose arm.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "T06-EXEC-WORSENED-HIGH",
+      "type": "executable_equals",
+      "result_path": "worsened_high",
+      "expected": 16,
+      "rationale": "By-treatment-group worsening count for the Xanomeline High Dose arm.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "LAB_SHIFT_01"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

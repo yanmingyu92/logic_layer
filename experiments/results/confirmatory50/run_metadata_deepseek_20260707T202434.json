@@ -1,0 +1,17 @@
+{
+  "mode": "formal",
+  "scope": "formal_pilot_c1_vs_c4_lite",
+  "freeze_version": "1.1",
+  "provider": "deepseek",
+  "model_label": "deepseek-chat",
+  "run_label": "deepseek",
+  "task_set": "practical50",
+  "reps": 2,
+  "conditions": [
+    "c1_static",
+    "c4_lite"
+  ],
+  "timestamp": "20260707T202434",
+  "result_file": "formal_deepseek_practical50_reps2_20260707T202434.json",
+  "trial_file": "trials_deepseek_20260707T202434.jsonl"
+}

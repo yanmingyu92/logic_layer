@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-08T07:42:39.117922",
+  "token_count_prompt": 629,
+  "token_count_completion": 1173,
+  "token_count_total": 1802,
+  "logic_consistency_score": 0.7142857142857143,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 16.399025678634644,
+  "api_cost_usd": 0.00146,
+  "generated_code": "# ==============================================================================\n# T07 — Vital Signs Summary\n# Graph Reference: endpoint_T07_vital_signs_summary\n# SAP Section: 11.3 - Vital Signs\n# Dataset: ADVS\n# Population: SAFETY\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(haven)\nlibrary(stringr)\n\n# ---- 2. Load ADaM datasets ----\nadvs <- read_xpt(\"data/raw/ADVS.xpt\")\nadsl <- read_xpt(\"data/raw/ADSL.xpt\")\n\n# ---- 3. Apply SAFETY population filter ----\nadsl_safety <- adsl %>%\n  filter(SAFFL == \"Y\") %>%\n  select(USUBJID, TRT01P, TRT01PN)\n\n# ---- 4. Merge and filter ADVS ----\nadvs_analysis <- advs %>%\n  inner_join(adsl_safety, by = \"USUBJID\") %>%\n  filter(\n    PARAMCD %in% c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\"),\n    ANL01FL == \"Y\",          # Analysis flag per ADVS spec\n    !is.na(AVAL)\n  ) %>%\n  mutate(\n    # Create visit ordering for display\n    VISITNUM = as.numeric(VISITNUM),\n    VISIT = factor(VISIT, levels = unique(VISIT[order(VISITNUM)]))\n  )\n\n# ---- 5. Define parameter labels ----\nparam_labels <- c(\n  \"SYSBP\" = \"Systolic Blood Pressure (mmHg)\",\n  \"DIABP\" = \"Diastolic Blood Pressure (mmHg)\",\n  \"PULSE\" = \"Pulse Rate (beats/min)\",\n  \"TEMP\"  = \"Temperature (C)\"\n)\n\n# ---- 6. Compute descriptive statistics by treatment, visit, and parameter ----\nsummary_stats <- advs_analysis %>%\n  group_by(TRT01P, VISIT, PARAMCD) %>%\n  summarise(\n    n     = sum(!is.na(AVAL)),\n    mean  = mean(AVAL, na.rm = TRUE),\n    sd    = sd(AVAL, na.rm = TRUE),\n    median = median(AVAL, na.rm = TRUE),\n    min   = min(AVAL, na.rm = TRUE),\n    max   = max(AVAL, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  mutate(\n    PARAM = param_labels[PARAMCD],\n    # Format statistics for display\n    `n`       = as.character(n),\n    `Mean (SD)` = sprintf(\"%.1f (%.1f)\", mean, sd),\n    `Median`    = sprintf(\"%.1f\", median),\n    `Min, Max`  = sprintf(\"%.1f, %.1f\", min, max)\n  )\n\n# ---- 7. Add baseline row (VISIT == \"Baseline\") ----\n# Baseline is already captured in ADVS with VISIT = \"Baseline\" and VISITNUM = 0\n# Ensure it appears first in the visit ordering\nbaseline_stats <- summary_stats %>%\n  filter(str_detect(tolower(VISIT), \"baseline\"))\n\nnon_baseline_stats <- summary_stats %>%\n  filter(!str_detect(tolower(VISIT), \"baseline\"))\n\n# ---- 8. Create final formatted table ----\nfinal_table <- bind_rows(baseline_stats, non_baseline_stats) %>%\n  arrange(PARAMCD, VISIT) %>%\n  select(TRT01P, VISIT, PARAM, n, `Mean (SD)`, Median, `Min, Max`)\n\n# ---- 9. Pivot to wide format by treatment group ----\ntable_wide <- final_table %>%\n  pivot_wider(\n    id_cols = c(PARAM, VISIT),\n    names_from = TRT01P,\n    values_from = c(n, `Mean (SD)`, Median, `Min, Max`),\n    names_sep = \" - \"\n  )\n\n# ---- 10. Print the table ----\ncat(\"\\n===== T07: Vital Signs Summary (SAFETY Population) =====\\n\\n\")\nprint(table_wide, n = nrow(table_wide))\n\n# ---- 11. Unit test assertions (as comments) ----\n# Test 1: All 4 vital sign parameters are present\nstopifnot(all(c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\") %in% unique(advs_analysis$PARAMCD)))\n\n# Test 2: Only SAFETY population included\nstopifnot(all(advs_analysis$USUBJID %in% adsl_safety$USUBJID))\n\n# Test 3: No missing analysis values\nstopifnot(all(!is.na(advs_analysis$AVAL)))\n\n# Test 4: All treatment groups present\nstopifnot(length(unique(advs_analysis$TRT01P)) >= 2)\n\n# Test 5: Baseline visit exists\nstopifnot(any(str_detect(tolower(unique(advs_analysis$VISIT)), \"baseline\")))\n\n# Test 6: Summary statistics are numeric and non-negative\nstopifnot(all(summary_stats$n >= 0))\nstopifnot(all(summary_stats$mean >= 0, na.rm = TRUE))\n\ncat(\"\\n===== T07 Complete =====\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 5,
+    "failed": 2,
+    "pass_rate": 0.7142857142857143,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": false,
+        "reason": "Assertion not satisfied in generated code"
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

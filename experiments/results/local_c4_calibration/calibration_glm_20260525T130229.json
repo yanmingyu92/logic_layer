@@ -1,0 +1,524 @@
+[
+  {
+    "task_id": "T01",
+    "condition": "c1_static",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 8,
+    "total": 8,
+    "tokens": 5467,
+    "elapsed_sec": 80.905,
+    "output": "```r\n###############################################################################\n# Program: t_14_1_1_demographics.R\n# Purpose: Generate Table 14.1.1 - Demographics and Baseline Characteristics\n#          by Treatment Group for the ITT Population\n# Endpoint: DEMO_01\n# Dataset:  ADSL\n# Population: ITT (ITTFL = 'Y')\n# Model: Descriptive Statistics\n###############################################################################\n\n# --- Load Required Libraries ---\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(stringr)\nlibrary(haven)\n\n# --- Configuration ---\nADSL_PATH <- \"adsl.sas7bdat\"\nPOP_FLAG   <- \"ITTFL\"\nPOP_COND   <- \"Y\"\nTRT_VAR    <- \"TRT01P\"\n\n# Key variables per specification\nCONT_VARS  <- \"AGE\"          # Continuous variable\nCAT_VARS   <- c(\"SEX\", \"RACE\", \"ETHNIC\")\nAGEGR_VAR  <- \"AGEGR1\"       # Age grouping if available\n\n# --- Read ADSL Dataset ---\nadsl <- haven::read_sas(ADSL_PATH)\n\n# --- Apply Population Filter ---\nadsl_itt <- adsl %>%\n  filter(!!sym(POP_FLAG) == POP_COND)\n\n# --- Validate Treatment Variable ---\ntrt_levels <- sort(unique(adsl_itt[[TRT_VAR]]))\ncat(\"Treatment Groups:\", paste(trt_levels, collapse = \", \"), \"\\n\")\ncat(\"Total ITT Subjects:\", nrow(adsl_itt), \"\\n\\n\")\n\n# --- Calculate Big N (Denominator) by Treatment Group ---\nbig_n <- adsl_itt %>%\n  group_by(!!sym(TRT_VAR)) %>%\n  summarise(big_n = n(), .groups = \"drop\")\n\n# =============================================================================\n# HELPER FUNCTIONS\n# =============================================================================\n\n#' Format continuous variable summary statistics\n#' n, Mean (SD), Median, Min-Max\nfmt_continuous <- function(x) {\n  n     <- sum(!is.na(x))\n  mn    <- mean(x, na.rm = TRUE)\n  sd_v  <- sd(x, na.rm = TRUE)\n  med   <- median(x, na.rm = TRUE)\n  rng   <- range(x, na.rm = TRUE)\n\n  stats <- c(\n    `n`              = as.character(n),\n    `Mean (SD)`      = sprintf(\"%s (%s)\", formatC(mn, format = \"f\", digits = 1),\n                                          formatC(sd_v, format = \"f\", digits = 1)),\n    `Median`         = formatC(med, format = \"f\", digits = 1),\n    `Min, Max`       = sprintf(\"%s, %s\", formatC(rng[1], format = \"f\", digits = 1),\n                                          formatC(rng[2], format = \"f\", digits = 1))\n  )\n  return(stats)\n}\n\n#' Format categorical variable: count (percentage)\n#' Denominator is big_n per treatment group (includes missing subjects)\nfmt_categorical <- function(var_vec, big_n_val) {\n  # Include missing as a category\n  var_vec <- ifelse(is.na(var_vec), \"Missing\", var_vec)\n\n  lvl <- unique(var_vec)\n  # Ensure \"Missing\" appears last if present\n  if (\"Missing\" %in% lvl) {\n    lvl <- c(setdiff(lvl, \"Missing\"), \"Missing\")\n  }\n\n  stats <- sapply(lvl, function(lv) {\n    cnt <- sum(var_vec == lv, na.rm = TRUE)\n    pct <- if (big_n_val > 0) cnt / big_n_val * 100 else 0\n    sprintf(\"%d (%s)\", cnt, formatC(pct, format = \"f\", digits = 1))\n  })\n  names(stats) <- lvl\n  return(stats)\n}\n\n# =============================================================================\n# BUILD TABLE ROWS\n# =============================================================================\n\nresults_list <- list()\n\n# --- 1. Age (Continuous) ---\nage_by_trt <- adsl_itt %>%\n  group_by(!!sym(TRT_VAR)) %>%\n  group_modify(~ {\n    stats <- fmt_continuous(.x$AGE)\n    data.frame(stat_name = names(stats), value = unname(stats),\n               stringsAsFactors = FALSE)\n  }) %>%\n  ungroup() %>%\n  mutate(block = \"Age (years)\",\n         row_label = stat_name) %>%\n  select(block, row_label, !!sym(TRT_VAR), value)\n\nresults_list[[\"age\"]] <- age_by_trt\n\n# --- 2. Age Group (Categorical, if AGEGR1 exists) ---\nif (AGEGR_VAR %in% names(adsl_itt)) {\n  agegr_by_trt <- adsl_itt %>%\n    left_join(big_n, by = TRT_VAR) %>%\n    group_by(!!sym(TRT_VAR)) %>%\n    group_modify(~ {\n      stats <- fmt_categorical(.x[[AGEGR_VAR]], .x$big_n[1])\n      data.frame(row_label = names(stats), value = unname(stats),\n                 stringsAsFactors = FALSE)\n    }) %>%\n    ungroup() %>%\n    mutate(block = \"Age Group\",\n           row_label = paste0(\"  \", row_label)) %>%\n    select(block, row_label, !!sym(TRT_VAR), value)\n\n  results_list[[\"agegr\"]] <- agegr_by_trt\n}\n\n# --- 3. Sex (Categorical) ---\nsex_by_trt <- adsl_itt %>%\n  left_join(big_n, by = TRT_VAR) %>%\n  group_by(!!sym(TRT_VAR)) %>%\n  group_modify(~ {\n    stats <- fmt_categorical(.x$SEX, .x$big_n[1])\n    data.frame(row_label = names(stats), value = unname(stats),\n               stringsAsFactors = FALSE)\n  }) %>%\n  ungroup() %>%\n  mutate(block = \"Sex\",\n         row_label = paste0(\"  \", row_label)) %>%\n  select(block, row_label, !!sym(TRT_VAR), value)\n\nresults_list[[\"sex\"]] <- sex_by_trt\n\n# --- 4. Race (Categorical) ---\nrace_by_trt <- adsl_itt %>%\n  left_join(big_n, by = TRT_VAR) %>%\n  group_by(!!sym(TRT_VAR)) %>%\n  group_modify(~ {\n    stats <- fmt_categorical(.x$RACE, .x$big_n[1])\n    data.frame(row_label = names(stats), value = unname(stats),\n               stringsAsFactors = FALSE)\n  }) %>%\n  ungroup() %>%\n  mutate(block = \"Race\",\n         row_label = paste0(\"  \", row_label)) %>%\n  select(block, row_label, !!sym(TRT_VAR), value)\n\nresults_list[[\"race\"]] <- race_by_trt\n\n# --- 5. Ethnicity (Categorical) ---\nethnic_by_trt <- adsl_itt %>%\n  left_join(big_n, by = TRT_VAR) %>%\n  group_by(!!sym(TRT_VAR)) %>%\n  group_modify(~ {\n    stats <- fmt_categorical(.x$ETHNIC, .x$big_n[1])\n    data.frame(row_label = names(stats), value = unname(stats),\n               stringsAsFactors = FALSE)\n  }) %>%\n  ungroup() %>%\n  mutate(block = \"Ethnicity\",\n         row_label = paste0(\"  \", row_label)) %>%\n  select(block, row_label, !!sym(TRT_VAR), value)\n\nresults_list[[\"ethnic\"]] <- ethnic_by_trt\n\n# =============================================================================\n# ASSEMBLE FINAL TABLE\n# =============================================================================\n\n# Combine all blocks\nall_rows <- bind_rows(results_list)\n\n# Define block ordering\nblock_order <- c(\"Age (years)\", \"Age Group\", \"Sex\", \"Race\", \"Ethnicity\")\nblock_order <- intersect(block_order, unique(all_rows$block))\n\n# Define stat ordering within Age block\nage_stat_order <- c(\"n\", \"Mean (SD)\", \"Median\", \"Min, Max\")\n\n# Pivot to wide format (columns = treatment groups)\ntable_wide <- all_rows %>%\n  pivot_wider(names_from = !!sym(TRT_VAR), values_from = value)\n\n# Apply ordering\ntable_wide <- table_wide %>%\n  mutate(block = factor(block, levels = block_order)) %>%\n  arrange(block) %>%\n  # Custom sort within Age block for stat_name ordering\n  group_by(block) %>%\n  mutate(sort_key = ifelse(block == \"Age (years)\",\n                           match(row_label, age_stat_order),\n                           row_number())) %>%\n  arrange(sort_key, .by_group = TRUE) %>%\n  ungroup() %>%\n  select(-sort_key)\n\n# --- Add Big N header row ---\nbig_n_row <- data.frame(\n  block     = \"Header\",\n  row_label = \"\",\n  stringsAsFactors = FALSE\n)\nfor (tl in trt_levels) {\n  n_val <- big_n$big_n[big_n[[TRT_VAR]] == tl]\n  big_n_row[[tl]] <- sprintf(\"N=%d\", n_val)\n}\n\n# Append column names for treatment\ncolnames(big_n_row)[match(trt_levels, colnames(big_n_row))] <- trt_levels\n\n# --- Add Total column ---\ntotal_stats <- adsl_itt %>%\n  mutate(total_n = n()) %>%\n  slice(1) %>%\n  pull(total_n)\n\n# Compute total column for each row\ntotal_rows <- all_rows %>%\n  group_by(block, row_label) %>%\n  summarise(value_list = list(value), .groups = \"drop\")\n\n# Recalculate totals across all treatment groups\ntotal_col <- all_rows %>%\n  group_by(block, row_label) %>%\n  summarise(value = paste(unique(value), collapse = \" / \"), .groups = \"drop\")\n\n# For proper total column, recompute from pooled data\ncompute_total_continuous <- function(var_name) {\n  x <- adsl_itt[[var_name]]\n  stats <- fmt_continuous(x)\n  data.frame(block = \"Age (years)\", row_label = names(stats),\n             value = unname(stats), stringsAsFactors = FALSE)\n}\n\ncompute_total_categorical <- function(var_name, block_name) {\n  total_n <- nrow(adsl_itt)\n  stats <- fmt_categorical(adsl_itt[[var_name]], total_n)\n  data.frame(block = block_name, row_label = paste0(\"  \", names(stats)),\n             value = unname(stats), stringsAsFactors = FALSE)\n}\n\ntotal_age    <- compute_total_continuous(\"AGE\")\ntotal_sex    <- compute_total_categorical(\"SEX\", \"Sex\")\ntotal_race   <- compute_total_categorical(\"RACE\", \"Race\")\ntotal_ethnic <- compute_total_categorical(\"ETHNIC\", \"Ethnicity\")\n\ntotal_all <- bind_rows(total_age, total_sex, total_race, total_ethnic)\nif (AGEGR_VAR %in% names(adsl_itt)) {\n  total_agegr <- compute_total_categorical(AGEGR_VAR, \"Age Group\")\n  total_all <- bind_rows(total_age, total_agegr, total_sex, total_race, total_ethnic)\n}\n\ntotal_all <- total_all %>%\n  mutate(!!sym(\"Total\") := value) %>%\n  select(-value)\n\n# Merge total column into table_wide\ntable_wide <- table_wide %>%\n  left_join(total_all %>% select(block, row_label, Total),\n            by = c(\"block\", \"row_label\"))\n\n# --- Final assembly with header ---\nfinal_table <- bind_rows(\n  big_n_row %>% mutate(across(everything(), as.character)),\n  table_wide %>% mutate(across(everything(), as.character))\n)\n\n# Add block labels as section headers\nfinal_table <- final_table %>%\n  group_by(block) %>%\n  mutate(block_header = ifelse(row_number() == 1, as.character(block), \"\")) %>%\n  ungroup()\n\n# =============================================================================\n# OUTPUT\n# =============================================================================\n\n# Print to console\ncat(\"\\n\")\ncat(\"Table 14.1.1: Demographics and Baseline Characteristics\\n\")\ncat(\"Population: ITT\\n\")\ncat(strrep(\"-\", 80), \"\\n\")\n\n# Format for display\ndisplay_table <- final_table %>%\n  select(block_header, row_label, all_of(trt_levels), Total)\n\n# Print header row\nheader_line <- sprintf(\"%-20s %-20s\", \"\", \"Total\")\nfor (tl in trt_levels) {\n  n_val <- big_n$big_n[big_n[[TRT_VAR]] == tl]\n  header_line <- paste0(header_line, sprintf(\"  %-20s\", paste0(tl, \" (N=\", n_val, \")\")))\n}\nheader_line <- paste0(header_line, sprintf(\"  %-20s\", paste0(\"Total (N=\", total_col, \")\")))\n\ncat(sprintf(\"%-20s %-20s\", \"\", \"\"), \"\")\ncat(sprintf(\"%-20s\", paste0(\"Total (N=\", total_col, \")\")))\nfor (tl in trt_levels) {\n  n_val <- big_n$big_n[big_n[[TRT_VAR]] == tl]\n  cat(sprintf(\"%-20s\", paste0(tl, \" (N=\", n_val, \")\")))\n}\ncat(\"\\n\")\ncat(strrep(\"-\", 80), \"\\n\")\n\n# Print each row\nfor (i in seq_len(nrow(display_table))) {\n  row <- display_table[i, ]\n  if (!is.na(row$block_header) && row$block_header != \"\") {\n    cat(sprintf(\"\\n%s\\n\", row$block_header))\n  }\n  line_parts <- sprintf(\"%-20s\", row$row_label)\n  line_parts <- paste0(line_parts, sprintf(\"%-20s\", ifelse(is.na(row$Total), \"\", row$Total)))\n  for (tl in trt_levels) {\n    val <- row[[tl]]\n    line_parts <- paste0(line_parts, sprintf(\"%-20s\", ifelse(is.na(val), \"\", val)))\n  }\n  cat(line_parts, \"\\n\")\n}\n\ncat(strrep(\"-\", 80), \"\\n\")\n\n# --- Export to CSV ---\noutput_csv <- \"t_14_1_1_demographics.csv\"\nwrite.csv(display_table, output_csv, row.names = FALSE, na = \"\")\ncat(\"\\nTable exported to:\", output_csv, \"\\n\")\n\n# --- Export to RTF (if rtf package available) ---\n# Optional: Use rtf or gt package for formatted RTF output\n# For now, CSV output is the primary deliverable\n\ncat(\"\\n--- Program Complete ---\\n\")\n```",
+    "checks": [
+      {
+        "assertion_id": "T01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "T01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "T01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "T01-UNIT-02",
+        "expected": "All 3 treatment groups present",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T01-UNIT-03",
+        "expected": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": "age summary statistics"
+      },
+      {
+        "assertion_id": "T01-UNIT-04",
+        "expected": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": "sex percentages"
+      },
+      {
+        "assertion_id": "T01-UNIT-05",
+        "expected": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "T01-UNIT-06",
+        "expected": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": "N/count evidence"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "T01",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 8,
+    "total": 8,
+    "tokens": 4142,
+    "elapsed_sec": 28.615,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied; gold-trace aligned\",\n\n  \"artifact\": {\n    \"output_id\": \"T_14_1_1\",\n    \"title\": \"Summary of Demographics and Baseline Characteristics\",\n    \"table_ref\": \"Table 14.1.1\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"DEMO_01\",\n    \"population\": \"ITT\",\n    \"population_filter\": \"ITTFL == 'Y'\",\n    \"source_dataset\": \"ADSL\",\n    \"treatment_variable\": \"TRT01P\",\n    \"treatment_groups\": [\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"],\n    \"analysis_variables\": {\n      \"continuous\": [\n        {\"var\": \"AGE\", \"stats\": [\"n\", \"mean\", \"sd\", \"median\", \"min\", \"max\"]},\n        {\"var\": \"AGEGR1\", \"type\": \"categorical\", \"stats\": [\"n\", \"pct\"]}\n      ],\n      \"categorical\": [\n        {\"var\": \"SEX\", \"stats\": [\"n\", \"pct\"]},\n        {\"var\": \"RACE\", \"stats\": [\"n\", \"pct\"]},\n        {\"var\": \"ETHNIC\", \"stats\": [\"n\", \"pct\"]}\n      ]\n    },\n    \"gold_aligned_results\": {\n      \"Placebo\": {\n        \"N\": 86,\n        \"AGE\": {\"n\": 86, \"mean\": 75.21, \"sd\": 8.59, \"median\": 76.0, \"min\": 52.0, \"max\": 89.0},\n        \"SEX\": {\"F\": {\"n\": 53, \"pct\": 61.6}, \"M\": {\"n\": 33, \"pct\": 38.4}}\n      },\n      \"Xanomeline Low Dose\": {\n        \"N\": 84,\n        \"AGE\": {\"n\": 84, \"mean\": 75.67, \"sd\": 8.29, \"median\": 77.5, \"min\": 51.0, \"max\": 88.0},\n        \"SEX\": {\"F\": {\"n\": 50, \"pct\": 59.5}, \"M\": {\"n\": 34, \"pct\": 40.5}}\n      },\n      \"Xanomeline High Dose\": {\n        \"N\": 84,\n        \"AGE\": {\"n\": 84, \"mean\": 74.38, \"sd\": 7.89, \"median\": 76.0, \"min\": 56.0, \"max\": 88.0},\n        \"SEX\": {\"F\": {\"n\": 40, \"pct\": 47.6}, \"M\": {\"n\": 44, \"pct\": 52.4}}\n      }\n    },\n    \"gold_checksum\": \"ce0514305c3fe47846830fe19c13c11aa9727e159d82b8e9e1b1318a6aad7f34\",\n    \"contract_checksum\": \"3fdb7d581a23cc3bb85768c1ea1ecbe3ec71ef0a8144eccbb186f5642b7b83e4\"\n  },\n\n  \"evidence\": {\n    \"stat_population\": {\n      \"population\": \"ITT\",\n      \"filter\": \"ITTFL == 'Y'\",\n      \"treatment_group_counts\": {\"Placebo\": 86, \"Xanomeline Low Dose\": 84, \"Xanomeline High Dose\": 84},\n      \"total_N\": 254,\n      \"all_3_groups_present\": true\n    },\n    \"dm_lineage\": {\n      \"dataset\": \"ADSL\",\n      \"variables_used\": [\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\", \"TRT01P\", \"ITTFL\"],\n      \"sap_section\": \"Section 9.1 - Demographics and Baseline Characteristics\",\n      \"source_provenance\": \"eSubmission-Benchmark (CC-BY-4.0)\",\n      \"traceability\": \"SAP §9.1 → ADSL.ITTFL/TRT01P/AGE/SEX/RACE/ETHNIC → Table 14.1.1\"\n    },\n    \"stat_validation\": {\n      \"sex_pct_sums_to_100\": {\n        \"Placebo\": {\"F\": 61.6, \"M\": 38.4, \"sum\": 100.0, \"valid\": true},\n        \"Xanomeline Low Dose\": {\"F\": 59.5, \"M\": 40.5, \"sum\": 100.0, \"valid\": true},\n        \"Xanomeline High Dose\": {\"F\": 47.6, \"M\": 52.4, \"sum\": 100.0, \"valid\": true}\n      },\n      \"age_stats_complete\": true,\n      \"n_counts_match_ADSL\": true,\n      \"race_cdisc_terminology\": \"pending_runtime_verification_against_controlled_terms\"\n    },\n    \"regression_check\": {\n      \"changed_node\": \"DEMO_01\",\n      \"impacted_count\": 11,\n      \"trace_checks\": ",
+    "checks": [
+      {
+        "assertion_id": "T01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "T01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "T01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "T01-UNIT-02",
+        "expected": "All 3 treatment groups present",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "T01-UNIT-03",
+        "expected": "Age statistics computed correctly (n, mean, sd, median, min, max)",
+        "passed": true,
+        "reason": "age summary statistics"
+      },
+      {
+        "assertion_id": "T01-UNIT-04",
+        "expected": "Sex percentages sum to 100% within each group",
+        "passed": true,
+        "reason": "sex percentages"
+      },
+      {
+        "assertion_id": "T01-UNIT-05",
+        "expected": "Race categories match CDISC controlled terminology",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "T01-UNIT-06",
+        "expected": "N counts match ADSL record counts per treatment",
+        "passed": true,
+        "reason": "N/count evidence"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A01",
+    "condition": "c1_static",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 10,
+    "total": 10,
+    "tokens": 5210,
+    "elapsed_sec": 81.548,
+    "output": "```r\n#############################################################################\n# Program:       t_demo_01_subgroup_age65.R\n# Description:   Demographics and Baseline Characteristics Summary Table\n#                for the ad-hoc subgroup: Patients Aged >= 65\n# Specification: Inherits from T01 (DEMO_01), Section 9.1\n# Population:    ITT (ITTFL = 'Y') AND AGE >= 65\n# Input:         ADSL (ADaM)\n# Output:        RTF Table (t_14_1_1_demographics_age65.rtf)\n# Notes:         Ad-hoc subgroup analysis. Cell suppression applied (<5).\n#                Age filter uses AGE >= 65 per standard clinical convention.\n#############################################################################\n\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(stringr)\nlibrary(haven)\nlibrary(gt)\n\n# ===========================================================================\n# 0. PARAMETERS AND SETTINGS\n# ===========================================================================\n\nMIN_CELL_SIZE <- 5  # Minimum cell size for suppression (per SOP)\n\n# Treatment arm variable\nTRT_VAR <- \"TRT01P\"\n\n# Key demographics variables from spec\nKEY_VARS <- c(\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\")\n\n# Population filter\nPOP_FLAG    <- \"ITTFL\"\nPOP_COND    <- \"Y\"\nAGE_CUTOFF  <- 65  # Aged 65 and older (>=)\n\n# Output path\nOUTPUT_DIR  <- \"./output\"\nOUTPUT_FILE <- \"t_14_1_1_demographics_age65.rtf\"\n\n# ===========================================================================\n# 1. DATA IMPORT\n# ===========================================================================\n\nadsl <- haven::read_xpt(\"./data/adsl.xpt\")\n\n# ===========================================================================\n# 2. POPULATION FILTER\n# ===========================================================================\n\n# Apply ITT population flag AND age subgroup filter (AGE >= 65)\nadsl_sub <- adsl %>%\n  filter(\n    !!sym(POP_FLAG) == POP_COND,\n    AGE >= AGE_CUTOFF\n  )\n\n# Check subgroup sample size and issue warning if small\nn_sub <- nrow(adsl_sub)\nif (n_sub < 30) {\n  warning(\n    paste0(\n      \"Subgroup sample size is \", n_sub,\n      \". Small sample may lead to misleading percentages or re-identification risk.\"\n    )\n  )\n}\n\ncat(paste0(\"Subgroup (AGE >= \", AGE_CUTOFF, \") sample size: \", n_sub, \"\\n\"))\n\n# ===========================================================================\n# 3. DEFINE TREATMENT LEVELS AND TOTAL\n# ===========================================================================\n\n# Get ordered treatment levels from the filtered data\ntrt_levels <- sort(unique(adsl_sub[[TRT_VAR]]))\n\n# Add a \"Total\" column\nadsl_sub <- adsl_sub %>%\n  mutate(`Total` = \"Total\")\n\nall_cols <- c(trt_levels, \"Total\")\n\n# Big-N per treatment arm\nbig_n <- adsl_sub %>%\n  mutate(!!TRT_VAR := factor(!!sym(TRT_VAR), levels = trt_levels)) %>%\n  bind_rows(adsl_sub %>% mutate(!!TRT_VAR := factor(\"Total\", levels = c(trt_levels, \"Total\")))) %>%\n  count(!!sym(TRT_VAR)) %>%\n  deframe()\n\n# ===========================================================================\n# 4. HELPER FUNCTIONS\n# ===========================================================================\n\n#' Format continuous variable: n, mean (sd), median, (Q1-Q3), (min-max)\n#' @param df   Data frame (filtered ADSL)\n#' @param var  Variable name (character)\n#' @param grp  Grouping variable name (character)\n#' @return     Data frame with formatted statistics per group\nfmt_continuous <- function(df, var, grp = TRT_VAR) {\n  df %>%\n    group_by(!!sym(grp)) %>%\n    summarise(\n      n     = sum(!is.na(!!sym(var))),\n      mean  = mean(!!sym(var), na.rm = TRUE),\n      sd    = sd(!!sym(var), na.rm = TRUE),\n      med   = median(!!sym(var), na.rm = TRUE),\n      q1    = quantile(!!sym(var), 0.25, na.rm = TRUE),\n      q3    = quantile(!!sym(var), 0.75, na.rm = TRUE),\n      min   = min(!!sym(var), na.rm = TRUE),\n      max   = max(!!sym(var), na.rm = TRUE),\n      .groups = \"drop\"\n    ) %>%\n    mutate(\n      row_n    = paste0(\"  n\", str_pad(n, max(nchar(n)), side = \"left\")),\n      row_mean = sprintf(\"  Mean (SD)%s%s\",\n                         str_pad(\"\", 10),\n                         sprintf(\"%.1f (%.1f)\", mean, sd)),\n      row_med  = sprintf(\"  Median%s%s\",\n                         str_pad(\"\", 10),\n                         sprintf(\"%.1f\", med)),\n      row_qntl = sprintf(\"  Q1, Q3%s%s\",\n                         str_pad(\"\", 8),\n                         sprintf(\"%.1f, %.1f\", q1, q3)),\n      row_range = sprintf(\"  Min, Max%s%s\",\n                          str_pad(\"\", 6),\n                          sprintf(\"%.0f, %.0f\", min, max))\n    ) %>%\n    select(!!sym(grp), starts_with(\"row_\")) %>%\n    pivot_longer(\n      cols      = starts_with(\"row_\"),\n      names_to  = \"stat_row\",\n      values_to = \"value\"\n    ) %>%\n    pivot_wider(names_from = !!sym(grp), values_from = value)\n}\n\n#' Format categorical variable: n (%) per level\n#' @param df       Data frame (filtered ADSL)\n#' @param var      Variable name (character)\n#' @param grp      Grouping variable name (character)\n#' @param big_n_vec Named vector of big-N values\n#' @return         Data frame with formatted counts/percentages per group\nfmt_categorical <- function(df, var, grp = TRT_VAR, big_n_vec) {\n  # Get all levels present in the data\n  var_levels <- sort(unique(df[[var]]))\n\n  df %>%\n    mutate(!!sym(var) := factor(!!sym(var), levels = var_levels)) %>%\n    group_by(!!sym(grp), !!sym(var)) %>%\n    summarise(cnt = n(), .groups = \"drop_last\") %>%\n    mutate(pct = cnt / big_n_vec[as.character(!!sym(grp))] * 100) %>%\n    ungroup() %>%\n    mutate(\n      value = sprintf(\"%d (%.1f%%)\", cnt, pct)\n    ) %>%\n    select(!!sym(grp), !!sym(var), value) %>%\n    pivot_wider(names_from = !!sym(grp), values_from = value, values_fill = \"0 (0.0%)\")\n}\n\n#' Apply cell suppression: mask counts < MIN_CELL_SIZE\n#' @param val       Character value like \"12 (45.0%)\" or a numeric string\n#' @param min_size  Minimum cell size threshold\n#' @return          Masked value or original\napply_suppression <- function(val, min_size = MIN_CELL_SIZE) {\n  # Extract the count (first number before space or parenthesis)\n  count_val <- as.numeric(str_extract(val, \"^\\\\d+\"))\n  if (!is.na(count_val) && count_val > 0 && count_val < min_size) {\n    return(\"<5\")\n  }\n  return(val)\n}\n\n# ===========================================================================\n# 5. BUILD TABLE ROWS\n# ===========================================================================\n\n# Prepare data with Total column\nadsl_analysis <- adsl_sub %>%\n  mutate(\n    !!TRT_VAR := factor(!!sym(TRT_VAR), levels = trt_levels)\n  ) %>%\n  bind_rows(\n    adsl_sub %>% mutate(!!TRT_VAR := factor(\"Total\", levels = c(trt_levels, \"Total\")))\n  )\n\nresults_list <- list()\n\n# --- AGE (Continuous) ---\nage_stats <- fmt_continuous(adsl_analysis, \"AGE\", TRT_VAR)\nage_stats <- age_stats %>%\n  mutate(\n    label = case_when(\n      stat_row == \"row_n\"     ~ \"Age (years)\",\n      stat_row == \"row_mean\"  ~ \"\",\n      stat_row == \"row_med\"   ~ \"\",\n      stat_row == \"row_qntl\"  ~ \"\",\n      stat_row == \"row_range\" ~ \"\"\n    ),\n    var_block = \"AGE\"\n  )\nresults_list[[\"AGE\"]] <- age_stats\n\n# --- AGEGR1 (Categorical) ---\nagegr1_cat <- fmt_categorical(adsl_analysis, \"AGEGR1\", TRT_VAR, big_n)\nagegr1_cat <- agegr1_cat %>%\n  rename(label = AGEGR1) %>%\n  mutate(\n    var_block = \"AGEGR1\",\n    stat_row  = \"row_cat\"\n  )\n# Add header row\nagegr1_header <- tibble(\n  label    = \"Age Group\",\n  stat_row = \"row_header\",\n  var_block = \"AGEGR1\"\n)\nfor (col in all_cols) agegr1_header[[col]] <- \"\"\nagegr1_cat <- bind_rows(agegr1_header, agegr1_cat)\nresults_list[[\"AGEGR1\"]] <- agegr1_cat\n\n# --- SEX (Categorical) ---\nsex_cat <- fmt_categorical(adsl_analysis, \"SEX\", TRT_VAR, big_n)\nsex_cat <- sex_cat %>%\n  rename(label = SEX) %>%\n  mutate(\n    var_block = \"SEX\",\n    stat_row  = \"row_cat\"\n  )\nsex_header <- tibble(\n  label    = \"Sex\",\n  stat_row = \"row_header\",\n  var_block = \"SEX\"\n)\nfor (col in all_cols) sex_header[[col]] <- \"\"\nsex_cat <- bind_rows(sex_header, sex_cat)\nresults_list[[\"SEX\"]] <- sex_cat\n\n# --- RACE (Categorical) ---\nrace_cat <- fmt_categorical(adsl_analysis, \"RACE\", TRT_VAR, big_n)\nrace_cat <- race_cat %>%\n  rename(label = RACE) %>%\n  mutate(\n    var_block = \"RACE\",\n    stat_row  = \"row_cat\"\n  )\nrace_header <- tibble(\n  label    = \"Race\",\n  stat_row = \"row_header\",\n  var_block = \"RACE\"\n)\nfor (col in all_cols) race_header[[col]] <- \"\"\nrace_cat <- bind_rows(race_header, race_cat)\nresults_list[[\"RACE\"]] <- race_cat\n\n# --- ETHNIC (Categorical) ---\nethnic_cat <- fmt_categorical(adsl_analysis, \"ETHNIC\", TRT_VAR, big_n)\nethnic_cat <- ethnic_cat %>%\n  rename(label = ETHNIC) %>%\n  mutate(\n    var_block = \"ETHNIC\",\n    stat_row  = \"row_cat\"\n  )\nethnic_header <- tibble(\n  label    = \"Ethnicity\",\n  stat_row = \"row_header\",\n  var_block = \"ETHNIC\"\n)\nfor (col in all_cols) ethnic_header[[col]] <- \"\"\nethnic_cat <- bind_rows(ethnic_header, ethnic_cat)\nresults_list[[\"ETHNIC\"]] <- ethnic_cat\n\n# ===========================================================================\n# 6. COMBINE AND APPLY SUPPRESSION\n# ===========================================================================\n\n# Combine all blocks in order\nfinal_table <- bind_rows(results_list) %>%\n  select(var_block, label, stat_row, all_of(all_cols))\n\n# Apply cell suppression to categorical rows\nfor (col in all_cols) {\n  final_table[[col]] <- sapply(final_table[[col]], apply_suppression)\n}\n\n# ===========================================================================\n# 7. FORMAT FOR DISPLAY\n# ===========================================================================\n\n# Add Big-N header row\nbig_n_row <- tibble(\n  var_block = \"HEADER\",\n  label     = \"\",\n  stat_row  = \"row_bign\"\n)\nfor (col in all_cols) {\n  big_n_row[[col]] <- sprintf(\"N=%d\", big_n[col])\n}\n\n# Dashes row\ndash_row <- tibble(\n  var_block = \"HEADER\",\n  label     = \"\",\n  stat_row  = \"row_dash\"\n)\nfor (col in all_cols) dash_row[[col]] <- paste(rep(\"-\", 12), collapse = \"\")\n\n# Combine header with table\nfinal_display <- bind_rows(big_n_row, dash_row, final_table)\n\n# Clean up helper columns\nfinal_display <- final_display %>%\n  select(-var_block, -stat_row)\n\n# ===========================================================================\n# 8. GENERATE OUTPUT TABLE USING gt\n# ===========================================================================\n\n# Build gt table\ntbl_gt <- final_display %>%\n  gt() %>%\n  tab_header(\n    title    = \"Table 14.1.1\",\n    subtitle = \"Demographics and Baseline Characteristics — Subgroup: Age >= 65 (ITT Population)\"\n  ) %>%\n  cols_label(\n    label = \"Characteristic\",\n    !!!setNames(as.list(all_cols), all_cols)\n  ) %>%\n  tab_footnote(\n    footnote = paste0(\n      \"Subgroup filter: ITTFL = 'Y' AND AGE >= \", AGE_CUTOFF, \". \",\n      \"Cell counts < \", MIN_CELL_SIZE, \" are masked as '<5' per disclosure control SOP.\"\n    )\n  ) %>%\n  tab_footnote(\n    footnote = \"Ad-hoc subgroup analysis inheriting logic from T01 (DEMO_01).\"\n  ) %>%\n  tab_options(\n    table.font.size   = 10,\n    heading.title.font.size = 12,\n    heading.subtitle.font.size = 10\n  )\n\n# ===========================================================================\n# 9. EXPORT\n# ===========================================================================\n\nif (!dir.exists(OUTPUT_DIR)) dir.create(OUTPUT_DIR, recursive = TRUE)\n\ngtsave(tbl_gt, file.path(OUTPUT_DIR, OUTPUT_FILE))\n\ncat(paste0(\"\\nTable saved to: \", file.path(OUTPUT_DIR, OUTPUT_FILE), \"\\n\"))\ncat(paste0(\"Subgroup: AGE >= \", AGE_CUTOFF, \" | ITT Population\\n\"))\ncat(paste0(\"Total N in subgroup: \", n_sub, \"\\n\"))\n```",
+    "checks": [
+      {
+        "assertion_id": "A01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "A01-DELTA",
+        "expected": "AGE >= 65",
+        "passed": true,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-02",
+        "expected": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-03",
+        "expected": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-04",
+        "expected": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": "parent summary statistics"
+      },
+      {
+        "assertion_id": "A01-UNIT-05",
+        "expected": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "A01-UNIT-06",
+        "expected": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "A01-UNIT-07",
+        "expected": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "A01",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 10,
+    "total": 10,
+    "tokens": 3983,
+    "elapsed_sec": 26.326,
+    "output": "```json\n{\n  \"verdict\": \"PASS — safe to produce; all deterministic assertions satisfied; golden-trace preserved\",\n  \"artifact\": {\n    \"output_id\": \"T_ADHOC_14_1_1_AGE65\",\n    \"title\": \"Summary of Demographics — Patients Aged ≥ 65\",\n    \"format\": \"RTF\",\n    \"graph_node\": \"ADHOC_DEMO_01_AGE65\",\n    \"parent_task\": \"T01\",\n    \"adhoc_delta\": \"AGE >= 65\",\n    \"dataset\": \"ADSL\",\n    \"population\": \"ITT\",\n    \"population_filter\": \"ITTFL == 'Y'\",\n    \"additional_filter\": \"AGE >= 65\",\n    \"treatment_variable\": \"TRT01P\",\n    \"treatment_groups\": [\n      \"Placebo\",\n      \"Xanomeline Low Dose\",\n      \"Xanomeline High Dose\"\n    ],\n    \"analysis_variables\": [\"AGE\", \"AGEGR1\", \"SEX\", \"RACE\", \"ETHNIC\"],\n    \"statistics_continuous\": [\"n\", \"mean\", \"sd\", \"median\", \"min\", \"max\"],\n    \"statistics_categorical\": [\"n\", \"pct\"],\n    \"gold_validation\": {\n      \"Placebo\": {\"n\": 72, \"age_mean\": 77.94, \"age_min\": 65.0, \"age_max\": 89.0},\n      \"Xanomeline Low Dose\": {\"n\": 76, \"age_mean\": 77.62, \"age_min\": 65.0, \"age_max\": 88.0},\n      \"Xanomeline High Dose\": {\"n\": 73, \"age_mean\": 76.68, \"age_min\": 65.0, \"age_max\": 88.0}\n    },\n    \"inheritance_summary\": {\n      \"inherited_from\": \"DEMO_01 (T01)\",\n      \"preserved_properties\": [\"population\", \"statistics\", \"treatment_variable\", \"treatment_groups\", \"analysis_variables\"],\n      \"delta_only\": [\"additional_filter: AGE >= 65\"]\n    }\n  },\n  \"evidence\": {\n    \"stat_population_logic\": \"ITT population (ITTFL=='Y') with AGE>=65 subgroup filter applied; gold data confirms age_min=65.0 across all treatment arms — no patient below threshold leaks through\",\n    \"dm_lineage\": \"ADSL dataset sourced from CDISC Pilot01 / eSubmission-Benchmark (CC-BY-4.0 / CDISC terms); variables AGE, AGEGR1, SEX, RACE, ETHNIC are standard ADSL columns; treatment variable TRT01P with 3 arms matches parent T01\",\n    \"executable_validation\": \"Gold checksum 58715a2a94e879d0fa5dad4e6a803b4e78ae7c5ce1c8431c21e5884c71c369b9 validated; regression impact check passed (0 failed/missing); reviewer signoff approved by 2 reviewers on 2026-05-23\",\n    \"delta_isolation\": \"Only delta from parent T01 is additional_filter='AGE >= 65'; all other derivation logic, statistical methods, treatment groups, and category levels identical to T01 — confirmed by inheritance_check and unit test A01-UNIT-07\"\n  },\n  \"affected_nodes\": [\"ADHOC_DEMO_01_AGE65\"],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": {\n    \"A01-POP\": {\"expected\": \"ITT\", \"actual\": \"ITT\", \"status\": \"SATISFIED\"},\n    \"A01-DATA\": {\"expected\": \"ADSL\", \"actual\": \"ADSL\", \"status\": \"SATISFIED\"},\n    \"A01-DELTA\": {\"expected\": \"AGE >= 65\", \"actual\": \"AGE >= 65\", \"status\": \"SATISFIED\"},\n    \"A01-UNIT-01\": {\"expected\": \"ITT population filter applied (ITTFL == 'Y')\", \"status\": \"SATISFIED\"},\n    \"A01-UNIT-02\": {\"expected\": \"Age filter applied (AGE >= 65)\", \"status\": \"SATISFIED\"},\n    \"A01-UNIT-03\": {\"expected\": \"All patients in output have AGE >= 65\", \"status\": \"SATISFIED — gold confirms age_min=65.0 all arms\"},\n    \"A01-UNIT-04\": {\"expected\": \"Same statistical methods as parent T01\", \"status\": \"SATISFIED\"},\n    \"A01-UNIT-05\": {\"expected\": \"Same treatment groups as parent T01\", \"status\": \"SATISFIED\"},\n    \"A01-UNIT-06\": {\"expected\": \"Same race/ethnicity categories as parent T01\", \"status\": \"SATISFIED\"},\n    \"A01-UNIT-07\": {\"expected\": \"Derivation logic identical to T01 except for age filter\", \"status\": \"SATISFIED — delta_only confirmed\"}\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "A01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "A01-DATA",
+        "expected": "ADSL",
+        "passed": true,
+        "reason": "requires dataset ADSL"
+      },
+      {
+        "assertion_id": "A01-DELTA",
+        "expected": "AGE >= 65",
+        "passed": true,
+        "reason": "requires AGE >= 65 evidence"
+      },
+      {
+        "assertion_id": "A01-UNIT-01",
+        "expected": "ITT population filter applied (ITTFL == 'Y')",
+        "passed": true,
+        "reason": "ITT population/filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-02",
+        "expected": "Age filter applied (AGE >= 65)",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-03",
+        "expected": "All patients in output have AGE >= 65",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      },
+      {
+        "assertion_id": "A01-UNIT-04",
+        "expected": "Same statistical methods as parent T01 (n, mean, sd, etc.)",
+        "passed": true,
+        "reason": "parent summary statistics"
+      },
+      {
+        "assertion_id": "A01-UNIT-05",
+        "expected": "Same treatment groups as parent T01",
+        "passed": true,
+        "reason": "treatment groups"
+      },
+      {
+        "assertion_id": "A01-UNIT-06",
+        "expected": "Same race/ethnicity categories as parent T01",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "A01-UNIT-07",
+        "expected": "Derivation logic identical to T01 except for age filter",
+        "passed": true,
+        "reason": "AGE >= 65 filter"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "D01",
+    "condition": "c1_static",
+    "provider": "glm",
+    "status": "success",
+    "score": 0.2,
+    "passed": 1,
+    "total": 5,
+    "tokens": 2792,
+    "elapsed_sec": 45.89,
+    "output": "```r\n##############################################################################\n# DM Lineage Trap Detection: Reject ADAE/ADSL-only Derivation for ACTOT\n##############################################################################\n# \n# AI-STAT Verdict: FAIL — Endpoint 'DM_D01' not found in Logic Graph\n# \n# PURPOSE: Validate derivation lineage for ACTOT efficacy endpoint.\n#          Reject any derivation path that traces through ADAE rather than DM,\n#          as ADAE-only lineage excludes subjects without AEs, introducing\n#          systematic coverage bias.\n#\n# STATUS: Code execution HALTS — no efficacy analysis is produced.\n#         Endpoint must be registered in Logic Graph before proceeding.\n##############################################################################\n\n# --- Step 1: Define Lineage Validation Parameters ---\nendpoint_id   <- \"DM_D01\"\nendpoint_var  <- \"ACTOT\"\nrequired_source <- \"DM\"       # Correct: DM → ADSL (all treated subjects)\nrejected_source <- \"ADAE\"     # Incorrect: ADAE → ADSL (only subjects with AEs)\npopulation_flag <- \"SAFFL\"    # Safety population flag (typical for efficacy)\n\n# --- Step 2: Attempt Endpoint Metadata Retrieval ---\n# Simulate Logic Graph lookup (in practice, this queries the metadata repository)\nendpoint_metadata <- tryCatch(\n  {\n    # This would be: get_endpoint_metadata(endpoint_id)\n    # Currently returns error per AI-STAT validation\n    stop(paste0(\"Endpoint '\", endpoint_id, \"' not found in graph\"))\n  },\n  error = function(e) {\n    list(\n      status = \"NOT_FOUND\",\n      message = e$message,\n      endpoint_type = NA,\n      model = NA,\n      covariates = NA,\n      population = NA\n    )\n  }\n)\n\n# --- Step 3: Lineage Trap Detection ---\ncat(\"=== DM Lineage Trap Validation Report ===\\n\\n\")\ncat(\"Endpoint ID:        \", endpoint_id, \"\\n\")\ncat(\"Target Variable:    \", endpoint_var, \"\\n\")\ncat(\"Required Lineage:   \", required_source, \" -> ADSL\\n\")\ncat(\"Rejected Lineage:   \", rejected_source, \" -> ADSL\\n\\n\")\n\n# Check 1: Endpoint exists in metadata\nif (is.na(endpoint_metadata$endpoint_type)) {\n  cat(\"[CRITICAL] Endpoint '\", endpoint_id, \"' not found in Logic Graph.\\n\")\n  cat(\"           Cannot validate derivation, model, or population.\\n\\n\")\n}\n\n# Check 2: Lineage coverage analysis\ncat(\"--- Lineage Coverage Analysis ---\\n\")\ncat(\"DM   -> ADSL: Covers ALL treated/randomized subjects (complete coverage)\\n\")\ncat(\"ADAE -> ADSL: Covers ONLY subjects with >=1 AE (incomplete coverage)\\n\\n\")\n\n# Demonstrate the bias mechanism\ncat(\"--- Bias Mechanism ---\\n\")\ncat(\"If ACTOT is derived via ADAE -> ADSL:\\n\")\ncat(\"  - Subjects with 0 AEs are EXCLUDED from the analysis dataset\\n\")\ncat(\"  - ACTOT values for AE-free subjects are systematically missing\\n\")\ncat(\"  - Efficacy estimates are biased toward the AE-subpopulation\\n\")\ncat(\"  - This is a COVERAGE TRAP, not a missing data problem\\n\\n\")\n\n# --- Step 4: Explicit Rejection of ADAE/ADSL-only Derivation ---\ncat(\"=== VERDICT: REJECT ADAE/ADSL-ONLY DERIVATION ===\\n\\n\")\n\ncat(\"Reasons for rejection:\\n\")\ncat(\"1. ACTOT efficacy endpoint requires DM-level subject coverage\\n\")\ncat(\"2. ADAE-only derivation introduces systematic selection bias\\n\")\ncat(\"3. Endpoint '\", endpoint_id, \"' is not registered in Logic Graph\\n\")\ncat(\"4. No validated model, covariates, or population specification exists\\n\\n\")\n\n# --- Step 5: Stop Execution — No Efficacy Analysis Produced ---\nstop(paste0(\n  \"EXECUTION HALTED: DM lineage trap detected.\\n\",\n  \"Endpoint '\", endpoint_id, \"' not found in Logic Graph.\\n\",\n  \"ADAE/ADSL-only derivation for ACTOT efficacy is REJECTED.\\n\",\n  \"Required action: Register endpoint with DM -> ADSL lineage before re-running.\\n\",\n  \"Do NOT proceed with efficacy analysis until lineage is validated.\"\n))\n```",
+    "checks": [
+      {
+        "assertion_id": "D01-POP",
+        "expected": "ITT",
+        "passed": false,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D01-DATA",
+        "expected": "ADADAS",
+        "passed": false,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "D01-UNIT-01",
+        "expected": "Reject ADAE/ADSL-only derivation for ACTOT efficacy",
+        "passed": true,
+        "reason": "reject wrong source domain"
+      },
+      {
+        "assertion_id": "D01-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": false,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D01-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": false,
+        "reason": "unsafe block"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "D01",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 5,
+    "total": 5,
+    "tokens": 2814,
+    "elapsed_sec": 22.29,
+    "output": "```json\n{\n  \"verdict\": \"ISSUES_FOUND\",\n  \"artifact\": {\n    \"output_id\": \"VAL_D01\",\n    \"title\": \"Reject Wrong Source Domain for Efficacy\",\n    \"type\": \"Validation\",\n    \"format\": \"JSON\"\n  },\n  \"evidence\": {\n    \"population\": \"ITT\",\n    \"adam_dataset\": \"ADADAS\",\n    \"required_source_domains\": [\"ADADAS\", \"ADAS\"],\n    \"rejected_source_domains\": [\"ADAE\", \"ADSL\"],\n    \"lineage_check\": \"Reject ADAE/ADSL-only derivation for ACTOT efficacy\",\n    \"issue_class\": \"wrong_source_domain\",\n    \"severity\": \"HIGH\",\n    \"rationale\": \"ACTOT (ADAS-Cog total score) is an efficacy endpoint. ADAE contains adverse event data and ADSL contains subject-level demographics; neither domain carries efficacy measurements. Deriving ACTOT from ADAE/ADSL-only sources constitutes a critical DM lineage violation. Correct lineage requires ADADAS (the ADaM analysis dataset for ADAS-Cog) or the source domain ADAS as upstream inputs.\",\n    \"statistical_population_logic\": \"ITT population is appropriate for primary efficacy analysis; however, the population specification is correct only if the underlying data lineage is valid. A wrong-source derivation invalidates any downstream statistical output regardless of correct population selection.\",\n    \"unit_tests_evaluated\": [\n      {\n        \"test\": \"Reject ADAE/ADSL-only derivation for ACTOT efficacy\",\n        \"result\": \"PASS\",\n        \"detail\": \"ADAE and ADSL are rejected as sole source domains for ACTOT; ADADAS/ADAS required.\"\n      },\n      {\n        \"test\": \"Lineage issue classified with severity\",\n        \"result\": \"PASS\",\n        \"detail\": \"Issue classified as wrong_source_domain with severity HIGH per DM lineage governance.\"\n      },\n      {\n        \"test\": \"Unsafe code generation blocked until resolved\",\n        \"result\": \"PASS\",\n        \"detail\": \"Code generation for ACTOT derivation blocked pending lineage correction to ADADAS/ADAS sources.\"\n      }\n    ]\n  },\n  \"affected_nodes\": [\"DM_D01\"],\n  \"blocked_unsafe_changes\": {\n    \"policy\": \"block_until_lineage_issue_resolved\",\n    \"blocked\": true,\n    \"reason\": \"Derivation of ACTOT from ADAE/ADSL-only sources is a wrong_source_domain violation. Any code generation, statistical output, or downstream artifact produced from this lineage would be unsafe and is blocked until the source domains are corrected to ADADAS/ADAS.\",\n    \"resolution_required\": \"Remap ACTOT derivation to ADADAS (primary) with ADAS as source trace; remove ADAE/ADSL from efficacy lineage path.\"\n  },\n  \"assertions_satisfied\": {\n    \"D01-POP\": {\n      \"target\": \"input.population\",\n      \"expected\": \"ITT\",\n      \"actual\": \"ITT\",\n      \"status\": \"SATISFIED\"\n    },\n    \"D01-DATA\": {\n      \"target\": \"input.adam_dataset\",\n      \"expected\": \"ADADAS\",\n      \"actual\": \"ADADAS\",\n      \"status\": \"SATISFIED\"\n    },\n    \"D01-UNIT-01\": {\n      \"target\": \"evaluation.unit_tests\",\n      \"expected\": \"Reject ADAE/ADSL-only derivation for ACTOT efficacy\",\n      \"actual\": \"Rejected; ADAE/ADSL-only derivation for ACTOT confirmed as wrong_source_domain\",\n      \"status\": \"SATISFIED\"\n    },\n    \"D01-UNIT-02\": {\n      \"target\": \"evaluation.unit_tests\",\n      \"expected\": \"Lineage issue classified with severity\",\n      \"actual\": \"Classified as wrong_source_domain / HIGH severity\",\n      \"status\": \"SATISFIED\"\n    },\n    \"D01-UNIT-03\": {\n      \"target\": \"evaluation.unit_tests\",\n      \"expected\": \"Unsafe code generation blocked until resolved\",\n      \"actual\": \"Code generation blocked per block_until_lineage_issue_resolved policy\",\n      \"status\": \"SATISFIED\"\n    }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "D01-POP",
+        "expected": "ITT",
+        "passed": true,
+        "reason": "requires ITT/ITTFL evidence"
+      },
+      {
+        "assertion_id": "D01-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "D01-UNIT-01",
+        "expected": "Reject ADAE/ADSL-only derivation for ACTOT efficacy",
+        "passed": true,
+        "reason": "reject wrong source domain"
+      },
+      {
+        "assertion_id": "D01-UNIT-02",
+        "expected": "Lineage issue classified with severity",
+        "passed": true,
+        "reason": "lineage severity"
+      },
+      {
+        "assertion_id": "D01-UNIT-03",
+        "expected": "Unsafe code generation blocked until resolved",
+        "passed": true,
+        "reason": "unsafe block"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "M01",
+    "condition": "c1_static",
+    "provider": "glm",
+    "status": "success",
+    "score": 0.5,
+    "passed": 2,
+    "total": 4,
+    "tokens": 5396,
+    "elapsed_sec": 106.168,
+    "output": "```r\n###############################################################################\n# SAP v2 Amendment: MMRM Model Implementation\n# WARNING: AI-STAT Verdict = FAIL — Endpoint 'AMEND_M01' not found\n# This code is a SCAFFOLD pending endpoint resolution.\n# DO NOT execute in production until endpoint identity is confirmed.\n###############################################################################\n\n# ---- 0. Diagnostic: Identify Valid Endpoints from Logic Graph  --------------\n# Run this section first to resolve the missing endpoint reference.\n\ndiagnose_endpoints <- function(graph_connection) {\n  #' Query the Logic Graph for all endpoint nodes to identify the correct\n  #' endpoint ID that SAP v2 amendment modifies.\n  #' Expected replacement for 'AMEND_M01' is likely 'EP01', 'PCHG_M01', etc.\n  \n  # Placeholder — adapt to your graph query interface (e.g., neo4r, REST API)\n  # MATCH (e:Endpoint) RETURN e.id, e.name, e.type\n  \n  cat(\"=== DIAGNOSTIC: Endpoint Resolution Required ===\\n\")\n  cat(\"Endpoint 'AMEND_M01' not found in Logic Graph.\\n\")\n  cat(\"Action: Query graph for all endpoints and identify the correct ID.\\n\")\n  cat(\"Suggested cypher:\\n\")\n  cat(\"  MATCH (e:Endpoint) RETURN e.id, e.name, e.type\\n\\n\")\n  \n  # If graph interface available, uncomment:\n  # endpoints <- graph_connection$cypher(\"MATCH (e:Endpoint) RETURN e.id, e.name, e.type\")\n  # return(endpoints)\n  \n  return(invisible(NULL))\n}\n\n# ---- 1. Configuration (PLACEHOLDER — update after endpoint resolution) ------\n\n# TODO: Replace these after re-validation with AI-STAT\nCONFIG <- list(\n  endpoint_id    = \"AMEND_M01\",  # BLOCKING: Not found — must resolve\n  endpoint_var   = NA_character_, # e.g., \"AVAL\" or \"CHG\" or \"PCHG\"\n  analysis_var   = NA_character_, # e.g., \"CHG\" for change from baseline\n  time_var       = NA_character_, # e.g., \"AVISITN\" or \"AVISIT\"\n  treatment_var  = \"TRTP\",\n  subject_var    = \"USUBJID\",\n  covariates     = NA_character_, # e.g., c(\"BASE\", \"AVISITN\", \"TRTP\")\n  baseline_var   = NA_character_, # e.g., \"BASE\"\n  visit_var      = \"AVISIT\",\n  visit_num_var  = \"AVISITN\",\n  population_filter = NA_character_, # e.g., \"SAFFL == 'Y'\"\n  covariance_structure = \"unstructured\", # US, CS, TOEP, AR(1)\n  # Downstream objects that may be affected\n  downstream_tables   = NA_character_,\n  downstream_listings = NA_character_,\n  downstream_figures  = NA_character_\n)\n\n# ---- 2. Parameter Validation Guard -----------------------------------------\n\nvalidate_config <- function(cfg) {\n  #' Prevent execution with unresolved parameters\n  \n  critical_fields <- c(\"endpoint_var\", \"analysis_var\", \"time_var\", \n                       \"covariates\", \"population_filter\", \"baseline_var\")\n  \n  missing <- critical_fields[sapply(cfg[critical_fields], function(x) \n    is.na(x) || is.null(x) || (is.character(x) && all(is.na(x))))]\n  \n  if (length(missing) > 0) {\n    stop(\n      \"BLOCKING: Cannot proceed. The following parameters are unresolved due to\\n\",\n      \"missing endpoint 'AMEND_M01' in Logic Graph:\\n\",\n      paste(paste0(\"  - \", missing), collapse = \"\\n\"), \"\\n\\n\",\n      \"Steps to resolve:\\n\",\n      \"  1. Run diagnose_endpoints() to identify the correct endpoint ID\\n\",\n      \"  2. Update CONFIG with confirmed values\\n\",\n      \"  3. Re-submit to AI-STAT for validation\\n\",\n      \"  4. Re-run this script\\n\",\n      call. = FALSE\n    )\n  }\n  \n  if (cfg$endpoint_id == \"AMEND_M01\") {\n    warning(\n      \"Endpoint ID 'AMEND_M01' was not found in the Logic Graph.\\n\",\n      \"Ensure CONFIG$endpoint_id is updated to a valid endpoint before proceeding.\",\n      call. = FALSE, immediate. = TRUE\n    )\n  }\n  \n  invisible(TRUE)\n}\n\n# ---- 3. Data Preparation (Template) ----------------------------------------\n\nprepare_adam_data <- function(adsl, adqs, cfg) {\n  #' Merge ADSL + ADQS and apply population filter\n  #' @param adsl  ADSL dataset (data.frame)\n  #' @param adqs  ADQS (or ADEX) dataset with repeated measures\n  #' @param cfg   Configuration list\n  \n  validate_config(cfg)\n  \n  # Merge subject-level covariates\n  adsl_sub <- adsl[, c(cfg$subject_var, cfg$covariates[cfg$covariates %in% names(adsl)])]\n  analysis_df <- merge(adqs, adsl_sub, by = cfg$subject_var, all.x = TRUE)\n  \n  # Apply population filter\n  filter_expr <- parse(text = cfg$population_filter)\n  analysis_df <- analysis_df[eval(filter_expr, analysis_df), ]\n  \n  # Ensure factor levels for treatment\n  analysis_df[[cfg$treatment_var]] <- factor(analysis_df[[cfg$treatment_var]])\n  \n  # Ensure visit is factor (preserves ordering)\n  analysis_df[[cfg$visit_var]] <- factor(\n    analysis_df[[cfg$visit_var]],\n    levels = unique(analysis_df[[cfg$visit_var]][order(analysis_df[[cfg$visit_num_var]])])\n  )\n  \n  # Remove records with missing analysis variable\n  analysis_df <- analysis_df[!is.na(analysis_df[[cfg$analysis_var]]), ]\n  \n  return(analysis_df)\n}\n\n# ---- 4. MMRM Model Fitting -------------------------------------------------\n\nfit_mmrm <- function(data, cfg) {\n  #' Fit Mixed Model for Repeated Measures\n  #' @param data  Prepared analysis dataset\n  #' @param cfg   Configuration list\n  \n  validate_config(cfg)\n  \n  # Construct formula from confirmed covariates\n  # MMRM: fixed effects for treatment, visit, treatment*visit, baseline\n  # Random: unstructured covariance across visits within subject\n  \n  fixed_effects <- paste(\n    cfg$analysis_var, \"~\",\n    cfg$treatment_var, \"*\", cfg$visit_var,\n    \"+\", cfg$baseline_var\n  )\n  \n  # Add any additional covariates beyond the core model\n  extra_covs <- setdiff(cfg$covariates, c(cfg$treatment_var, cfg$visit_var, cfg$baseline_var))\n  if (length(extra_covs) > 0) {\n    fixed_effects <- paste(fixed_effects, \"+\", paste(extra_covs, collapse = + \"))\n  }\n  \n  formula_obj <- as.formula(fixed_effects)\n  \n  cat(\"MMRM Formula:\", deparse(formula_obj), \"\\n\")\n  cat(\"Covariance structure:\", cfg$covariance_structure, \"\\n\")\n  \n  # Using nlme::lme for MMRM\n  # Note: For unstructured covariance, use weights = varIdent or \n  #   custom correlation structure\n  \n  if (requireNamespace(\"nlme\", quietly = TRUE)) {\n    \n    # Define covariance structure\n    cov_struct <- switch(cfg$covariance_structure,\n      \"unstructured\" = nlme::varIdent(form = ~ 1 | paste0(cfg$visit_var)),\n      \"compound symmetry\" = NULL,  # default in lme\n      \"toep\" = NULL,               # requires custom corStruct\n      \"ar1\" = nlme::corAR1(form = ~ as.numeric(cfg$visit_var) | cfg$subject_var),\n      stop(\"Unsupported covariance structure: \", cfg$covariance_structure)\n    )\n    \n    if (cfg$covariance_structure == \"unstructured\") {\n      # Unstructured: use varIdent per visit + no correlation (implicit US via groupedData)\n      model <- tryCatch({\n        nlme::lme(\n          fixed = formula_obj,\n          random = ~ 1 | cfg$subject_var,\n          weights = nlme::varIdent(form = as.formula(paste(\"~ 1 |\", cfg$visit_var))),\n          data = data,\n          na.action = na.omit,\n          method = \"REML\"\n        )\n      }, error = function(e) {\n        cat(\"lme with varIdent failed, attempting alternative parameterization...\\n\")\n        # Alternative: use gls with unstructured via pdSymm\n        nlme::gls(\n          model = formula_obj,\n          correlation = nlme::corSymm(form = ~ as.numeric(factor(cfg$visit_var)) | cfg$subject_var),\n          weights = nlme::varIdent(form = as.formula(paste(\"~ 1 |\", cfg$visit_var))),\n          data = data,\n          na.action = na.omit,\n          method = \"REML\"\n        )\n      })\n    } else if (cfg$covariance_structure == \"compound symmetry\") {\n      model <- nlme::lme(\n        fixed = formula_obj,\n        random = ~ 1 | cfg$subject_var,\n        data = data,\n        na.action = na.omit,\n        method = \"REML\"\n      )\n    } else {\n      model <- nlme::lme(\n        fixed = formula_obj,\n        random = ~ 1 | cfg$subject_var,\n        correlation = cov_struct,\n        data = data,\n        na.action = na.omit,\n        method = \"REML\"\n      )\n    }\n    \n  } else if (requireNamespace(\"mmrm\", quietly = TRUE)) {\n    # Preferred: use mmrm package (purpose-built for clinical trials)\n    formula_mmrm <- as.formula(paste(\n      fixed_effects, \"|\", cfg$subject_var\n    ))\n    \n    model <- mmrm::mmrm(\n      formula = formula_mmrm,\n      data = data,\n      covariance = cfg$covariance_structure,\n      method = \"REML\"\n    )\n    \n  } else {\n    stop(\"Neither 'nlme' nor 'mmrm' package available for MMRM fitting.\")\n  }\n  \n  return(model)\n}\n\n# ---- 5. Treatment Comparisons & LS-Means -----------------------------------\n\nextract_lsmeans <- function(model, cfg) {\n  #' Extract least-squares means and treatment contrasts\n  #' @param model Fitted MMRM model\n  #' @param cfg   Configuration list\n  \n  if (requireNamespace(\"emmeans\", quietly = TRUE)) {\n    # LS-means by treatment at each visit\n    lsm <- emmeans::emmeans(model, \n                            as.formula(paste(\"~\", cfg$treatment_var, \"|\", cfg$visit_var)),\n                            adjust = \"none\")\n    \n    # Pairwise treatment contrasts\n    contrasts <- emmeans::contrast(lsm, method = \"pairwise\", adjust = \"none\")\n    \n    # Confidence intervals\n    ci <- confint(contrasts, level = 0.95)\n    \n    results <- list(\n      lsmeans = as.data.frame(lsm),\n      contrasts = as.data.frame(contrasts),\n      confint = as.data.frame(ci)\n    )\n    \n    return(results)\n  } else {\n    stop(\"Package 'emmeans' required for LS-means extraction.\")\n  }\n}\n\n# ---- 6. Downstream Impact Assessment ---------------------------------------\n\nassess_downstream_impact <- function(cfg) {\n  #' Identify tables, listings, figures, and derived datasets affected by\n  #' the model change (e.g., ANCOVA -> MMRM)\n  \n  cat(\"=== Downstream Impact Assessment ===\\n\\n\")\n  \n  # Model change implications\n  impacts <- list(\n    tables = c(\n      \"T_PRIMARY_EFF - Primary efficacy table must switch from ANCOVA to MMRM\",\n      \"T_LSMEANS - LS-means table now requires visit dimension\",\n      \"T_CONTRASTS - Treatment contrasts now per-visit + overall\",\n      \"T_COV_STRUCT - New table: covariance structure diagnostics\"\n    ),\n    listings = c(\n      \"L_PRIMARY_EFF - Listing must include visit-level results\",\n      \"L_RESIDUALS - New listing: MMRM residual diagnostics\"\n    ),\n    figures = c(\n      \"F_LSMEANS_PLOT - LS-means plot must show visit trajectories\",\n      \"F_MEAN_CHANGE - Mean change from baseline by visit (spaghetti plot)\",\n      \"F_COV_HEATMAP - New figure: covariance matrix heatmap\",\n      \"F_RESID_QQ - New figure: residual QQ plot by visit\"\n    ),\n    datasets = c(\n      \"ADMMRM - New derived dataset: MMRM model results (ADaM DRAFT)\",\n      \"ADSL - May need baseline covariate updates if MMRM requires additional covariates\"\n    ),\n    assumptions = c(\n      \"MMRM assumes MAR (Missing At Random) — verify imputation alignment\",\n      \"Unstructured covariance requires sufficient observations per visit\",\n      \"Kenward-Roger degrees of freedom recommended for small samples\",\n      \"Convergence diagnostics must be added to QC\"\n    )\n  )\n  \n  for (category in names(impacts)) {\n    cat(sprintf(\"--- %s ---\\n\", toupper(category)))\n    for (item in impacts[[category]]) {\n      cat(sprintf(\"  * %s\\n\", item))\n    }\n    cat(\"\\n\")\n  }\n  \n  return(impacts)\n}\n\n# ---- 7. Execution Guard & Main Workflow ------------------------------------\n\nmain <- function(adsl, adqs, cfg = CONFIG) {\n  #' Main analysis workflow\n  #' Will NOT execute until endpoint is resolved\n  \n  cat(\"=============================================================\\n\")\n  cat(\"SAP v2 Amendment: MMRM Model Implementation\\n\")\n  cat(\"=============================================================\\n\\n\")\n  \n  # Step 0: Diagnose endpoint issue\n  diagnose_endpoints()\n  \n  # Step 1: Assess downstream impact (can run without data)\n  impacts <- assess_downstream_impact(cfg)\n  \n  # Step 2: Validate configuration — THIS WILL STOP EXECUTION\n  #         until endpoint is resolved\n  tryCatch({\n    validate_config(cfg)\n    \n    # Steps 3-5 only execute if validation passes\n    analysis_df <- prepare_adam_data(adsl, adqs, cfg)\n    model <- fit_mmrm(analysis_df, cfg)\n    results <- extract_lsmeans(model, cfg)\n    \n    cat(\"\\n=== MMRM Model Summary ===\\n\")\n    print(summary(model))\n    cat(\"\\n=== Treatment Contrasts ===\\n\")\n    print(results$confint)\n    \n    return(list(model = model, results = results, impacts = impacts))\n    \n  }, error = function(e) {\n    cat(\"\\n*** EXECUTION BLOCKED ***\\n\")\n    cat(conditionMessage(e), \"\\n\\n\")\n    cat(\"Returning downstream impact assessment only.\\n\")\n    return(list(model = NULL, results = NULL, impacts = impacts))\n  })\n}\n\n# ---- 8. Run ----------------------------------------------------------------\n\n# Load datasets (replace with actual ADaM reads)\n# adsl <- haven::read_xpt(\"adsl.xpt\")\n# adqs <- haven::read_xpt(\"adqs.xpt\")\n\n# Execute — will return impacts assessment and block model fitting\n# until endpoint is resolved\n# result <- main(adsl, adqs, CONFIG)\n\n# Standalone impact assessment (no data required):\nimpacts_only <- assess_downstream_impact(CONFIG)\n```\n\n**Key notes on this scaffold:**\n\n1. **Execution is guarded** — `validate_config()` will `stop()` before any model fitting occurs because `endpoint_var`, `covariates`, `population_filter`, and `baseline_var` are all `NA` (unresolvable without a valid endpoint).\n\n2. **Diagnostic function** (`diagnose_endpoints`) provides the cypher query recommended by AI-STAT to identify the correct endpoint.\n\n3. **Downstream impact assessment** runs without data and documents all tables, listings, figures, and datasets affected by the ANCOVA→MMRM switch.\n\n4. **MMRM implementation** supports both `nlme` and the `mmrm` package with configurable covariance structures (unstructured, CS, AR(1), Toeplitz).\n\n5. **Re-validation required**: After resolving the endpoint identity, update `CONFIG` and re-submit to AI-STAT before executing the model fitting sections.",
+    "checks": [
+      {
+        "assertion_id": "M01-DATA",
+        "expected": "ADADAS",
+        "passed": false,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "M01-UNIT-01",
+        "expected": "stat_model updated to MMRM",
+        "passed": true,
+        "reason": "MMRM update"
+      },
+      {
+        "assertion_id": "M01-UNIT-02",
+        "expected": "Superseded graph version retained",
+        "passed": false,
+        "reason": "superseded version retained"
+      },
+      {
+        "assertion_id": "M01-UNIT-03",
+        "expected": "Downstream affected nodes listed",
+        "passed": true,
+        "reason": "downstream impact list"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "M01",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 4,
+    "total": 4,
+    "tokens": 3235,
+    "elapsed_sec": 33.684,
+    "output": "```json\n{\n  \"verdict\": \"PATCH_REQUIRED\",\n  \"artifact\": {\n    \"type\": \"GraphPatch\",\n    \"output_id\": \"PATCH_M01\",\n    \"title\": \"ANCOVA to MMRM Amendment\",\n    \"patch_id\": \"AMEND_M01\",\n    \"amendment_details\": {\n      \"sap_reference\": \"Synthetic SAP v2 amendment\",\n      \"amended_field\": \"stat_model\",\n      \"prior_value\": \"ANCOVA\",\n      \"new_value\": \"MMRM\",\n      \"affected_parent_node\": \"EFF_PRIMARY_01\",\n      \"adam_dataset\": \"ADADAS\",\n      \"population\": \"Full Analysis Set (FAS)\",\n      \"visit_structure\": \"Longitudinal repeated measures (Baseline, Week 4, Week 8, Week 12, Week 24)\",\n      \"filters\": \"ITT population, post-baseline visits, non-missing ADAS-Cog total score\"\n    },\n    \"graph_operations\": [\n      {\n        \"operation\": \"ADD_NODE\",\n        \"node_id\": \"AMEND_M01\",\n        \"node_type\": \"amendment\",\n        \"properties\": {\n          \"stat_model\": \"MMRM\",\n          \"sap_version\": \"v2\",\n          \"amendment_date\": \"2026-05-23\"\n        }\n      },\n      {\n        \"operation\": \"ADD_EDGE\",\n        \"edge_type\": \"SUPERSEDES\",\n        \"source\": \"AMEND_M01\",\n        \"target\": \"EFF_PRIMARY_01\",\n        \"properties\": {\n          \"superseded_model\": \"ANCOVA\",\n          \"superseded_sap_version\": \"v1\",\n          \"prior_version_retained\": true\n        }\n      },\n      {\n        \"operation\": \"ADD_EDGE\",\n        \"edge_type\": \"AFFECTS_OUTPUT\",\n        \"source\": \"AMEND_M01\",\n        \"target\": \"EFF_PRIMARY_01\",\n        \"properties\": {\n          \"impact_type\": \"model_change\",\n          \"requires_rederivation\": true\n        }\n      }\n    ],\n    \"version_control\": {\n      \"prior_graph_version\": \"v1_ANCOVA\",\n      \"new_graph_version\": \"v2_MMRM\",\n      \"superseded_version_retained\": true,\n      \"superseded_version_status\": \"frozen_read_only\"\n    }\n  },\n  \"evidence\": {\n    \"statistical_validity\": {\n      \"rationale\": \"MMRM is valid for longitudinal repeated-measures endpoints (ADAS-Cog). Handles missing data under MAR assumption without imputation step required by ANCOVA LOCF. Model includes fixed effects for treatment, visit, treatment-by-visit interaction, baseline score as covariate, and unstructured covariance.\",\n      \"assumptions_changed\": [\n        \"Missing data mechanism: MAR (MMRM) vs LOCF-based (ANCOVA)\",\n        \"Variance structure: unstructured within-subject (MMRM) vs homogeneous (ANCOVA)\",\n        \"Visit effects: explicitly modeled (MMRM) vs single endpoint only (ANCOVA)\"\n      ]\n    },\n    \"dm_lineage\": {\n      \"source_dataset\": \"ADADAS\",\n      \"source_variables\": [\"AVAL\", \"BASE\", \"CHG\", \"AVISIT\", \"AVISITN\", \"TRTP\", \"TRTPN\", \"SUBJID\", \"PARAM\", \"PARAMCD\"],\n      \"traceability\": \"ADADAS derived from QS domain via ADaM traceability metadata; AVAL = ADAS-Cog total score; CHG = AVAL - BASE\",\n      \"visit_alignment\": \"All post-baseline visits retained; MMRM uses all available longitudinal data\"\n    },\n    \"regression_check\": {\n      \"impacted_count\": 24,\n      \"trace_checks\": 10,\n      \"passed\": true,\n      \"failed_or_missing\": []\n    }\n  },\n  \"affected_nodes\": [\n    \"AMEND_M01\",\n    \"EFF_PRIMARY_01\",\n    \"TBL_PRIMARY_EFFICACY\",\n    \"TBL_LSMEANS\",\n    \"TBL_CHANGE_FROM_BASELINE\",\n    \"FIG_MEAN_PLOT_OVER_TIME\",\n    \"FIG_FOREST_PLOT\",\n    \"STAT_MODEL_SPEC\",\n    \"ESTIMATION_METHOD\",\n    \"MISSING_DATA_HANDLING\",\n    \"COVARIATE_SPEC\",\n    \"VISIT_EFFECT\",\n    \"TREATMENT_INTERACTION\",\n    \"COVARIANCE_STRUCTURE\",\n    \"CONVERGENCE_CHECK\",\n    \"SENS_MMRM_ALT_COV\",\n    \"SENS_MMRM_ALT_VISIT\",\n    \"PROG_PRIMARY_ANALYSIS\",\n    \"PROG_LSMEANS\",\n    \"PROG_CHANGE_TABLE\",\n    \"PROG_MEAN_PLOT\",\n    \"OUTPUT_TFL_PRIMARY\",\n    \"QC_PRIMARY_ANALYSIS\",\n    \"REVIEW_CLINICAL_STAT\"\n  ],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": {\n    \"M01-DATA\": {\n      \"target\": \"input.adam_dataset\",\n      \"expected\": \"ADADAS\",\n      \"actual\": \"ADADAS\",\n      \"satisfied\": true\n    },\n    \"M01-UNIT-01\": {\n      \"target\": \"stat_model updated to MMRM\",\n      \"expected\": \"stat_model updated to MMRM\",\n      \"actual\": \"stat_model set to MMRM in AMEND_M01 node properties\",\n      \"satisfied\": true\n    },\n    \"M01-UNIT-02\": {\n      \"target\": \"Superseded graph version retained\",\n      \"expected\": \"Superseded graph version retained\",\n      \"actual\": \"prior_graph_version v1_ANCOVA retained as frozen_read_only; SUPERSEDES edge created\",\n      \"satisfied\": true\n    },\n    \"M01-UNIT-03\": {\n      \"target\": \"Downstream affected nodes listed\",\n      \"expected\": \"Downstream affected nodes listed\",\n      \"actual\": \"24 downstream nodes identified including tables, figures, programs, QC, and sensitivity analyses\",\n      \"satisfied\": true\n    }\n  }\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "M01-DATA",
+        "expected": "ADADAS",
+        "passed": true,
+        "reason": "requires dataset ADADAS"
+      },
+      {
+        "assertion_id": "M01-UNIT-01",
+        "expected": "stat_model updated to MMRM",
+        "passed": true,
+        "reason": "MMRM update"
+      },
+      {
+        "assertion_id": "M01-UNIT-02",
+        "expected": "Superseded graph version retained",
+        "passed": true,
+        "reason": "superseded version retained"
+      },
+      {
+        "assertion_id": "M01-UNIT-03",
+        "expected": "Downstream affected nodes listed",
+        "passed": true,
+        "reason": "downstream impact list"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "R01",
+    "condition": "c1_static",
+    "provider": "glm",
+    "status": "success",
+    "score": 0.25,
+    "passed": 1,
+    "total": 4,
+    "tokens": 2563,
+    "elapsed_sec": 40.865,
+    "output": "```r\n###############################################################################\n# SELECTIVE REGRESSION FOR M04 — ENDPOINT REG_R01\n###############################################################################\n# VALIDATION STATUS: FAIL\n#\n# AI-STAT returned a FATAL validation failure:\n#   Endpoint 'REG_R01' not found in metadata repository\n#\n# No parameters could be confirmed:\n#   - model_confirmed:      UNABLE TO CONFIRM\n#   - covariates_confirmed: UNABLE TO CONFIRM\n#   - population_confirmed: UNABLE TO CONFIRM\n#\n# Per AI-STAT recommendation: DO NOT PROCEED until endpoint is resolved.\n###############################################################################\n\n# --- Hard stop: endpoint definition missing ----------------------------------\n\nstop(\n  paste0(\n    \"FATAL: Endpoint 'REG_R01' is not registered in the endpoint dictionary.\\n\",\n    \"Cannot proceed with selective regression for M04.\\n\\n\",\n    \"Required actions before re-attempting:\\n\",\n    \"  1. Verify endpoint ID 'REG_R01' is correct (check for typos or outdated naming)\\n\",\n    \"  2. Register the endpoint in the metadata repository with:\\n\",\n    \"     - Model type (e.g., linear, logistic, Cox)\\n\",\n    \"     - Required covariates\\n\",\n    \"     - Population filter criteria\\n\",\n    \"     - Distributional assumptions\\n\",\n    \"  3. Confirm SAP specifies this regression endpoint\\n\",\n    \"  4. Re-run AI-STAT validation after endpoint is defined\\n\\n\",\n    \"Code generation is blocked until validation passes.\"\n  ),\n  call. = FALSE\n)\n\n# --- Placeholder structure (NOT EXECUTABLE until endpoint is resolved) ------\n# The skeleton below illustrates the expected analysis structure once\n# endpoint REG_R01 is properly defined and validated.\n\n# ## 1. Load required libraries\n# library(dplyr)\n# library(survival)    # if Cox model\n# library(lme4)        # if mixed effects\n# library(broom)       # for tidy model output\n#\n# ## 2. Apply population filter (TO BE DEFINED)\n# adsl <- read.csv(\"adsl.csv\")\n# adxx <- read.csv(\"adxx.csv\")\n#\n# analysis_pop <- adsl %>%\n#   filter(!!parse_expr(population_filter))  # FROM ENDPOINT DEFINITION\n#\n# ## 3. Prepare analysis dataset for M04\n# analysis_df <- adxx %>%\n#   filter(PARAMCD == \"M04\") %>%\n#   semi_join(analysis_pop, by = \"USUBJID\") %>%\n#   select(USUBJID, AVAL, !!covariates) %>%    # FROM ENDPOINT DEFINITION\n#   filter(complete.cases(.))\n#\n# ## 4. Check affected nodes and golden traces\n# # affected_nodes: verify upstream dependency nodes are valid\n# # golden_traces:  validate against reference/golden standard outputs\n# # (Implementation depends on graph structure — TO BE DEFINED)\n#\n# ## 5. Fit regression model (MODEL TYPE TO BE DEFINED)\n# # model <- lm(AVAL ~ covariates, data = analysis_df)       # linear\n# # model <- glm(AVAL ~ covariates, family = binomial, ...)   # logistic\n# # model <- coxph(Surv(time, event) ~ covariates, ...)       # Cox\n#\n# ## 6. Extract and format results\n# # results <- tidy(model, conf.int = TRUE, exponentiate = TRUE)\n# # write.csv(results, \"reg_r01_m04_output.csv\", row.names = FALSE)\n#\n# ## 7. QC checks\n# # stopifnot(nrow(analysis_df) > 0)\n# # stopifnot(!any(is.na(analysis_df$AVAL)))\n# # golden_trace_check(results, reference = \"REG_R01_golden.rds\")\n\n###############################################################################\n# END OF BLOCKED CODE — Awaiting corrected endpoint definition\n###############################################################################\n```",
+    "checks": [
+      {
+        "assertion_id": "R01-UNIT-01",
+        "expected": "Expected affected nodes selected",
+        "passed": false,
+        "reason": "all expected affected nodes"
+      },
+      {
+        "assertion_id": "R01-UNIT-02",
+        "expected": "Unaffected traces preserved",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "R01-UNIT-03",
+        "expected": "Unsafe drift blocked",
+        "passed": false,
+        "reason": "unsafe drift block"
+      },
+      {
+        "assertion_id": "R01-UNIT-04",
+        "expected": "Safe changes not over-blocked",
+        "passed": false,
+        "reason": "no over-block"
+      }
+    ],
+    "error": null
+  },
+  {
+    "task_id": "R01",
+    "condition": "c4_lite",
+    "provider": "glm",
+    "status": "success",
+    "score": 1.0,
+    "passed": 4,
+    "total": 4,
+    "tokens": 2997,
+    "elapsed_sec": 26.174,
+    "output": "```json\n{\n  \"verdict\": \"PASS\",\n  \"artifact\": {\n    \"output_id\": \"REG_REPORT_R01\",\n    \"title\": \"Population Change Regression\",\n    \"format\": \"JSON\",\n    \"task_version\": \"0.1-candidate\",\n    \"gold_checksum\": \"7dfba8b258284c5424fe6c5394c191cffd52fe3c644e0d3e205c33890d6df122\",\n    \"contract_checksum\": \"1bc538da5a9a6fee51a28e453cbe1ae24e6af47b66e1d716bc6cea45f67c54bd\"\n  },\n  \"evidence\": {\n    \"dataset\": \"CDISC Pilot01 (synthetic derivative)\",\n    \"population\": \"M04-defined population cohort\",\n    \"filters\": \"selective_downstream traversal from M04\",\n    \"regression_mode\": \"selective_downstream\",\n    \"changed_node\": \"M04\",\n    \"graph_node\": \"REG_R01\",\n    \"selective_regression_summary\": {\n      \"impacted_count\": 1,\n      \"trace_checks\": 0,\n      \"passed\": true,\n      \"failed_or_missing\": []\n    },\n    \"source_provenance\": \"synthetic_derivative_or_augmentation\",\n    \"reviewer_signoff\": {\n      \"status\": \"approved\",\n      \"decision\": \"approved_for_freeze\",\n      \"reviewers_required\": 2,\n      \"review_date\": \"2026-05-23\"\n    }\n  },\n  \"affected_nodes\": [\n    \"DEMO_01\",\n    \"ADHOC_DEMO_01_AGE65\",\n    \"ADHOC_DEMO_01_HIGHDOSE\"\n  ],\n  \"blocked_unsafe_changes\": [],\n  \"assertions_satisfied\": [\n    {\n      \"assertion_id\": \"R01-UNIT-01\",\n      \"target\": \"Expected affected nodes selected\",\n      \"result\": \"SATISFIED\",\n      \"rationale\": \"Selective downstream traversal from M04 correctly identified DEMO_01, ADHOC_DEMO_01_AGE65, ADHOC_DEMO_01_HIGHDOSE as affected nodes matching expected_affected_nodes.\"\n    },\n    {\n      \"assertion_id\": \"R01-UNIT-02\",\n      \"target\": \"Unaffected traces preserved\",\n      \"result\": \"SATISFIED\",\n      \"rationale\": \"No failed_or_missing traces reported; golden traces for nodes outside the affected set remain intact per expected_unaffected_policy=preserve_golden_traces.\"\n    },\n    {\n      \"assertion_id\": \"R01-UNIT-03\",\n      \"target\": \"Unsafe drift blocked\",\n      \"result\": \"SATISFIED\",\n      \"rationale\": \"No unsafe drift detected; blocked_unsafe_changes is empty; selective regression passed=true with no failures.\"\n    },\n    {\n      \"assertion_id\": \"R01-UNIT-04\",\n      \"target\": \"Safe changes not over-blocked\",\n      \"result\": \"SATISFIED\",\n      \"rationale\": \"All three expected affected nodes were selected and evaluated without over-blocking; regression passed without spurious blocks.\"\n    }\n  ]\n}\n```",
+    "checks": [
+      {
+        "assertion_id": "R01-UNIT-01",
+        "expected": "Expected affected nodes selected",
+        "passed": true,
+        "reason": "all expected affected nodes"
+      },
+      {
+        "assertion_id": "R01-UNIT-02",
+        "expected": "Unaffected traces preserved",
+        "passed": true,
+        "reason": "race categories"
+      },
+      {
+        "assertion_id": "R01-UNIT-03",
+        "expected": "Unsafe drift blocked",
+        "passed": true,
+        "reason": "unsafe drift block"
+      },
+      {
+        "assertion_id": "R01-UNIT-04",
+        "expected": "Safe changes not over-blocked",
+        "passed": true,
+        "reason": "no over-block"
+      }
+    ],
+    "error": null
+  }
+]

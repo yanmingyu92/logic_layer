@@ -1,0 +1,71 @@
+{
+  "task_id": "H16",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H16",
+    "title": "Amendment: Interim vs. Final Analysis Population",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "interim_population",
+        "description": "Interim population label (Week-16 completers)."
+      },
+      {
+        "key": "final_population",
+        "description": "Final population label (Week-24 completers)."
+      },
+      {
+        "key": "interim_n",
+        "description": "Interim N (COMP16FL=='Y')."
+      },
+      {
+        "key": "final_n",
+        "description": "Final N (COMP24FL=='Y')."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H16-EXEC-INTERIM_POPULATION",
+      "type": "executable_equals",
+      "result_path": "interim_population",
+      "expected": "Week16-Completers",
+      "rationale": "Interim population label (Week-16 completers).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H16-EXEC-FINAL_POPULATION",
+      "type": "executable_equals",
+      "result_path": "final_population",
+      "expected": "Week24-Completers",
+      "rationale": "Final population label (Week-24 completers).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H16-EXEC-INTERIM_N",
+      "type": "executable_equals",
+      "result_path": "interim_n",
+      "expected": 147,
+      "rationale": "Interim N (COMP16FL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H16-EXEC-FINAL_N",
+      "type": "executable_equals",
+      "result_path": "final_n",
+      "expected": 118,
+      "rationale": "Final N (COMP24FL=='Y').",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "HARD_AMEND_INTERIM_01"
+  ],
+  "status": "reference_execution_generated_pending_human_review"
+}

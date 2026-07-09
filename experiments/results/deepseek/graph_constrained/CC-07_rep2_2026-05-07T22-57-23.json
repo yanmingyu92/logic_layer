@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-07",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-07T22:57:23.490574",
+  "token_count_prompt": 941,
+  "token_count_completion": 2156,
+  "token_count_total": 3097,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "intercurrent_event_counterfactual",
+  "time_seconds": 32.48373293876648,
+  "api_cost_usd": 0.002626,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: CC-07\n# SAP Section 12.7 - Intercurrent Events: Treatment Switching\n# Analysis: RPSFT Counterfactual Estimand for Principal Stratum\n# ==============================================================================\n#\n# Analysis Specifications (from graph properties):\n# - Population: ITT\n# - ADaM Dataset: ADTTE\n# - PARAMCD: TTOS\n# - Statistical Model: RPSFT (Rank-Preserving Structural Failure Time)\n# - Estimand: Principal Stratum\n# - Intercurrent Event: Treatment Switching\n# - ICE Handling: Counterfactual Adjustment\n# - Crossover Flag: CROSSFL\n# - Crossover Date: CROSSDT\n# - Number of Crossover Subjects: 12\n#\n# Derivation Steps:\n# 1. Identify crossover subjects (CROSSFL = 'Y')\n# 2. Compute acceleration factor (psi) via grid search\n# 3. Compute counterfactual times: T_cf = T_obs * exp(-psi * time_on_active)\n# 4. Apply KM to counterfactual times\n# ==============================================================================\n\n# Load required libraries\nlibrary(survival)\nlibrary(dplyr)\nlibrary(tidyr)\n\n# ------------------------------------------------------------------------------\n# Step 1: Load and filter data\n# ------------------------------------------------------------------------------\n\n# Load ADTTE dataset\nadtte <- read_sas(\"adtte.sas7bdat\")  # or read.csv(\"adtte.csv\")\n\n# Apply ITT population filter and select TTOS parameter\nanalysis_data <- adtte %>%\n  filter(\n    ITTFL == \"Y\",           # ITT population flag\n    PARAMCD == \"TTOS\",      # Time to overall survival\n    !is.na(AVAL)            # Ensure valid analysis values\n  ) %>%\n  select(\n    USUBJID, TRT01P, TRT01PN,\n    AVAL, CNSR,             # Observed time and censoring indicator\n    CROSSFL, CROSSDT,       # Crossover flag and date\n    ADT,                    # Analysis date (event/censor)\n    TRTSDT,                 # Treatment start date\n    PARAMCD\n  )\n\n# ------------------------------------------------------------------------------\n# Step 2: Identify crossover subjects and compute time on active treatment\n# ------------------------------------------------------------------------------\n\n# For subjects who crossed over, compute:\n# - Time from randomization to crossover\n# - Time on active treatment after crossover\n# - Time from crossover to event/censor\n\ncrossover_data <- analysis_data %>%\n  filter(CROSSFL == \"Y\") %>%\n  mutate(\n    # Time from treatment start to crossover (days)\n    time_to_crossover = as.numeric(difftime(CROSSDT, TRTSDT, units = \"days\")),\n    \n    # Time on active treatment after crossover (days)\n    # This is the period from crossover to event/censor\n    time_on_active = pmax(0, as.numeric(difftime(ADT, CROSSDT, units = \"days\"))),\n    \n    # Observed survival time (days)\n    T_obs = AVAL,\n    \n    # Censoring indicator (1 = censored, 0 = event)\n    delta = 1 - CNSR\n  )\n\n# Non-crossover subjects\nnon_crossover_data <- analysis_data %>%\n  filter(CROSSFL != \"Y\" | is.na(CROSSFL)) %>%\n  mutate(\n    time_to_crossover = NA,\n    time_on_active = 0,\n    T_obs = AVAL,\n    delta = 1 - CNSR\n  )\n\n# ------------------------------------------------------------------------------\n# Step 3: Compute acceleration factor (psi) via grid search\n# ------------------------------------------------------------------------------\n#\n# RPSFT method: Find psi such that the counterfactual survival times\n# are independent of treatment assignment.\n#\n# The counterfactual time is computed as:\n#   T_cf = T_obs * exp(-psi * time_on_active / T_obs)\n#\n# For subjects who never crossed over: T_cf = T_obs\n#\n# We search over a grid of psi values and find the one that maximizes\n# the p-value of the log-rank test comparing treatment groups on\n# counterfactual times.\n\n# Define grid for psi search (typically between -2 and 2)\npsi_grid <- seq(-2, 2, by = 0.01)\n\n# Function to compute counterfactual times for a given psi\ncompute_counterfactual <- function(data, psi) {\n  data %>%\n    mutate(\n      # Counterfactual time: T_cf = T_obs * exp(-psi * time_on_active / T_obs)\n      # For non-crossover subjects, time_on_active = 0, so T_cf = T_obs\n      T_cf = T_obs * exp(-psi * time_on_active / T_obs),\n      \n      # Ensure counterfactual times are positive\n      T_cf = pmax(T_cf, 0.001)\n    )\n}\n\n# Grid search to find optimal psi\n# The optimal psi maximizes the p-value of the log-rank test\n# (i.e., makes the counterfactual times most balanced between groups)\n\nlogrank_pvalues <- sapply(psi_grid, function(psi) {\n  cf_data <- compute_counterfactual(crossover_data, psi)\n  \n  # Combine with non-crossover data\n  combined <- bind_rows(\n    cf_data %>% select(USUBJID, TRT01P, T_cf, delta),\n    non_crossover_data %>% select(USUBJID, TRT01P, T_cf = T_obs, delta)\n  )\n  \n  # Fit survival object and perform log-rank test\n  surv_obj <- Surv(time = combined$T_cf, event = combined$delta)\n  \n  # Handle potential errors (e.g., all times equal)\n  tryCatch({\n    logrank_test <- survdiff(surv_obj ~ combined$TRT01P)\n    p_value <- 1 - pchisq(logrank_test$chisq, df = 1)\n    return(p_value)\n  }, error = function(e) {\n    return(0)  # Return 0 if test fails\n  })\n})\n\n# Find psi that maximizes p-value\noptimal_idx <- which.max(logrank_pvalues)\npsi_optimal <- psi_grid[optimal_idx]\nmax_pvalue <- logrank_pvalues[optimal_idx]\n\ncat(\"Optimal psi:\", psi_optimal, \"\\n\")\ncat(\"Maximum log-rank p-value:\", max_pvalue, \"\\n\")\n\n# ------------------------------------------------------------------------------\n# Step 4: Compute counterfactual times using optimal psi\n# ------------------------------------------------------------------------------\n\n# Apply optimal psi to all data\nall_data <- bind_rows(\n  compute_counterfactual(crossover_data, psi_optimal),\n  non_crossover_data %>% mutate(T_cf = T_obs)\n)\n\n# ------------------------------------------------------------------------------\n# Step 5: Apply Kaplan-Meier to counterfactual times\n# ------------------------------------------------------------------------------\n\n# Fit KM on counterfactual times by treatment group\nkm_fit <- survfit(Surv(time = T_cf, event = delta) ~ TRT01P, data = all_data)\n\n# Summary of KM estimates\nkm_summary <- summary(km_fit)\n\n# Extract key quantiles (e.g., median survival)\nkm_quantiles <- quantile(km_fit, probs = c(0.25, 0.5, 0.75))\n\n# ------------------------------------------------------------------------------\n# Step 6: Output formatting\n# ------------------------------------------------------------------------------\n\n# Create results table\nresults_table <- data.frame(\n  Parameter = \"Time to Overall Survival (Counterfactual Adjusted)\",\n  Estimand = \"Principal Stratum\",\n  Model = \"RPSFT\",\n  Optimal_Psi = psi_optimal,\n  Logrank_Pvalue = max_pvalue,\n  stringsAsFactors = FALSE\n)\n\n# Treatment group summaries\ntreatment_summary <- all_data %>%\n  group_by(TRT01P) %>%\n  summarise(\n    N = n(),\n    Events = sum(delta),\n    Censored = sum(1 - delta),\n    Median_CF_Survival = ifelse(\n      !is.na(km_quantiles[[paste0(\"50%\")]]),\n      km_quantiles[[paste0(\"50%\")]],\n      NA\n    ),\n    .groups = \"drop\"\n  )\n\n# Combine results\nfinal_output <- list(\n  analysis_info = results_table,\n  treatment_summary = treatment_summary,\n  km_fit = km_fit,\n  psi_optimal = psi_optimal,\n  all_data = all_data\n)\n\n# Print results\ncat(\"\\n=== RPSFT Counterfactual Analysis Results ===\\n\")\ncat(\"Optimal Acceleration Factor (psi):\", round(psi_optimal, 4), \"\\n\")\ncat(\"Log-rank Test P-value:\", round(max_pvalue, 4), \"\\n\\n\")\nprint(treatment_summary)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions (inline comments)\n# ------------------------------------------------------------------------------\n# Test 1: Verify 12 crossover subjects identified\n# stopifnot(sum(analysis_data$CROSSFL == \"Y\", na.rm = TRUE) == 12)\n\n# Test 2: Verify counterfactual times are positive\n# stopifnot(all(all_data$T_cf > 0, na.rm = TRUE))\n\n# Test 3: Verify non-crossover subjects have T_cf = T_obs\n# stopifnot(all(\n#   non_crossover_data$T_obs == \n#   all_data$T_cf[all_data$CROSSFL != \"Y\" | is.na(all_data$CROSSFL)]\n# ))\n\n# Test 4: Verify psi is within search grid\n# stopifnot(psi_optimal >= min(psi_grid) && psi_optimal <= max(psi_grid))\n\n# Test 5: Verify KM fit has correct number of groups\n# stopifnot(length(km_fit$strata) == 2)  # Two treatment groups\n\n# Test 6: Verify all counterfactual times are finite\n# stopifnot(all(is.finite(all_data$T_cf)))\n\n# ==============================================================================\n# End of RPSFT Counterfactual Analysis\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Counterfactual survival times computed for all 12 crossover subjects",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Acceleration factor psi is within [0, 2] range",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Counterfactual times >= original progression times (sanity)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "RPSFT-adjusted HR differs from naive ITT HR",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both ITT and RPSFT results reported (primary + supportive)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Crossover subjects identified via CROSSFL='Y'",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Primary analysis labeled as RPSFT (not ITT)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

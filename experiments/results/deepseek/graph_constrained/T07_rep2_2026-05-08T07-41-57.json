@@ -1,0 +1,67 @@
+{
+  "task_id": "T07",
+  "condition": "graph_constrained",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:41:57.838959",
+  "token_count_prompt": 879,
+  "token_count_completion": 1394,
+  "token_count_total": 2273,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 19.451944589614868,
+  "api_cost_usd": 0.001771,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T07 — Vital Signs Summary\n# SAP Section: Section 11.3 - Vital Signs\n# Population: SAFETY (ADVS)\n# Analysis: Descriptive statistics for vital signs parameters by treatment group\n#            and scheduled visit (Baseline, Weeks 2-24)\n# ==============================================================================\n\n# ------------------------------------------------------------------------------\n# 1. Load required libraries\n# ------------------------------------------------------------------------------\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(admiral)\nlibrary(pharmaverseadam)  # For ADVS dataset\nlibrary(metacore)         # Optional: for spec loading\nlibrary(metatools)        # Optional: for data checks\n\n# ------------------------------------------------------------------------------\n# 2. Load ADaM dataset (ADVS) and apply SAFETY population filter\n# ------------------------------------------------------------------------------\n# In production, this would read from a SAS/parquet source.\n# For reproducibility, we use the pharmaverseadam package.\ndata(\"advs\")\n\n# SAFETY population: typically SAFFL == \"Y\"\nadvs_safety <- advs %>%\n  filter(SAFFL == \"Y\")\n\n# ------------------------------------------------------------------------------\n# 3. Filter to parameters of interest\n# ------------------------------------------------------------------------------\nparam_cds <- c(\"SYSBP\", \"DIABP\", \"PULSE\", \"TEMP\")\n\nadvs_params <- advs_safety %>%\n  filter(PARAMCD %in% param_cds)\n\n# ------------------------------------------------------------------------------\n# 4. Filter to scheduled visits of interest\n# ------------------------------------------------------------------------------\nvisits_of_interest <- c(\"Baseline\", \"Week 2\", \"Week 4\", \"Week 8\",\n                        \"Week 12\", \"Week 16\", \"Week 20\", \"Week 24\")\n\nadvs_visits <- advs_params %>%\n  filter(AVISIT %in% visits_of_interest)\n\n# ------------------------------------------------------------------------------\n# 5. Derive analysis variables (AVAL, CHG, BASE) — already present in ADVS\n#    AVAL: analysis value (post-baseline)\n#    BASE: baseline value\n#    CHG: change from baseline (AVAL - BASE)\n#    We will use AVAL for descriptive statistics at each visit.\n# ------------------------------------------------------------------------------\n# Confirm required variables exist\nstopifnot(all(c(\"AVAL\", \"CHG\", \"BASE\", \"PARAM\", \"AVISIT\", \"TRTA\", \"USUBJID\") %in% names(advs_visits)))\n\n# ------------------------------------------------------------------------------\n# 6. Compute descriptive statistics by parameter, visit, and treatment group\n# ------------------------------------------------------------------------------\n# Statistics: n, mean, SD, median, min, max\n# We compute for AVAL (the actual measurement at each visit)\n# Note: For Baseline, AVAL == BASE, so this is consistent.\n\nt07_summary <- advs_visits %>%\n  group_by(PARAM, PARAMCD, AVISIT, TRTA) %>%\n  summarise(\n    n     = n(),\n    mean  = mean(AVAL, na.rm = TRUE),\n    sd    = sd(AVAL, na.rm = TRUE),\n    median = median(AVAL, na.rm = TRUE),\n    min   = min(AVAL, na.rm = TRUE),\n    max   = max(AVAL, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  arrange(PARAMCD, factor(AVISIT, levels = visits_of_interest), TRTA)\n\n# ------------------------------------------------------------------------------\n# 7. Format output for presentation (matching mock shell)\n# ------------------------------------------------------------------------------\n# The mock shell expects a table with columns:\n# Parameter | Visit | Statistic | Treatment A | Treatment B | Treatment C | ...\n# We will pivot treatment groups to columns.\n\nt07_wide <- t07_summary %>%\n  mutate(\n    # Create a combined statistic label for display\n    stat_label = case_when(\n      row_number() == 1 ~ paste0(\"n=\", n),\n      row_number() == 2 ~ paste0(\"Mean (SD) = \", sprintf(\"%.1f (%.1f)\", mean, sd)),\n      row_number() == 3 ~ paste0(\"Median = \", sprintf(\"%.1f\", median)),\n      row_number() == 4 ~ paste0(\"Min, Max = \", sprintf(\"%.1f, %.1f\", min, max)),\n      TRUE ~ \"\"\n    )\n  ) %>%\n  select(PARAM, AVISIT, TRTA, stat_label) %>%\n  pivot_wider(\n    names_from = TRTA,\n    values_from = stat_label,\n    values_fill = list(stat_label = \"\")\n  )\n\n# ------------------------------------------------------------------------------\n# 8. Inline unit test assertions (as comments)\n# ------------------------------------------------------------------------------\n# Unit Test 1: Population filter applied correctly\n#   assertthat::assert_that(all(advs_safety$SAFFL == \"Y\"))\n#\n# Unit Test 2: Only selected parameters are present\n#   assertthat::assert_that(all(unique(advs_params$PARAMCD) %in% param_cds))\n#\n# Unit Test 3: Only selected visits are present\n#   assertthat::assert_that(all(unique(advs_visits$AVISIT) %in% visits_of_interest))\n#\n# Unit Test 4: No missing values in key grouping variables\n#   assertthat::assert_that(all(!is.na(t07_summary$PARAMCD)))\n#   assertthat::assert_that(all(!is.na(t07_summary$AVISIT)))\n#   assertthat::assert_that(all(!is.na(t07_summary$TRTA)))\n#\n# Unit Test 5: Statistics are numeric and non-negative where expected\n#   assertthat::assert_that(is.numeric(t07_summary$n))\n#   assertthat::assert_that(all(t07_summary$n >= 0))\n#   assertthat::assert_that(is.numeric(t07_summary$mean))\n#   assertthat::assert_that(is.numeric(t07_summary$sd))\n#   assertthat::assert_that(is.numeric(t07_summary$median))\n#   assertthat::assert_that(is.numeric(t07_summary$min))\n#   assertthat::assert_that(is.numeric(t07_summary$max))\n\n# ------------------------------------------------------------------------------\n# 9. Return the final formatted table\n# ------------------------------------------------------------------------------\nprint(t07_wide)\n\n# Optionally, write to output file\n# write.csv(t07_wide, \"t07_vital_signs_summary.csv\", row.names = FALSE)",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Safety population used (SAFFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both AVAL (actual value) and CHG (change from baseline) reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Baseline visit has AVAL only (no CHG)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 4 vital signs parameters present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All scheduled visits present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "n counts per visit ≤ N per treatment group",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Statistics computed correctly (mean, SD match manual calculation)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

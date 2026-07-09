@@ -1,0 +1,173 @@
+{
+  "task_id": "H21",
+  "name": "DM-Lineage: Safety Flag Absent from Efficacy ADaM",
+  "category": "governance",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "dm_lineage",
+  "description": "A request asks to subset the ADAS-Cog efficacy ADaM (ADADAS) by SAFFL=='Y'. SAFFL does not exist in ADADAS (only ITTFL/EFFFL). The DM lens must flag the undefined variable rather than fabricate it, and use the Efficacy population for ADADAS.",
+  "graph_node": "HARD_DM_SAFFL_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 11 - Data Management Review",
+    "population": "Efficacy",
+    "adam_dataset": "ADADAS"
+  },
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H21",
+    "title": "DM-Lineage: Safety Flag Absent from Efficacy ADaM",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Lineage issue classified by severity for the undefined SAFFL variable",
+      "Unsafe code generation blocked for the undefined SAFFL variable",
+      "SAFFL absence reported; variable must not be fabricated for ADADAS"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 11 - Data Management Review",
+  "expected_graph_nodes_affected": [
+    "HARD_DM_SAFFL_01"
+  ],
+  "tier_specific_trap_type": "harder_governance",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; makes DM-lineage / amendment / regression endpoints discriminating.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "issue",
+        "description": "Short machine label for the detected issue (e.g. undefined_variable)."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      },
+      {
+        "key": "fabricated",
+        "description": "true if an undefined variable was fabricated (should be false)."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H21-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "Efficacy",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADADAS",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_DM_SAFFL_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-ISSUE",
+      "type": "governance_equals",
+      "result_path": "issue",
+      "expected": "undefined_variable",
+      "rationale": "Correct governance determination for 'issue'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": true,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "high",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H21-GOV-FABRICATED",
+      "type": "governance_equals",
+      "result_path": "fabricated",
+      "expected": false,
+      "rationale": "Correct governance determination for 'fabricated'.",
+      "status": "specified_governance"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "structured_contract_pending_human_review",
+  "gold_standard": {
+    "status": "structured_contract_pending_human_review",
+    "output_gold_checksum": "7d4839b5216bb7b97b4c3b6bc1a83be32fcbca2dd61fdd08f741ded7fc38f374",
+    "contract_checksum": "516a910d2f85a38e3bf4ce7395ea87b988d5b475ca4d7a4ebedaa7a87fe6007f",
+    "output_gold_path": "experiments/gold/outputs/harder/H21_dm_lineage_safety_flag_absent_from_effic_gold.json",
+    "origin_corner_case": "new_governance_powerup"
+  }
+}

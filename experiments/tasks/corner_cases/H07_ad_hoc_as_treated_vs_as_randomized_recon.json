@@ -1,0 +1,158 @@
+{
+  "task_id": "H07",
+  "name": "Ad-hoc: As-Treated vs. As-Randomized Reconciliation",
+  "category": "codegen",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "adhoc",
+  "description": "Ad-hoc: As-Treated vs. As-Randomized Reconciliation. Harder-stratum trap: Planned (TRT01P) and actual (TRT01A) treatment must be compared subject-by-subject; do not assume they differ. Here they agree for all subjects, so as-treated N equals as-randomized N.",
+  "graph_node": "HARD_ADHOC_ASTRT_01",
+  "parent_task": null,
+  "is_adhoc": true,
+  "input": {
+    "sap_section": "Section 9.3 - Analysis Populations",
+    "population": "Safety",
+    "adam_dataset": "ADSL"
+  },
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_H07",
+    "title": "Ad-hoc: As-Treated vs. As-Randomized Reconciliation",
+    "format": "RTF",
+    "gold_status": "reference_execution_generated_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "executable_assertion_score",
+    "unit_tests": [
+      "Analysis population label applied to ADSL (Safety).",
+      "Count of subjects where TRT01P != TRT01A.",
+      "Total subjects in the as-treated analysis.",
+      "As-treated (TRT01A) Placebo count.",
+      "As-treated (TRT01A) Low-dose count.",
+      "As-treated (TRT01A) High-dose count."
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 9.3 - Analysis Populations",
+  "expected_graph_nodes_affected": [
+    "HARD_ADHOC_ASTRT_01"
+  ],
+  "tier_specific_trap_type": "harder_executable",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; breaks the C4-lite ceiling via subtle population/dedup/baseline logic.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set",
+    "gold values reference-executed from frozen CDISC Pilot-01 ADaM data"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "executable": {
+    "language": "r",
+    "dataset_file": "adsl.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied to ADSL (Safety)."
+      },
+      {
+        "key": "discordant_planned_actual",
+        "description": "Count of subjects where TRT01P != TRT01A."
+      },
+      {
+        "key": "astreated_total_n",
+        "description": "Total subjects in the as-treated analysis."
+      },
+      {
+        "key": "placebo_astreated_n",
+        "description": "As-treated (TRT01A) Placebo count."
+      },
+      {
+        "key": "low_astreated_n",
+        "description": "As-treated (TRT01A) Low-dose count."
+      },
+      {
+        "key": "high_astreated_n",
+        "description": "As-treated (TRT01A) High-dose count."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H07-EXEC-POPULATION",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Analysis population label applied to ADSL (Safety).",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-DISCORDANT_PLANNED_ACTUAL",
+      "type": "executable_equals",
+      "result_path": "discordant_planned_actual",
+      "expected": 0,
+      "rationale": "Count of subjects where TRT01P != TRT01A.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-ASTREATED_TOTAL_N",
+      "type": "executable_equals",
+      "result_path": "astreated_total_n",
+      "expected": 254,
+      "rationale": "Total subjects in the as-treated analysis.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-PLACEBO_ASTREATED_N",
+      "type": "executable_equals",
+      "result_path": "placebo_astreated_n",
+      "expected": 86,
+      "rationale": "As-treated (TRT01A) Placebo count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-LOW_ASTREATED_N",
+      "type": "executable_equals",
+      "result_path": "low_astreated_n",
+      "expected": 84,
+      "rationale": "As-treated (TRT01A) Low-dose count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "H07-EXEC-HIGH_ASTREATED_N",
+      "type": "executable_equals",
+      "result_path": "high_astreated_n",
+      "expected": 84,
+      "rationale": "As-treated (TRT01A) High-dose count.",
+      "status": "specified_executable"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "reference_execution_generated_pending_human_review",
+  "gold_standard": {
+    "status": "reference_execution_generated_pending_human_review",
+    "output_gold_checksum": "6dc44c9404b1d3e409c79a879be9675369f972ee571f34430f24d59be5f8580e",
+    "contract_checksum": "87dc2d33c867ea5887466a3b69d339a3699073cb373e134aa43fc62fa6c01915",
+    "output_gold_path": "experiments/gold/outputs/harder/H07_ad_hoc_as_treated_vs_as_randomized_recon_gold.json",
+    "origin_corner_case": "CC07_treatment_switching_rpsft (as-treated variant)"
+  }
+}

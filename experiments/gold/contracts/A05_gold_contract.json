@@ -1,0 +1,136 @@
+{
+  "task_id": "A05",
+  "expected_output": {
+    "type": "Table",
+    "output_id": "T_ADHOC_14_2_1_COMPL",
+    "title": "Primary Efficacy (ADAS-Cog) â€” Study Completers",
+    "format": "RTF",
+    "gold_status": "validated"
+  },
+  "executable": {
+    "language": "r",
+    "dataset_file": "adadas.xpt",
+    "data_dir": "data/eSubmission-Benchmark/05_adam/datasets",
+    "result_schema": [
+      {
+        "key": "population",
+        "description": "Analysis population label applied before the MMRM is fit."
+      },
+      {
+        "key": "placebo_n",
+        "description": "Distinct Placebo subjects in the MMRM analysis set (post-baseline ANL01FL=='Y' ACTOT records)."
+      },
+      {
+        "key": "low_n",
+        "description": "Distinct Xanomeline Low Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "high_n",
+        "description": "Distinct Xanomeline High Dose subjects in the MMRM analysis set."
+      },
+      {
+        "key": "placebo_ls",
+        "description": "MMRM LS-mean CHG at Week 24 for Placebo (marginal over SITEGR1, mean baseline)."
+      },
+      {
+        "key": "low_ls",
+        "description": "MMRM LS-mean CHG at Week 24 for Xanomeline Low Dose."
+      },
+      {
+        "key": "high_ls",
+        "description": "MMRM LS-mean CHG at Week 24 for Xanomeline High Dose."
+      },
+      {
+        "key": "diff_low_vs_pbo",
+        "description": "LS-mean treatment difference (Low Dose - Placebo) at Week 24."
+      },
+      {
+        "key": "diff_high_vs_pbo",
+        "description": "LS-mean treatment difference (High Dose - Placebo) at Week 24."
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "A05-EXEC-POP",
+      "type": "executable_equals",
+      "result_path": "population",
+      "expected": "ITT",
+      "rationale": "MMRM fit on ITT study completers (ITTFL=='Y', COMP24FL=='Y').",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-PLACEBO-N",
+      "type": "executable_equals",
+      "result_path": "placebo_n",
+      "expected": 60,
+      "rationale": "Placebo MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-LOW-N",
+      "type": "executable_equals",
+      "result_path": "low_n",
+      "expected": 28,
+      "rationale": "Low Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-HIGH-N",
+      "type": "executable_equals",
+      "result_path": "high_n",
+      "expected": 30,
+      "rationale": "High Dose MMRM analysis-set subject count.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-PLACEBO-LS",
+      "type": "executable_close",
+      "result_path": "placebo_ls",
+      "expected": 1.78,
+      "tolerance": 0.3,
+      "rationale": "Placebo Week-24 LS-mean. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-LOW-LS",
+      "type": "executable_close",
+      "result_path": "low_ls",
+      "expected": 0.2,
+      "tolerance": 0.3,
+      "rationale": "Low Dose Week-24 LS-mean. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-HIGH-LS",
+      "type": "executable_close",
+      "result_path": "high_ls",
+      "expected": 0.82,
+      "tolerance": 0.3,
+      "rationale": "High Dose Week-24 LS-mean. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-DIFF-LOW-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_low_vs_pbo",
+      "expected": -1.59,
+      "tolerance": 0.3,
+      "rationale": "Low Dose - Placebo LS-mean difference. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    },
+    {
+      "assertion_id": "A05-EXEC-DIFF-HIGH-VS-PBO",
+      "type": "executable_close",
+      "result_path": "diff_high_vs_pbo",
+      "expected": -0.96,
+      "tolerance": 0.3,
+      "rationale": "High Dose - Placebo LS-mean difference. Tolerance absorbs SITEGR1 weighting and cross-engine MMRM differences.",
+      "status": "specified_executable"
+    }
+  ],
+  "expected_graph_nodes_affected": [
+    "ADHOC_EFF_PRIMARY_01_COMPL"
+  ],
+  "status": "contract_only_pending_reference_execution"
+}

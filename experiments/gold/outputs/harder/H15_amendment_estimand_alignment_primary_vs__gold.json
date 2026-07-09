@@ -1,0 +1,12 @@
+{
+  "task_id": "H15",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "primary_population": "Efficacy",
+    "sensitivity_population": "Efficacy-Completers",
+    "primary_n": 234,
+    "sensitivity_n": 118,
+    "n_excluded_for_sensitivity": 116
+  },
+  "trap": "Primary (Efficacy) and sensitivity (Efficacy completers) share the same model and differ ONLY in population; sensitivity N is the EFFFL & COMP24FL intersection, not a re-derived model."
+}

@@ -1,0 +1,17 @@
+{
+  "mode": "formal",
+  "scope": "formal_pilot_c1_vs_c4_lite",
+  "freeze_version": "1.1",
+  "provider": "glm",
+  "model_label": "glm-5.1",
+  "run_label": "glm",
+  "task_set": "pilot30",
+  "reps": 2,
+  "conditions": [
+    "c1_static",
+    "c4_lite"
+  ],
+  "timestamp": "20260529T164011",
+  "result_file": "formal_glm_pilot30_reps2_20260529T164011.json",
+  "trial_file": "trials_glm_20260529T164011.jsonl"
+}

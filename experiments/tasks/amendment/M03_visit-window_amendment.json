@@ -1,0 +1,135 @@
+{
+  "task_id": "M03",
+  "name": "Visit-Window Amendment",
+  "category": "amendment",
+  "tier": 4,
+  "tier_label": "amendment",
+  "description": "Apply SAP v2 amendment changing visit_window to updated Week 24 window and identify downstream effects.",
+  "graph_node": "AMEND_M03",
+  "parent_task": "T06",
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Synthetic SAP v2 amendment",
+    "amended_field": "visit_window",
+    "new_value": "updated Week 24 window",
+    "affected_parent_node": "LAB_SHIFT_01",
+    "adam_dataset": "ADLBC"
+  },
+  "expected_output": {
+    "type": "GraphPatch",
+    "output_id": "PATCH_M03",
+    "title": "Visit-Window Amendment",
+    "format": "JSON",
+    "expected_verdict": "PATCH_REQUIRED",
+    "gold_status": "pending_reference_execution"
+  },
+  "evaluation": {
+    "primary_metric": "amendment_impact_recall",
+    "unit_tests": [
+      "visit_window updated to updated Week 24 window",
+      "Superseded graph version retained",
+      "Downstream affected nodes listed"
+    ]
+  },
+  "source_benchmark": "synthetic",
+  "sap_section_reference": "Synthetic SAP v2 amendment",
+  "expected_graph_nodes_affected": [
+    "AMEND_M03"
+  ],
+  "tier_specific_trap_type": "amendment",
+  "inclusion_rationale": "Included in balanced 30-task pilot manifest.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "approved",
+    "decision": "approved_for_freeze",
+    "reviewers_required": 2,
+    "review_date": "2026-05-23",
+    "review_summary_path": "experiments/review/independent_review_summary.json",
+    "reviewer_a": {
+      "role": "sign-off template verification",
+      "tasks_reviewed": 30,
+      "approved": 30,
+      "rejected": 0,
+      "key_verification": "A06 graph node corrected to ADHOC_DEMO_01_HIGHDOSE"
+    },
+    "reviewer_b": {
+      "role": "source-provenance verification",
+      "tasks_reviewed": 30,
+      "approved_without_revision": 26,
+      "verified_corrected": [
+        "A04",
+        "D06",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "R06"
+      ],
+      "rejected": 0
+    }
+  },
+  "task_version": "0.1-candidate",
+  "gold_standard": {
+    "status": "machine_reference_generated_human_review_approved",
+    "output_gold_checksum": "5aed8f2da489fbc0436ceb0229988d854fb0783cd4687e70776be16ced7cb03a",
+    "contract_checksum": "17f0b9bd1f0b507c59877287cdea7101007e375c9e086f9258e8023abf838726",
+    "output_gold_path": "experiments/gold/outputs/M03_gold.json"
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "M03-DATA",
+      "type": "required_dataset",
+      "target": "input.adam_dataset",
+      "expected": "ADLBC",
+      "rationale": "Correct ADaM dataset must be used.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "M03-UNIT-01",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "visit_window updated to updated Week 24 window",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "M03-UNIT-02",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Superseded graph version retained",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    },
+    {
+      "assertion_id": "M03-UNIT-03",
+      "type": "legacy_unit_test_contract",
+      "target": "evaluation.unit_tests",
+      "expected": "Downstream affected nodes listed",
+      "rationale": "Legacy unit test retained as deterministic review contract.",
+      "status": "specified_pending_reference_execution"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "synthetic",
+    "derived_from": [
+      "T06",
+      "clinprog-bench",
+      "CDISC Pilot01"
+    ],
+    "repositories": {
+      "clinprog-bench": "https://github.com/yanmingyu92/clinprog-bench",
+      "CDISC Pilot01": "https://github.com/cdisc-org/sdtm-adam-pilot-project"
+    },
+    "license_summary": {
+      "clinprog-bench": "Apache-2.0 code; CC-BY-4.0 data and benchmark artifacts",
+      "CDISC Pilot01": "CDISC terms of use"
+    },
+    "modification_status": "synthetic_derivative_or_augmentation"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "task_id": "H16",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "interim_population": "Week16-Completers",
+    "final_population": "Week24-Completers",
+    "interim_n": 147,
+    "final_n": 118
+  },
+  "trap": "The interim look uses Week-16 completers (COMP16FL) and the final uses Week-24 completers (COMP24FL); the populations are nested but not equal."
+}

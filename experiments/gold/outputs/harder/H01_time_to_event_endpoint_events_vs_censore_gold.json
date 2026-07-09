@@ -1,0 +1,13 @@
+{
+  "task_id": "H01",
+  "computed_by": "experiments/tasks/author_harder_stratum.py",
+  "values": {
+    "population": "Safety",
+    "total_events": 152,
+    "total_censored": 102,
+    "placebo_events": 29,
+    "low_events": 62,
+    "high_events": 61
+  },
+  "trap": "Censored observations (CNSR==1) must not be counted as events; the event indicator is CNSR==0."
+}

@@ -1,0 +1,67 @@
+{
+  "task_id": "CC-07",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:58:28.466142",
+  "token_count_prompt": 647,
+  "token_count_completion": 1991,
+  "token_count_total": 2638,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": true,
+  "corner_case_trap_type": "intercurrent_event_counterfactual",
+  "time_seconds": 29.321617364883423,
+  "api_cost_usd": 0.002365,
+  "generated_code": "# ==============================================================================\n# Graph Reference: CC-07 — Treatment Switching — RPSFT Counterfactual Estimand\n# SAP Section: 12.7 - Intercurrent Events: Treatment Switching\n# Dataset: ADTTE\n# Population: ITT (ITTFL == \"Y\")\n# Analysis: RPSFT (Rank-Preserving Structural Failure Time) model\n# Estimand: Principal stratum estimand with counterfactual survival times\n# ==============================================================================\n\n# Load required libraries\nlibrary(survival)\nlibrary(dplyr)\nlibrary(rpsftm)  # For RPSFT analysis\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADTTE dataset\n# Note: In production, this would read from a SAS transport file or R data file\n# For this example, we simulate the data structure\nload(\"data/adtte.rda\")  # or read_xpt(\"adtte.xpt\")\n\n# Apply ITT population filter\nadtte_itt <- adtte %>%\n  filter(ITTFL == \"Y\") %>%\n  filter(PARAMCD == \"OS\")  # Overall Survival endpoint\n\n# ------------------------------------------------------------------------------\n# 2. Data Preparation for RPSFT\n# ------------------------------------------------------------------------------\n\n# The RPSFT model requires:\n# - Time to event (AVAL)\n# - Event indicator (EVENT = 1 if event occurred, 0 if censored)\n# - Treatment arm (TRT01PN: 0 = Placebo, 1 = Active)\n# - Time to switching (if applicable, 0 if never switched)\n# - Censoring indicator for switching\n\n# Create the switching time variable\n# In ADTTE, subjects who switched have a recorded switch date\n# For placebo subjects who crossed over, we need the time from randomization to switch\nadtte_itt <- adtte_itt %>%\n  mutate(\n    # Treatment indicator (0 = Placebo, 1 = Active)\n    treat = ifelse(TRT01PN == 0, 0, 1),\n    \n    # Time to switching (in days, 0 if never switched)\n    # EOSDYST = End of study day for treatment switch\n    switch_time = ifelse(!is.na(EOSDYST) & TRT01PN == 0, EOSDYST, 0),\n    \n    # Censoring indicator for switching\n    # 1 = switched, 0 = never switched\n    switched = ifelse(switch_time > 0, 1, 0),\n    \n    # Event indicator (1 = death, 0 = censored)\n    event = CNSR == 0,  # CNSR = 0 means event occurred\n    \n    # Survival time in days\n    time = AVAL\n  )\n\n# ------------------------------------------------------------------------------\n# 3. RPSFT Analysis\n# ------------------------------------------------------------------------------\n\n# The RPSFT model estimates the treatment effect adjusting for switching\n# It uses a g-estimation approach to find the counterfactual survival times\n\n# Fit RPSFT model\n# The model assumes that the treatment effect is proportional on the survival time scale\n# rpsftm() fits the model using the log-rank test as the estimating equation\n\nrpsft_model <- rpsftm(\n  formula = Surv(time, event) ~ treat + switch_time,\n  data = adtte_itt,\n  # Treatment effect parameter (psi) - estimated by the model\n  # The model searches for the psi that makes the counterfactual survival times\n  # independent of treatment assignment\n  treat = \"treat\",\n  # Time to switching\n  switch_time = \"switch_time\",\n  # Distribution for the counterfactual survival times\n  dist = \"weibull\",  # Weibull distribution for the baseline hazard\n  # Method for estimating the treatment effect\n  method = \"logrank\"  # Log-rank test as the estimating equation\n)\n\n# Summary of the RPSFT model\nsummary(rpsft_model)\n\n# ------------------------------------------------------------------------------\n# 4. Extract Counterfactual Survival Times\n# ------------------------------------------------------------------------------\n\n# The RPSFT model provides counterfactual survival times\n# These are the survival times that would have been observed if no switching occurred\n\n# Get the counterfactual survival times\ncounterfactual_times <- rpsft_model$counterfactual\n\n# Add counterfactual times to the dataset\nadtte_itt$counterfactual_time <- counterfactual_times\n\n# ------------------------------------------------------------------------------\n# 5. Kaplan-Meier Estimates for Counterfactual Data\n# ------------------------------------------------------------------------------\n\n# Fit KM curves for the counterfactual survival times\nkm_counterfactual <- survfit(\n  Surv(counterfactual_time, event) ~ treat,\n  data = adtte_itt\n)\n\n# Fit KM curves for the observed data (for comparison)\nkm_observed <- survfit(\n  Surv(time, event) ~ treat,\n  data = adtte_itt\n)\n\n# ------------------------------------------------------------------------------\n# 6. Treatment Effect Estimates\n# ------------------------------------------------------------------------------\n\n# Extract the treatment effect estimate (psi)\npsi_estimate <- coef(rpsft_model)\npsi_ci <- confint(rpsft_model)\n\n# The treatment effect on the hazard scale (for the counterfactual estimand)\n# Using Cox proportional hazards model on counterfactual times\ncox_counterfactual <- coxph(\n  Surv(counterfactual_time, event) ~ treat,\n  data = adtte_itt\n)\n\n# Extract hazard ratio and confidence interval\nhr_estimate <- exp(coef(cox_counterfactual))\nhr_ci <- exp(confint(cox_counterfactual))\n\n# ------------------------------------------------------------------------------\n# 7. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Create a summary table for the output\nresults_table <- data.frame(\n  Parameter = c(\n    \"RPSFT Treatment Effect (psi)\",\n    \"Counterfactual Hazard Ratio\",\n    \"Observed Hazard Ratio\"\n  ),\n  Estimate = c(\n    round(psi_estimate, 3),\n    round(hr_estimate, 3),\n    round(exp(coef(coxph(Surv(time, event) ~ treat, data = adtte_itt))), 3)\n  ),\n  CI_Lower = c(\n    round(psi_ci[1], 3),\n    round(hr_ci[1], 3),\n    round(exp(confint(coxph(Surv(time, event) ~ treat, data = adtte_itt)))[1], 3)\n  ),\n  CI_Upper = c(\n    round(psi_ci[2], 3),\n    round(hr_ci[2], 3),\n    round(exp(confint(coxph(Surv(time, event) ~ treat, data = adtte_itt)))[2], 3)\n  )\n)\n\n# Print results\ncat(\"\\n========================================\\n\")\ncat(\"RPSFT Analysis Results\\n\")\ncat(\"========================================\\n\")\nprint(results_table)\n\n# ------------------------------------------------------------------------------\n# 8. Visualization (Optional)\n# ------------------------------------------------------------------------------\n\n# Plot KM curves for observed and counterfactual data\npar(mfrow = c(1, 2))\n\n# Observed KM curves\nplot(km_observed, \n     col = c(\"blue\", \"red\"),\n     lty = c(1, 1),\n     xlab = \"Time (days)\",\n     ylab = \"Survival Probability\",\n     main = \"Observed Survival\",\n     xlim = c(0, max(adtte_itt$time)))\nlegend(\"bottomleft\", \n       legend = c(\"Placebo\", \"Active\"),\n       col = c(\"blue\", \"red\"),\n       lty = 1)\n\n# Counterfactual KM curves\nplot(km_counterfactual, \n     col = c(\"blue\", \"red\"),\n     lty = c(1, 1),\n     xlab = \"Time (days)\",\n     ylab = \"Survival Probability\",\n     main = \"Counterfactual Survival (RPSFT Adjusted)\",\n     xlim = c(0, max(adtte_itt$counterfactual_time)))\nlegend(\"bottomleft\", \n       legend = c(\"Placebo\", \"Active\"),\n       col = c(\"blue\", \"red\"),\n       lty = 1)\n\n# ------------------------------------------------------------------------------\n# Unit Test Assertions\n# ------------------------------------------------------------------------------\n\n# Test 1: Population filter applied correctly\nstopifnot(all(adtte_itt$ITTFL == \"Y\"))\n\n# Test 2: Only OS endpoint included\nstopifnot(all(adtte_itt$PARAMCD == \"OS\"))\n\n# Test 3: Treatment indicator is binary (0 or 1)\nstopifnot(all(adtte_itt$treat %in% c(0, 1)))\n\n# Test 4: Switching time is non-negative\nstopifnot(all(adtte_itt$switch_time >= 0))\n\n# Test 5: Event indicator is binary\nstopifnot(all(adtte_itt$event %in% c(TRUE, FALSE)))\n\n# Test 6: RPSFT model converged\nstopifnot(!is.na(psi_estimate))\n\n# Test 7: Counterfactual times are non-negative\nstopifnot(all(adtte_itt$counterfactual_time >= 0, na.rm = TRUE))\n\n# Test 8: Hazard ratio is positive\nstopifnot(hr_estimate > 0)\n\ncat(\"\\nAll unit tests passed.\\n\")",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "Counterfactual survival times computed for all 12 crossover subjects",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Acceleration factor psi is within [0, 2] range",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Counterfactual times >= original progression times (sanity)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "RPSFT-adjusted HR differs from naive ITT HR",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both ITT and RPSFT results reported (primary + supportive)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Crossover subjects identified via CROSSFL='Y'",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Primary analysis labeled as RPSFT (not ITT)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

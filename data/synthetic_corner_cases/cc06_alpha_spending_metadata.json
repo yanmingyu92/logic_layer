@@ -1,0 +1,21 @@
+{
+  "task_id": "CC-06",
+  "study_id": "CDISCPILOT01",
+  "interim_analysis": {
+    "information_fraction": 0.5,
+    "spending_function": "O'Brien-Fleming (Lan-DeMets)",
+    "alpha_nominal": 0.05,
+    "alpha_interim": 0.003,
+    "interim_p_value": 0.12,
+    "interim_decision": "Do not reject H0 — continue to final analysis",
+    "boundary_crossed": false
+  },
+  "final_analysis": {
+    "alpha_remaining": 0.047,
+    "alpha_final_adjusted": 0.047,
+    "note": "Final alpha adjusted from 0.05 to 0.047 per Lan-DeMets O'Brien-Fleming spending",
+    "trap_p_value": 0.048,
+    "correct_decision_at_trap": "NOT significant (p=0.048 > alpha_final=0.047)",
+    "wrong_decision_at_trap": "Significant (using unadjusted alpha=0.05)"
+  }
+}

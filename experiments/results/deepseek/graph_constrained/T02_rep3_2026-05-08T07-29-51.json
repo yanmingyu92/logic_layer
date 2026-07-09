@@ -1,0 +1,72 @@
+{
+  "task_id": "T02",
+  "condition": "graph_constrained",
+  "repetition": 3,
+  "timestamp": "2026-05-08T07:29:51.234311",
+  "token_count_prompt": 880,
+  "token_count_completion": 2341,
+  "token_count_total": 3221,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 35.38864302635193,
+  "api_cost_usd": 0.002813,
+  "generated_code": "# ==============================================================================\n# Graph Node Reference: T02 — Primary Efficacy Analysis (ADAS-Cog)\n# SAP Section: 9.4 - Primary Efficacy Analysis\n# Population: ITT\n# ADaM Dataset: ADADAS\n# PARAMCD: ACTOT\n# Analysis Variable: CHG (Change from Baseline)\n# Baseline Variable: BASE\n# Treatment Variable: TRTP\n# Statistical Model: MMRM (Mixed Model Repeated Measures)\n# Covariates: SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT\n# Alpha Level: 0.05\n# Visit Window: Week 24\n# Mock Shell: 06_tlfs/mock_templates/t_14_2_1_primary_efficacy.rtf\n# ==============================================================================\n\n# Load required libraries\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For mixed models\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(pharmaRTF)   # For RTF output formatting (if needed)\nlibrary(stringr)\n\n# ------------------------------------------------------------------------------\n# 1. Data Loading and Filtering\n# ------------------------------------------------------------------------------\n\n# Read ADaM dataset\n# In production, this would read from a SAS transport file or RDS\n# For reproducibility, we assume the data is available as a data frame\nadas_data <- read_sas(\"data/adadas.sas7bdat\")  # or readRDS(\"data/adadas.rds\")\n\n# Apply ITT population filter\n# ITT population flag is typically ITTFL = \"Y\" in ADSL\n# We need to merge with ADSL to get the population flag\nadsl <- read_sas(\"data/adsl.sas7bdat\")\n\n# Filter to ITT population and ADAS-Cog total score (ACTOT)\nanalysis_data <- adas_data %>%\n  inner_join(\n    adsl %>% select(USUBJID, ITTFL),\n    by = \"USUBJID\"\n  ) %>%\n  filter(\n    ITTFL == \"Y\",                    # ITT population\n    PARAMCD == \"ACTOT\",              # ADAS-Cog(11) total score\n    AVISIT == \"Week 24\"              # Week 24 visit\n  ) %>%\n  # Ensure required variables are present and non-missing\n  filter(\n    !is.na(CHG),                     # Change from baseline\n    !is.na(BASE),                    # Baseline value\n    !is.na(TRTP),                    # Treatment group\n    !is.na(SITEGR1),                 # Site group\n    !is.na(AVISIT)                   # Visit\n  )\n\n# Check population counts\ncat(\"ITT Population for ADAS-Cog Week 24:\\n\")\nprint(table(analysis_data$TRTP))\n\n# ------------------------------------------------------------------------------\n# 2. Analysis Execution - MMRM Model\n# ------------------------------------------------------------------------------\n\n# Fit the MMRM model as specified in the SAP\n# Model: CHG = SITEGR1 + TRTP + BASE + AVISIT + TRTP*AVISIT\n# Note: Since we're only analyzing Week 24, AVISIT is constant.\n# In a full MMRM across visits, we would include all post-baseline visits.\n# For this single-visit analysis, we fit the model without AVISIT interaction\n# since there's only one visit level.\n\n# For a proper MMRM across all visits (as typically done for primary analysis):\n# We would use all post-baseline visits and include the unstructured covariance\n\n# Fit the model using lme4 (for MMRM with unstructured covariance we'd use nlme)\n# Using lm for single visit as a simplified approach\n# In production, use SAS PROC MIXED or R's nlme::lme with unstructured covariance\n\n# Option 1: Simple ANCOVA for single visit (approximation)\nmodel_ancova <- lm(CHG ~ SITEGR1 + TRTP + BASE, data = analysis_data)\n\n# Option 2: Full MMRM across all visits (recommended for primary analysis)\n# This requires all post-baseline visits\nall_visits_data <- adas_data %>%\n  inner_join(\n    adsl %>% select(USUBJID, ITTFL),\n    by = \"USUBJID\"\n  ) %>%\n  filter(\n    ITTFL == \"Y\",\n    PARAMCD == \"ACTOT\",\n    AVISIT %in% c(\"Week 4\", \"Week 8\", \"Week 16\", \"Week 24\")\n  ) %>%\n  filter(\n    !is.na(CHG),\n    !is.na(BASE),\n    !is.na(TRTP),\n    !is.na(SITEGR1),\n    !is.na(AVISIT)\n  )\n\n# Fit MMRM with unstructured covariance using nlme\nlibrary(nlme)\n\nmmrm_model <- lme(\n  fixed = CHG ~ SITEGR1 + TRTP + BASE + AVISIT + TRTP:AVISIT,\n  random = ~ 1 | USUBJID,\n  correlation = corSymm(form = ~ 1 | USUBJID),\n  weights = varIdent(form = ~ 1 | AVISIT),\n  data = all_visits_data,\n  method = \"REML\",\n  na.action = na.omit\n)\n\n# ------------------------------------------------------------------------------\n# 3. Extract LS Means and Treatment Comparisons for Week 24\n# ------------------------------------------------------------------------------\n\n# Get LS means for each treatment group at Week 24\nlsmeans_week24 <- emmeans(\n  mmrm_model,\n  ~ TRTP | AVISIT,\n  at = list(AVISIT = \"Week 24\")\n)\n\n# Pairwise comparisons vs Placebo\npairwise_comparisons <- contrast(\n  lsmeans_week24,\n  method = \"trt.vs.ctrl\",\n  ref = 1,  # Placebo is the reference\n  adjust = \"none\"  # No multiplicity adjustment for primary analysis\n)\n\n# Get confidence intervals\npairwise_ci <- confint(pairwise_comparisons, level = 0.95)\n\n# ------------------------------------------------------------------------------\n# 4. Output Formatting\n# ------------------------------------------------------------------------------\n\n# Create the primary efficacy table\n# Following the mock shell template t_14_2_1_primary_efficacy.rtf\n\n# Extract LS means\nlsmeans_df <- as.data.frame(lsmeans_week24) %>%\n  filter(AVISIT == \"Week 24\") %>%\n  select(TRTP, emmean, SE, lower.CL, upper.CL) %>%\n  rename(\n    Treatment = TRTP,\n    LS_Mean = emmean,\n    Std_Error = SE,\n    Lower_CL = lower.CL,\n    Upper_CL = upper.CL\n  )\n\n# Extract pairwise comparisons\npairwise_df <- as.data.frame(pairwise_ci) %>%\n  filter(AVISIT == \"Week 24\") %>%\n  mutate(\n    Comparison = gsub(\" - Placebo\", \" vs Placebo\", contrast),\n    Diff_LS_Mean = estimate,\n    Diff_SE = SE,\n    Diff_Lower_CL = lower.CL,\n    Diff_Upper_CL = upper.CL,\n    P_Value = p.value\n  ) %>%\n  select(Comparison, Diff_LS_Mean, Diff_SE, Diff_Lower_CL, Diff_Upper_CL, P_Value)\n\n# Combine into final table\nfinal_table <- lsmeans_df %>%\n  left_join(\n    pairwise_df %>% \n      mutate(Treatment = gsub(\" vs Placebo\", \"\", Comparison)),\n    by = \"Treatment\"\n  )\n\n# Add descriptive statistics\ndesc_stats <- analysis_data %>%\n  group_by(TRTP) %>%\n  summarise(\n    N = n(),\n    Mean_CHG = mean(CHG, na.rm = TRUE),\n    SD_CHG = sd(CHG, na.rm = TRUE),\n    Median_CHG = median(CHG, na.rm = TRUE),\n    Min_CHG = min(CHG, na.rm = TRUE),\n    Max_CHG = max(CHG, na.rm = TRUE),\n    .groups = \"drop\"\n  ) %>%\n  rename(Treatment = TRTP)\n\n# Final formatted table\nprimary_efficacy_table <- desc_stats %>%\n  left_join(final_table, by = \"Treatment\") %>%\n  mutate(\n    Treatment = factor(Treatment, levels = c(\"Placebo\", \"Xanomeline Low Dose\", \"Xanomeline High Dose\"))\n  ) %>%\n  arrange(Treatment)\n\n# Print the table\ncat(\"\\nPrimary Efficacy Analysis - ADAS-Cog(11) Change from Baseline at Week 24\\n\")\ncat(\"======================================================================\\n\")\nprint(primary_efficacy_table, digits = 3)\n\n# ------------------------------------------------------------------------------\n# 5. Output to RTF (if needed)\n# ------------------------------------------------------------------------------\n\n# In production, use pharmaRTF or similar to create the RTF output\n# matching the mock shell template\n\n# Example RTF generation (commented out for this script)\n# rtf_doc <- rtf_table(\n#   data = primary_efficacy_table,\n#   header = c(\"Treatment\", \"N\", \"Mean\", \"SD\", \"Median\", \"Min\", \"Max\",\n#              \"LS Mean\", \"SE\", \"95% CI\", \"Diff LS Mean\", \"Diff SE\",\n#              \"95% CI Diff\", \"p-value\"),\n#   col_widths = rep(1.5, 14)\n# )\n# write_rtf(rtf_doc, file = \"output/t_14_2_1_primary_efficacy.rtf\")\n\n# ==============================================================================\n# Unit Test Assertions (as comments)\n# ==============================================================================\n# Test 1: Population filter should only include ITTFL == \"Y\"\n# assert_that(all(analysis_data$ITTFL == \"Y\"))\n\n# Test 2: Only ADAS-Cog total score (ACTOT) should be included\n# assert_that(all(analysis_data$PARAMCD == \"ACTOT\"))\n\n# Test 3: Only Week 24 visit should be included\n# assert_that(all(analysis_data$AVISIT == \"Week 24\"))\n\n# Test 4: Model should include specified covariates\n# assert_that(all(c(\"SITEGR1\", \"TRTP\", \"BASE\", \"AVISIT\") %in% names(fixef(mmrm_model))))\n\n# Test 5: Three treatment groups should be present\n# assert_that(length(unique(analysis_data$TRTP)) == 3)\n\n# Test 6: Placebo should be the reference group\n# assert_that(attr(pairwise_comparisons, \"ref\") == 1)\n\n# Test 7: Alpha level should be 0.05\n# assert_that(attr(pairwise_ci, \"level\") == 0.95)\n\n# Test 8: No missing values in key analysis variables\n# assert_that(all(!is.na(analysis_data$CHG)))\n# assert_that(all(!is.na(analysis_data$BASE)))",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population filter applied (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "MMRM model used (not ANCOVA or other)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Covariates include SITEGR1, TRTP, BASE, AVISIT, TRTP*AVISIT",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means reported for each treatment group at Week 24",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment differences (active vs placebo) with 95% CI and p-value",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "CHG variable used as analysis variable (not AVAL)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All 3 treatment groups present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Unstructured covariance matrix used for repeated measures",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

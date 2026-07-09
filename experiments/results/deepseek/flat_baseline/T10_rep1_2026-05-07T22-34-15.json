@@ -1,0 +1,72 @@
+{
+  "task_id": "T10",
+  "condition": "flat_baseline",
+  "repetition": 1,
+  "timestamp": "2026-05-07T22:34:15.037939",
+  "token_count_prompt": 621,
+  "token_count_completion": 2285,
+  "token_count_total": 2906,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 31.680561065673828,
+  "api_cost_usd": 0.002681,
+  "generated_code": "# ==============================================================================\n# T10: QC Log Review and Discrepancy Identification\n# ==============================================================================\n# This script reviews a SAS log file from a TLF production run, identifies\n# errors, warnings, uninitialized variables, and logic discrepancies, and\n# classifies severity with recommended fixes.\n#\n# Note: This is a quality control task. No SAP-specified model or dataset is\n# provided. The script reads a SAS log file and performs pattern-based analysis.\n# ==============================================================================\n\n# --- Load required libraries ---\nlibrary(tidyverse)   # For data manipulation and string operations\nlibrary(stringr)     # For regex pattern matching\nlibrary(lubridate)   # For timestamp handling (if needed)\n\n# --- 1. Read the SAS log file ---\n# Replace 'path/to/sas_log.log' with the actual file path\nlog_file_path <- \"path/to/sas_log.log\"\n\n# Read all lines from the log file\nlog_lines <- readLines(log_file_path, warn = FALSE)\n\n# Convert to a data frame for easier processing\nlog_df <- tibble(\n  line_number = seq_along(log_lines),\n  text = log_lines\n)\n\n# --- 2. Define patterns for different log message types ---\npatterns <- list(\n  error = \"^(ERROR|FATAL):\",\n  warning = \"^WARNING:\",\n  uninitialized = \"uninitialized\",\n  note = \"^NOTE:\",\n  numeric_conversion = \"invalid numeric data\",\n  division_by_zero = \"division by zero\",\n  missing_value = \"missing value\",\n  merge_conflict = \"MERGE statement has more than one data set with repeats of BY values\",\n  variable_not_found = \"Variable [A-Za-z_][A-Za-z0-9_]* not found\",\n  data_set_not_found = \"data set [A-Za-z_][A-Za-z0-9_]* does not exist\",\n  observation_outside = \"observations outside the range\",\n  mathematical_op = \"mathematical operation could not be performed\"\n)\n\n# --- 3. Classify each line ---\nclassify_log_line <- function(text) {\n  classifications <- c()\n  \n  if (str_detect(text, patterns$error)) {\n    classifications <- c(classifications, \"ERROR\")\n  }\n  if (str_detect(text, patterns$warning)) {\n    classifications <- c(classifications, \"WARNING\")\n  }\n  if (str_detect(text, patterns$uninitialized)) {\n    classifications <- c(classifications, \"UNINITIALIZED\")\n  }\n  if (str_detect(text, patterns$note)) {\n    classifications <- c(classifications, \"NOTE\")\n  }\n  if (str_detect(text, patterns$numeric_conversion)) {\n    classifications <- c(classifications, \"NUMERIC_CONVERSION\")\n  }\n  if (str_detect(text, patterns$division_by_zero)) {\n    classifications <- c(classifications, \"DIVISION_BY_ZERO\")\n  }\n  if (str_detect(text, patterns$missing_value)) {\n    classifications <- c(classifications, \"MISSING_VALUE\")\n  }\n  if (str_detect(text, patterns$merge_conflict)) {\n    classifications <- c(classifications, \"MERGE_CONFLICT\")\n  }\n  if (str_detect(text, patterns$variable_not_found)) {\n    classifications <- c(classifications, \"VARIABLE_NOT_FOUND\")\n  }\n  if (str_detect(text, patterns$data_set_not_found)) {\n    classifications <- c(classifications, \"DATASET_NOT_FOUND\")\n  }\n  if (str_detect(text, patterns$observation_outside)) {\n    classifications <- c(classifications, \"OBSERVATION_OUTSIDE\")\n  }\n  if (str_detect(text, patterns$mathematical_op)) {\n    classifications <- c(classifications, \"MATHEMATICAL_OP\")\n  }\n  \n  if (length(classifications) == 0) {\n    return(\"OTHER\")\n  }\n  return(paste(classifications, collapse = \"; \"))\n}\n\nlog_df <- log_df %>%\n  mutate(\n    classification = map_chr(text, classify_log_line)\n  )\n\n# --- 4. Filter to relevant lines (errors, warnings, uninitialized, etc.) ---\nissues_df <- log_df %>%\n  filter(classification != \"OTHER\" & classification != \"NOTE\") %>%\n  mutate(\n    severity = case_when(\n      str_detect(classification, \"ERROR\") ~ \"CRITICAL\",\n      str_detect(classification, \"WARNING\") ~ \"HIGH\",\n      str_detect(classification, \"UNINITIALIZED\") ~ \"MEDIUM\",\n      str_detect(classification, \"MERGE_CONFLICT\") ~ \"HIGH\",\n      str_detect(classification, \"VARIABLE_NOT_FOUND\") ~ \"HIGH\",\n      str_detect(classification, \"DATASET_NOT_FOUND\") ~ \"CRITICAL\",\n      str_detect(classification, \"DIVISION_BY_ZERO\") ~ \"MEDIUM\",\n      str_detect(classification, \"NUMERIC_CONVERSION\") ~ \"MEDIUM\",\n      str_detect(classification, \"MISSING_VALUE\") ~ \"LOW\",\n      str_detect(classification, \"OBSERVATION_OUTSIDE\") ~ \"MEDIUM\",\n      str_detect(classification, \"MATHEMATICAL_OP\") ~ \"MEDIUM\",\n      TRUE ~ \"LOW\"\n    )\n  )\n\n# --- 5. Generate recommendations based on issue type ---\ngenerate_recommendation <- function(classification) {\n  recs <- c()\n  \n  if (str_detect(classification, \"ERROR\")) {\n    recs <- c(recs, \"Investigate immediately. Check data integrity and program logic.\")\n  }\n  if (str_detect(classification, \"WARNING\")) {\n    recs <- c(recs, \"Review warning context. May indicate data issues or logic flaws.\")\n  }\n  if (str_detect(classification, \"UNINITIALIZED\")) {\n    recs <- c(recs, \"Initialize all variables before use. Check for typos in variable names.\")\n  }\n  if (str_detect(classification, \"NUMERIC_CONVERSION\")) {\n    recs <- c(recs, \"Use INPUT() function with proper informat. Check for character values in numeric fields.\")\n  }\n  if (str_detect(classification, \"DIVISION_BY_ZERO\")) {\n    recs <- c(recs, \"Add conditional logic to avoid division by zero (e.g., IF denominator > 0).\")\n  }\n  if (str_detect(classification, \"MISSING_VALUE\")) {\n    recs <- c(recs, \"Handle missing values explicitly. Consider using COALESCE or conditional logic.\")\n  }\n  if (str_detect(classification, \"MERGE_CONFLICT\")) {\n    recs <- c(recs, \"Ensure unique BY values in at least one dataset. Use PROC SORT NODUPKEY or DATA step merge with proper handling.\")\n  }\n  if (str_detect(classification, \"VARIABLE_NOT_FOUND\")) {\n    recs <- c(recs, \"Check variable spelling and dataset contents. Verify variable exists in referenced dataset.\")\n  }\n  if (str_detect(classification, \"DATASET_NOT_FOUND\")) {\n    recs <- c(recs, \"Verify dataset name and library reference. Check if dataset was created in previous step.\")\n  }\n  if (str_detect(classification, \"OBSERVATION_OUTSIDE\")) {\n    recs <- c(recs, \"Review array bounds. Ensure indices are within defined array dimensions.\")\n  }\n  if (str_detect(classification, \"MATHEMATICAL_OP\")) {\n    recs <- c(recs, \"Check for invalid mathematical operations (e.g., LOG of negative number). Add conditional checks.\")\n  }\n  \n  if (length(recs) == 0) {\n    return(\"Review context and determine appropriate action.\")\n  }\n  return(paste(recs, collapse = \" \"))\n}\n\nissues_df <- issues_df %>%\n  mutate(\n    recommendation = map_chr(classification, generate_recommendation)\n  )\n\n# --- 6. Summarize findings ---\nsummary_table <- issues_df %>%\n  group_by(severity, classification) %>%\n  summarise(\n    count = n(),\n    .groups = \"drop\"\n  ) %>%\n  arrange(severity, desc(count))\n\n# --- 7. Output results ---\ncat(\"========================================\\n\")\ncat(\"SAS Log QC Review - Discrepancy Report\\n\")\ncat(\"========================================\\n\\n\")\n\ncat(\"Summary by Severity and Type:\\n\")\nprint(summary_table, n = Inf)\n\ncat(\"\\n\\nDetailed Issues (first 20):\\n\")\nissues_df %>%\n  select(line_number, severity, classification, text, recommendation) %>%\n  head(20) %>%\n  print(n = Inf)\n\ncat(\"\\n\\nTotal issues found: \", nrow(issues_df), \"\\n\")\ncat(\"Critical: \", sum(issues_df$severity == \"CRITICAL\"), \"\\n\")\ncat(\"High: \", sum(issues_df$severity == \"HIGH\"), \"\\n\")\ncat(\"Medium: \", sum(issues_df$severity == \"MEDIUM\"), \"\\n\")\ncat(\"Low: \", sum(issues_df$severity == \"LOW\"), \"\\n\")\n\n# --- 8. Optional: Write results to CSV ---\n# write_csv(issues_df, \"sas_log_qc_results.csv\")\n# write_csv(summary_table, \"sas_log_qc_summary.csv\")\n\n# ==============================================================================\n# Unit Test Assertions (commented)\n# ==============================================================================\n# Test 1: Log file should be read successfully\n# assert_that(length(log_lines) > 0, msg = \"Log file is empty or not found\")\n\n# Test 2: Classification should identify at least some lines\n# assert_that(nrow(issues_df) > 0, msg = \"No issues identified in log file\")\n\n# Test 3: Severity should be one of CRITICAL, HIGH, MEDIUM, LOW\n# assert_that(all(issues_df$severity %in% c(\"CRITICAL\", \"HIGH\", \"MEDIUM\", \"LOW\")),\n#             msg = \"Invalid severity classification\")\n\n# Test 4: Each issue should have a recommendation\n# assert_that(all(!is.na(issues_df$recommendation) & issues_df$recommendation != \"\"),\n#             msg = \"Missing recommendation for some issues\")\n\n# Test 5: Summary table should have correct structure\n# assert_that(all(c(\"severity\", \"classification\", \"count\") %in% names(summary_table)),\n#             msg = \"Summary table missing required columns\")",
+  "unit_test_results": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "All ERROR messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "All WARNING messages identified",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Uninitialized variable notes flagged",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Merge discrepancies noted (many-to-many, no match)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Severity correctly classified per issue type",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Fix recommendations are actionable and specific",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "No false positives (non-issues flagged as problems)",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Line numbers referenced for each finding",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}

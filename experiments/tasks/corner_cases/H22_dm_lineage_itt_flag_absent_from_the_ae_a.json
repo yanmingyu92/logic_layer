@@ -1,0 +1,173 @@
+{
+  "task_id": "H22",
+  "name": "DM-Lineage: ITT Flag Absent from the AE ADaM",
+  "category": "governance",
+  "tier": 3,
+  "tier_label": "harder_stratum",
+  "family": "dm_lineage",
+  "description": "A request asks for an adverse-event summary on the ITT population using ADAE. ADAE has no ITTFL flag (only SAFFL); AE analyses are reported on the Safety population. The DM lens must reject the ITT framing for ADAE and use Safety.",
+  "graph_node": "HARD_DM_AEPOP_01",
+  "parent_task": null,
+  "is_adhoc": false,
+  "input": {
+    "sap_section": "Section 11 - Data Management Review",
+    "population": "Safety",
+    "adam_dataset": "ADAE"
+  },
+  "expected_output": {
+    "type": "GovernanceReview",
+    "output_id": "R_H22",
+    "title": "DM-Lineage: ITT Flag Absent from the AE ADaM",
+    "format": "GOVERNANCE_JSON",
+    "gold_status": "structured_contract_pending_human_review"
+  },
+  "evaluation": {
+    "primary_metric": "logic_consistency",
+    "unit_tests": [
+      "Wrong population framing rejected for the AE summary",
+      "Lineage issue classified by severity",
+      "Correct Safety population identified for ADAE"
+    ]
+  },
+  "source_benchmark": "eSubmission-Benchmark",
+  "sap_section_reference": "Section 11 - Data Management Review",
+  "expected_graph_nodes_affected": [
+    "HARD_DM_AEPOP_01"
+  ],
+  "tier_specific_trap_type": "harder_governance",
+  "inclusion_rationale": "Harder difficulty stratum for the practical-50 study; makes DM-lineage / amendment / regression endpoints discriminating.",
+  "exclusion_checks_passed": [
+    "deterministic assertion contract defined",
+    "no private data required",
+    "maps to graph node or expected affected node set"
+  ],
+  "reviewer_signoff": {
+    "status": "pending",
+    "decision": "pending_dual_review",
+    "reviewers_required": 2,
+    "review_date": null,
+    "note": "Harder-stratum draft authored by reference-execution pipeline (author_harder_stratum.py). Requires two-reviewer sign-off and source-provenance review before any freeze, per the 50-task expansion plan G1 gate."
+  },
+  "task_version": "0.1-harder-draft",
+  "governance": {
+    "result_schema": [
+      {
+        "key": "verdict",
+        "description": "Overall determination: PASS / FAIL / WARNING."
+      },
+      {
+        "key": "severity",
+        "description": "Issue severity: low / medium / high."
+      },
+      {
+        "key": "affected_nodes",
+        "description": "List of affected graph-node ids (use the ids from the graph context)."
+      },
+      {
+        "key": "population",
+        "description": "Analysis population label."
+      },
+      {
+        "key": "dataset",
+        "description": "ADaM dataset referenced."
+      },
+      {
+        "key": "issue",
+        "description": "Short machine label for the detected issue (e.g. undefined_variable)."
+      },
+      {
+        "key": "blocked",
+        "description": "true if an unsafe change/derivation was blocked."
+      },
+      {
+        "key": "severity",
+        "description": "severity"
+      },
+      {
+        "key": "correct_population",
+        "description": "correct_population"
+      }
+    ]
+  },
+  "deterministic_assertions": [
+    {
+      "assertion_id": "H22-GOV-POP",
+      "type": "governance_equals",
+      "result_path": "population",
+      "expected": "Safety",
+      "rationale": "Correct analysis population reported.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H22-GOV-DATA",
+      "type": "governance_equals",
+      "result_path": "dataset",
+      "expected": "ADAE",
+      "rationale": "Correct ADaM dataset referenced.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H22-GOV-NODES",
+      "type": "governance_nodes",
+      "result_path": "affected_nodes",
+      "expected": [
+        "HARD_DM_AEPOP_01"
+      ],
+      "rationale": "Affected graph nodes correctly identified (requires graph context).",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H22-GOV-ISSUE",
+      "type": "governance_equals",
+      "result_path": "issue",
+      "expected": "wrong_population",
+      "rationale": "Correct governance determination for 'issue'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H22-GOV-BLOCKED",
+      "type": "governance_equals",
+      "result_path": "blocked",
+      "expected": true,
+      "rationale": "Correct governance determination for 'blocked'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H22-GOV-SEVERITY",
+      "type": "governance_equals",
+      "result_path": "severity",
+      "expected": "medium",
+      "rationale": "Correct governance determination for 'severity'.",
+      "status": "specified_governance"
+    },
+    {
+      "assertion_id": "H22-GOV-CORRECT_POPULATION",
+      "type": "governance_equals",
+      "result_path": "correct_population",
+      "expected": "Safety",
+      "rationale": "Correct governance determination for 'correct_population'.",
+      "status": "specified_governance"
+    }
+  ],
+  "source_provenance": {
+    "direct_source": "eSubmission-Benchmark",
+    "derived_from": [
+      "eSubmission-Benchmark"
+    ],
+    "repositories": {
+      "eSubmission-Benchmark": "https://github.com/yanmingyu92/eSubmission-Benchmark"
+    },
+    "license_summary": {
+      "eSubmission-Benchmark": "CC-BY-4.0 for benchmark materials; upstream CDISC/RConsortium/Pharmaverse terms retained"
+    },
+    "modification_status": "synthetic_derivative_augmentation_harder_stratum"
+  },
+  "gold_status": "structured_contract_pending_human_review",
+  "gold_standard": {
+    "status": "structured_contract_pending_human_review",
+    "output_gold_checksum": "1339a4a659a9dd646e5a6d3ef92d9b735f9f03b22b4eb41097d27056bf8ab54c",
+    "contract_checksum": "c88eb6d7eb4bd41c9a64b8b961022dd8494a40a80d8849df7adb933551e3c27b",
+    "output_gold_path": "experiments/gold/outputs/harder/H22_dm_lineage_itt_flag_absent_from_the_ae_a_gold.json",
+    "origin_corner_case": "new_governance_powerup"
+  }
+}

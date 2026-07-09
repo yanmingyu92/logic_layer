@@ -1,0 +1,67 @@
+{
+  "task_id": "T08",
+  "condition": "flat_baseline",
+  "repetition": 2,
+  "timestamp": "2026-05-08T07:45:41.893591",
+  "token_count_prompt": 627,
+  "token_count_completion": 1987,
+  "token_count_total": 2614,
+  "logic_consistency_score": 1.0,
+  "exact_match_score": 0.0,
+  "adhoc_delta_loc": null,
+  "parent_logic_preserved": null,
+  "corner_case_pass": null,
+  "corner_case_trap_type": null,
+  "time_seconds": 29.534544229507446,
+  "api_cost_usd": 0.002355,
+  "generated_code": "# ==============================================================================\n# Graph Reference: T08 — Subgroup Analysis (Age Group)\n# SAP Reference: Section 9.5 - Subgroup Analyses\n# Dataset: ADADAS\n# Population: ITT\n# Analysis: MMRM within each age subgroup with treatment-by-subgroup interaction\n# ==============================================================================\n\n# ---- 1. Load required libraries ----\nlibrary(dplyr)\nlibrary(tidyr)\nlibrary(lme4)        # For MMRM (mixed model)\nlibrary(emmeans)     # For LS means and contrasts\nlibrary(broom)       # For tidy model output\nlibrary(ggplot2)     # For forest plot (optional, but good practice)\n\n# ---- 2. Load and filter data ----\n# Read ADADAS dataset (adjust path as needed)\nadadas <- readRDS(\"data/ADADAS.rds\")  # or read.csv(\"ADADAS.csv\")\n\n# Apply ITT population filter\n# ITTFL == \"Y\" indicates ITT population\n# Also filter for primary efficacy parameter (PARAMCD == \"ACTOT\" or similar)\n# and post-baseline visits (AVISITN > 0)\n# Note: Confirm PARAMCD from data dictionary; common primary is \"ACTOT\"\nadadas_itt <- adadas %>%\n  filter(\n    ITTFL == \"Y\",\n    PARAMCD == \"ACTOT\",  # Primary efficacy parameter\n    AVISITN > 0,         # Post-baseline visits\n    !is.na(AVAL),        # Non-missing analysis values\n    !is.na(BASE)         # Non-missing baseline\n  )\n\n# ---- 3. Create age group variable ----\n# AGE is assumed to be in years\n# Create subgroup: <65 and >=65\nadadas_itt <- adadas_itt %>%\n  mutate(\n    AGEGR = ifelse(AGE < 65, \"<65\", \">=65\"),\n    AGEGR = factor(AGEGR, levels = c(\"<65\", \">=65\")),\n    TRTP = factor(TRTP),  # Treatment group (e.g., Placebo, Xanomeline)\n    AVISIT = factor(AVISIT)  # Visit factor for MMRM\n  )\n\n# ---- 4. MMRM within each age subgroup ----\n# Model: CHG ~ TRTP + AVISIT + TRTP:AVISIT + BASE + BASE:AVISIT\n# with unstructured covariance (using lme4 with random intercept + slope)\n# Note: For true unstructured covariance, use nlme::lme() or mmrm package\n# Here we use lme4 with random intercept per subject as a practical approximation\n\nrun_mmrm_subgroup <- function(data, age_group) {\n  sub_data <- data %>% filter(AGEGR == age_group)\n  \n  # Fit MMRM\n  # Using lme4: random intercept for USUBJID\n  # Fixed effects: TRTP, AVISIT, TRTP:AVISIT, BASE, BASE:AVISIT\n  model <- lmer(\n    CHG ~ TRTP * AVISIT + BASE * AVISIT + (1 | USUBJID),\n    data = sub_data,\n    REML = TRUE\n  )\n  \n  # Get LS means for treatment at each visit\n  # Using emmeans with average over baseline\n  lsmeans <- emmeans(\n    model,\n    ~ TRTP | AVISIT,\n    at = list(BASE = mean(sub_data$BASE, na.rm = TRUE))\n  )\n  \n  # Pairwise contrasts: Active vs Placebo at each visit\n  contrasts <- contrast(lsmeans, method = \"trt.vs.ctrl\", ref = \"Placebo\")\n  \n  # Tidy results\n  contrast_df <- as.data.frame(contrasts) %>%\n    mutate(\n      AGEGR = age_group,\n      estimate = estimate,\n      lower.CL = lower.CL,\n      upper.CL = upper.CL,\n      p.value = p.value\n    )\n  \n  return(contrast_df)\n}\n\n# Run for both subgroups\nresults_lt65 <- run_mmrm_subgroup(adadas_itt, \"<65\")\nresults_ge65 <- run_mmrm_subgroup(adadas_itt, \">=65\")\n\n# Combine results\nsubgroup_results <- bind_rows(results_lt65, results_ge65)\n\n# ---- 5. Treatment-by-subgroup interaction test ----\n# Fit full model with AGEGR interaction\nfull_model <- lmer(\n  CHG ~ TRTP * AVISIT * AGEGR + BASE * AVISIT + (1 | USUBJID),\n  data = adadas_itt,\n  REML = TRUE\n)\n\n# Reduced model without three-way interaction\nreduced_model <- lmer(\n  CHG ~ (TRTP + AVISIT + AGEGR)^2 + BASE * AVISIT + (1 | USUBJID),\n  data = adadas_itt,\n  REML = TRUE\n)\n\n# Likelihood ratio test for interaction\ninteraction_test <- anova(reduced_model, full_model)\ninteraction_pvalue <- interaction_test$`Pr(>Chisq)`[2]\n\n# ---- 6. Format output for forest plot ----\n# Select last visit (or most clinically relevant) for forest plot\n# Typically Week 24 or last post-baseline visit\nlast_visit <- max(adadas_itt$AVISITN, na.rm = TRUE)\nlast_visit_label <- unique(adadas_itt$AVISIT[adadas_itt$AVISITN == last_visit])\n\nforest_data <- subgroup_results %>%\n  filter(AVISIT == last_visit_label) %>%\n  select(AGEGR, estimate, lower.CL, upper.CL, p.value) %>%\n  mutate(\n    # Add overall treatment effect for reference\n    # (could also compute from full model)\n    label = AGEGR,\n    estimate = round(estimate, 2),\n    ci_lower = round(lower.CL, 2),\n    ci_upper = round(upper.CL, 2),\n    p_value = format.pval(p.value, digits = 3)\n  )\n\n# Add interaction p-value row\ninteraction_row <- data.frame(\n  AGEGR = \"Interaction\",\n  estimate = NA,\n  lower.CL = NA,\n  upper.CL = NA,\n  p.value = NA,\n  label = \"Interaction p-value\",\n  estimate = NA,\n  ci_lower = NA,\n  ci_upper = NA,\n  p_value = format.pval(interaction_pvalue, digits = 3)\n)\n\nforest_data <- bind_rows(forest_data, interaction_row)\n\n# ---- 7. Generate forest plot (optional but recommended) ----\n# Create a simple forest plot\nforest_plot <- forest_data %>%\n  filter(!is.na(estimate)) %>%\n  ggplot(aes(x = estimate, y = label)) +\n  geom_point(size = 3) +\n  geom_errorbarh(aes(xmin = ci_lower, xmax = ci_upper), height = 0.2) +\n  geom_vline(xintercept = 0, linetype = \"dashed\", color = \"red\") +\n  labs(\n    title = \"Subgroup Analysis: Treatment Effect by Age Group\",\n    subtitle = paste0(\"Visit: \", last_visit_label, \" | Interaction p-value: \", \n                      format.pval(interaction_pvalue, digits = 3)),\n    x = \"LS Mean Difference (Active - Placebo)\",\n    y = \"Age Group\"\n  ) +\n  theme_minimal()\n\n# Print plot\nprint(forest_plot)\n\n# ---- 8. Output results table ----\n# Print formatted results\ncat(\"\\n========================================\\n\")\ncat(\"Subgroup Analysis Results (MMRM)\\n\")\ncat(\"========================================\\n\")\ncat(\"Population: ITT\\n\")\ncat(\"Parameter: ACTOT (ADAS-Cog Total)\\n\")\ncat(\"Visit:\", last_visit_label, \"\\n\")\ncat(\"----------------------------------------\\n\")\nprint(forest_data, row.names = FALSE)\ncat(\"----------------------------------------\\n\")\ncat(\"Treatment-by-subgroup interaction p-value:\", \n    format.pval(interaction_pvalue, digits = 3), \"\\n\")\ncat(\"========================================\\n\")\n\n# ---- 9. Save results for reporting ----\nwrite.csv(forest_data, \"t08_subgroup_age_results.csv\", row.names = FALSE)\nggsave(\"t08_forest_plot_age.png\", forest_plot, width = 8, height = 4, dpi = 300)\n\n# ==============================================================================\n# Unit Test Assertions (inline comments)\n# ==============================================================================\n# 1. Population filter: ITTFL == \"Y\" should yield N >= 200 (typical for CDISCPILOT01)\n# 2. Age groups: <65 and >=65 should both have at least 30 subjects\n# 3. MMRM model should converge without warnings\n# 4. Interaction p-value should be between 0 and 1\n# 5. Forest plot should have 2 subgroup rows + 1 interaction row\n# 6. Output CSV should have columns: AGEGR, estimate, ci_lower, ci_upper, p_value\n# ==============================================================================",
+  "unit_test_results": {
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "results": [
+      {
+        "test": "ITT population used (ITTFL = 'Y')",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "MMRM model used within each subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Treatment-by-subgroup interaction p-value reported",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "LS means and treatment differences per subgroup",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Subgroup N values sum to overall N",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Both age groups (<65 and >=65) present",
+        "passed": true,
+        "reason": ""
+      },
+      {
+        "test": "Same covariates as primary analysis (except interaction term added)",
+        "passed": true,
+        "reason": ""
+      }
+    ]
+  },
+  "llm_provider": "deepseek",
+  "llm_model": "deepseek-chat",
+  "llm_temperature": 0.0,
+  "n_llm_calls": 1,
+  "n_tool_calls": 0,
+  "tool_calls_log": []
+}
